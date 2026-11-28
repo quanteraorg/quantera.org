@@ -7,6 +7,7 @@ The pages are plain HTML so they load fast, work without JavaScript and can be r
 import html, os
 
 UPDATED = 'November 22, 2026'
+PRIVACY_UPDATED = 'November 28, 2026'  # privacy policy corrected separately
 SITE = 'https://quanteraorg.vercel.app'
 CONTACT = '<a href="https://instagram.com/quantera.research" rel="noopener">@quantera.research on Instagram</a>'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public')
@@ -36,7 +37,7 @@ def page(slug, title, desc, body):
             '</head><body><a href="#main" style="position:absolute;left:-999px" onfocus="this.style.left=\'12px\'" onblur="this.style.left=\'-999px\'">Skip to content</a>'
             '<header><a class="logo" href="/"><img src="/logo-mark.png" alt="" width="26" height="26">QUANTERA</a><nav><a href="/research">Research</a><a href="/stocks">Stocks</a>'
             '<a href="/private-companies">Private companies</a><a href="/learn">Learn</a><a class="cta" href="/#/markets">Open the app</a></nav></header>'
-            f'<main id="main"><h1>{t}</h1>' + ('' if slug == 'about' else f'<p>Last updated {UPDATED}.</p>') + f'\n{body}\n</main>{FOOT}</body></html>\n')
+            f'<main id="main"><h1>{t}</h1>' + ('' if slug == 'about' else f'<p>Last updated {PRIVACY_UPDATED if slug == "privacy" else UPDATED}.</p>') + f'\n{body}\n</main>{FOOT}</body></html>\n')
 
 
 PRIVACY = f"""
@@ -51,11 +52,12 @@ PRIVACY = f"""
 <h2 id="collect">What we collect</h2>
 <table><tr><th>What</th><th>When</th><th>Details</th></tr>
 <tr><td>Your data in this browser</td><td>Always (needed for the site to work)</td><td>Watchlists, paper portfolio and trades, trade journal, notes, research folders and thesis notes, lesson progress, quiz scores, challenge answers and streaks, recent reports, saved and read research studies, recently viewed companies and lessons, your reaction comparisons, your experience (Student or Professional), your preferences (lesson level, favorite topics, preferred industries, default research view) and settings (theme, layout, privacy choice). Stored in your browser’s local storage, not sent to us unless you create an account. See <a href="/cookies">Cookies and storage</a>.</td></tr>
-<tr><td>Account</td><td>Only if you create one</td><td>Your email address and a synced copy of the data above, so it follows you between devices. Sign-in is handled by our database provider, Supabase; we never see your password. If you sign in with Google, Google shares your email address and basic profile with us through Supabase.</td></tr>
+<tr><td>Account</td><td>Only if you create one</td><td>Your email address and a synced copy of some of the data above, so it follows you between devices: watchlists, paper portfolio and trades (the latest 300), price alerts, practice scores, the last stock you viewed and your practice mode. Everything else stays in this browser only. Sign-in is handled by our database provider, Supabase; we never see your password. If you sign in with Google, Google shares your email address and basic profile with us through Supabase.</td></tr>
 <tr><td>Leaderboard</td><td>Only if you join</td><td>The nickname you choose, your paper returns and number of trades, shown publicly. Please don’t use your real name. You can leave at any time.</td></tr>
 <tr><td>Waitlist and research updates</td><td>Only if you sign up</td><td>Your email address, what you signed up for (a plan, or an email when we publish new research) and which page you signed up from. We use it only for that, and you can ask us to remove it at any time.</td></tr>
+<tr><td>Feedback</td><td>Only if you send it</td><td>Your message, what it’s about, the page you were on, and your email if you choose to give it. Used only to reply and fix the site.</td></tr>
 <tr><td>Price alerts</td><td>Only if you turn on background alerts</td><td>The notification address your browser gives us and your alert settings (which symbol, at what price).</td></tr>
-<tr><td>Anonymous statistics</td><td>Unless you turn them off</td><td>Page views counted by Vercel Web Analytics, which uses no cookies and does not identify you across days; and counts of which features are used (just the feature name, such as “viewed the leaderboard”, with no name, email or ID attached).</td></tr>
+<tr><td>Anonymous statistics</td><td>Unless you turn them off</td><td>Page views counted by Vercel Web Analytics, which uses no cookies and does not identify you across days; and counts of which features are used. Each feature count is stored as a separate entry (the feature name and time, nothing about you), such as “viewed the leaderboard”, with no name, email or ID attached.</td></tr>
 <tr><td>Error reports</td><td>Unless you turn them off</td><td>If a page breaks, a report goes to Sentry: the error, the page address, your browser and device type, and (once per visit, on large or touch screens) your screen size, so we can fix layout problems. No name, email or account details; sign-in tokens are removed before sending.</td></tr>
 <tr><td>Ask AI</td><td>Only when you use it</td><td>The text of your conversation (up to the last 20 messages) is sent from our server to an AI provider, Google (Gemini) or Anthropic (Claude), together with the public market data our server looks up for it. We don’t send your name, email or account details, but anything you type is sent, so please don’t include personal or sensitive information. Each provider handles requests under its own terms and may keep them for a limited time, for example to prevent abuse.</td></tr>
 <tr><td>AI deep research</td><td>When you open a report</td><td>Only the company’s ticker and public market data (filings, prices, ratios, headlines) are sent to the AI provider. Nothing about you.</td></tr>
@@ -75,22 +77,22 @@ PRIVACY = f"""
 <tr><td>Sentry</td><td>Error reports</td></tr>
 <tr><td>Google (Gemini) and Anthropic (Claude)</td><td>Write Ask AI answers and research reports</td></tr>
 <tr><td>Google</td><td>Optional “Continue with Google” sign-in</td></tr></table>
-<p>Market data comes from providers such as SEC EDGAR, FRED, Finnhub, Twelve Data and Yahoo Finance. Your requests go through our server, so these providers never receive information about you. Fonts are served from our own website. These services are mostly based in the United States, so your information may be processed there; where the law requires, they protect transfers with standard contractual clauses.</p>
+<p>Market data comes from providers such as SEC EDGAR, FRED, Finnhub, Twelve Data and Yahoo Finance. Market-data requests go through our server, so these providers never receive information about you from them. Error reporting code loads from Sentry’s server. Fonts are served from our own website. These services are mostly based in the United States, so your information may be processed there; where the law requires, they protect transfers with standard contractual clauses.</p>
 <p>We may disclose information if the law requires it, or to protect the safety of our users or the site.</p>
 <h2 id="keep">How long we keep it</h2>
 <ul><li><b>Account and synced data</b>: until you delete your account.</li>
 <li><b>Leaderboard</b>: until you leave it or delete your account.</li>
 <li><b>Waitlist</b>: until we email you that the feature has launched, then deleted; or sooner if you ask.</li>
-<li><b>Price alerts</b>: until you turn alerts off, delete your account, or your browser withdraws the notification address.</li>
+<li><b>Price alerts</b>: active alerts until you turn alerts off, delete your account, or your browser withdraws the address. Turning alerts off in this browser removes all of its alerts.</li>
 <li><b>Error reports</b>: kept by Sentry for up to 90 days.</li>
-<li><b>Statistics</b>: kept only as totals.</li>
+<li><b>Statistics</b>: each feature count is stored as a separate entry (the feature name and time, nothing about you), until we delete them.</li>
 <li><b>Server logs</b>: kept by our hosting providers for a short period, typically days.</li>
 <li><b>Data in your browser</b>: until you clear it.</li></ul>
 <h2 id="rights">Your rights and choices</h2>
 <p>Depending on where you live (for example under the GDPR and UK GDPR, California’s CCPA, or India’s Digital Personal Data Protection Act), you can ask to access, correct, download or delete your personal information, object to or restrict how we use it, and withdraw consent. We will not treat you differently for using these rights.</p>
-<ul><li><b>Delete everything</b>: open <a href="/#/settings">Settings</a>, choose Delete account and type DELETE. This removes your login, your synced data and your leaderboard entry.</li>
+<ul><li><b>Delete everything</b>: open <a href="/#/settings">Settings</a>, choose Delete account and type DELETE. This removes your login, synced data, leaderboard entry, any waitlist sign-up or feedback under your account email, and this browser’s price alerts.</li>
 <li><b>Turn off statistics and error reports</b>: in <a href="/#/settings">Settings</a>. Global Privacy Control and Do Not Track signals are respected automatically.</li>
-<li><b>Remove your email from the waitlist or research updates</b> (these aren’t linked to an account, so Settings can’t remove them): reply to any email we sent you, or message us at {CONTACT}.</li>
+<li><b>Remove your email from the waitlist or research updates</b>: deleting your account also removes waitlist and feedback entries made with the same email. For any others, reply to any email we sent you, or message us at {CONTACT}.</li>
 <li><b>Anything else</b>: message us at {CONTACT}. We reply within 30 days. If you’re not satisfied, you can complain to your local data protection authority.</li></ul>
 <h2 id="children">Children</h2>
 <p>Anyone can read Quantera without an account. You must be at least 13 to create an account, join the leaderboard, the waitlist or alerts. If you are under 18, or under the age of digital consent where you live, please use these features only with a parent’s or guardian’s permission. If you believe a child under 13 has given us personal information, contact us and we’ll delete it.</p>
