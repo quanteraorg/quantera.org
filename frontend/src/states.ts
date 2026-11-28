@@ -53,6 +53,29 @@ const fresh = { last: 0, fails: 0, noticeAt: 0, staleAsOf: 0, staleSeen: 0 };
 const staleSyms = new Map<string, number>();
 const STALE_FLAG_MS = 3 * 60_000; // forget a stale answer once no new one has arrived for a few minutes
 
+/** Which news feeds served the stories on screen (from each article's "feed"), for the credit line under the news list. */
+const newsFeeds = new Set<string>();
+function noteFeeds(url: string, body: unknown): void {
+  if (!/\/api\/news\b/.test(url) || !body || typeof body !== 'object') return;
+  for (const a of ((body as { articles?: unknown[] }).articles || []).slice(0, 200)) {
+    const f = a && typeof a === 'object' ? (a as { feed?: unknown }).feed : null;
+    if (typeof f === 'string' && f.length < 40) newsFeeds.add(f);
+  }
+}
+function drawNewsCredit(): void {
+  const list = document.getElementById('nl');
+  const old = document.querySelector('#m .qcredit');
+  if (!list || !/^#\/news/.test(location.hash) || !newsFeeds.size) { old?.remove(); return; }
+  const names = [...newsFeeds].sort();
+  const text = 'News from ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) + '. Each story links to its original publisher.';
+  if (old && old.textContent === text) return;
+  old?.remove();
+  const p = document.createElement('p');
+  p.className = 'mu qcredit'; p.style.cssText = 'font-size:12.5px;margin:14px 0 0';
+  p.textContent = text;
+  (list.parentElement || list).appendChild(p);
+}
+
 const clock = (t: number) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /** The server marks data it served from its fallback cache with stale:true and asOf (when it was really fetched). */
@@ -135,7 +158,7 @@ function watchFetch(): void {
       if (isData) {
         if (r.ok) {
           fresh.last = Date.now(); fresh.fails = 0; drawFreshness();
-          if ((r.headers.get('content-type') || '').includes('json')) r.clone().json().then(noteStale).catch(() => { /* not JSON after all */ });
+          if ((r.headers.get('content-type') || '').includes('json')) r.clone().json().then(b => { noteStale(b); noteFeeds(url, b); }).catch(() => { /* not JSON after all */ });
         }
         else if (r.status >= 500) dataFailed();
       }
@@ -161,7 +184,7 @@ export function initStates(): void {
   const main = document.getElementById('m');
   if (main) {
     let t: number | undefined;
-    const run = () => { trueMinus(main); loadingSkeletons(main); drawStaleNote(); };
+    const run = () => { trueMinus(main); loadingSkeletons(main); drawStaleNote(); drawNewsCredit(); };
     new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(run, 60); })
       .observe(main, { childList: true, subtree: true, characterData: true });
     run();

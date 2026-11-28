@@ -324,19 +324,34 @@ final class Seo {
     /** Stock and private company URLs; lessons are listed in the static sitemap-learn.xml. */
     static Page sitemap() {
         StringBuilder x = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
-        for (String p : List.of("/stocks", "/private-companies")) x.append("<url><loc>").append(h(base() + p)).append("</loc></url>");
-        for (String[] p : Yahoo.POPULAR) if (!p[1].equals("ETFs")) x.append("<url><loc>").append(h(base() + "/stock/" + p[0])).append("</loc></url>");
-        for (Object o : list(Yahoo.privates().get("companies"))) x.append("<url><loc>").append(h(base() + "/private-company/" + slug(str(map(o).get("name"))))).append("</loc></url>");
+        if (!noindex("stock")) x.append("<url><loc>").append(h(base() + "/stocks")).append("</loc></url>");
+        if (!noindex("private")) x.append("<url><loc>").append(h(base() + "/private-companies")).append("</loc></url>");
+        if (!noindex("stock")) for (String[] p : Yahoo.POPULAR) if (!p[1].equals("ETFs")) x.append("<url><loc>").append(h(base() + "/stock/" + p[0])).append("</loc></url>");
+        if (!noindex("private")) for (Object o : list(Yahoo.privates().get("companies"))) x.append("<url><loc>").append(h(base() + "/private-company/" + slug(str(map(o).get("name"))))).append("</loc></url>");
         return new Page(200, "application/xml; charset=utf-8", x.append("</urlset>").toString());
+    }
+
+    /**
+     * The owner's switch for pages built from provider data: SEO_NOINDEX=stock,private (comma list, default empty) asks
+     * search engines not to index that section (meta robots noindex,follow plus an X-Robots-Tag header) and leaves its
+     * URLs out of the sitemap. The pages themselves are unchanged.
+     */
+    static boolean noindex(String section) {
+        for (String x : cfg("SEO_NOINDEX", "").split(",")) if (x.trim().equalsIgnoreCase(section)) return true;
+        return false;
+    }
+    static Page noindexed(Page p, String section) {
+        if (p == null || !noindex(section) || !p.type().startsWith("text/html") || p.body().contains("<meta name=\"robots\"")) return p;
+        return new Page(p.code(), p.type(), p.body().replaceFirst("<head>", "<head><meta name=\"robots\" content=\"noindex,follow\">"));
     }
 
     /** Null when the path isn't one of these pages. */
     static Page route(String path) {
-        if (path.equals("/seo/stocks")) return stocks();
-        if (path.equals("/seo/private")) return privates();
+        if (path.equals("/seo/stocks")) return noindexed(stocks(), "stock");
+        if (path.equals("/seo/private")) return noindexed(privates(), "private");
         if (path.equals("/seo/sitemap.xml")) return sitemap();
-        if (path.startsWith("/seo/stock/")) return stock(path.substring(11));
-        if (path.startsWith("/seo/private/")) return privateCompany(path.substring(13));
+        if (path.startsWith("/seo/stock/")) return noindexed(stock(path.substring(11)), "stock");
+        if (path.startsWith("/seo/private/")) return noindexed(privateCompany(path.substring(13)), "private");
         return null;
     }
 }

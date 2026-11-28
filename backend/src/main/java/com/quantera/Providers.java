@@ -753,7 +753,7 @@ final class Providers {
                 }
                 us.addAll(other);
                 String snippet = str(a.get("snippet")) != null ? str(a.get("snippet")) : str(a.get("description"));
-                out.add(Json.obj("id", str(a.get("uuid")), "title", str(a.get("title")), "summary", snippet == null ? "" : snippet, "url", str(a.get("url")), "source", str(a.get("source")), "publishedAt", str(a.get("published_at")), "symbols", us.subList(0, Math.min(us.size(), 6))));
+                out.add(Json.obj("feed", "Marketaux", "id", str(a.get("uuid")), "title", str(a.get("title")), "summary", snippet == null ? "" : snippet, "url", str(a.get("url")), "source", str(a.get("source")), "publishedAt", str(a.get("published_at")), "symbols", us.subList(0, Math.min(us.size(), 6))));
             }
         } catch (IllegalArgumentException e) { throw new UpstreamException("News provider error"); }
         return out;
@@ -803,7 +803,7 @@ final class Providers {
                 for (String t : tags.subList(0, Math.min(tags.size(), 5))) syms.add(Json.obj("symbol", t, "name", null, "sentiment", null));
                 Double t = num(a.get("datetime"));
                 Double nid = num(a.get("id"));
-                out.add(Json.obj("id", "fh" + (nid == null ? Math.abs(url.hashCode()) : nid.longValue()), "title", title, "summary", sum.length() > 400 ? sum.substring(0, 400) + "…" : sum, "url", url,
+                out.add(Json.obj("feed", "Finnhub", "id", "fh" + (nid == null ? Math.abs(url.hashCode()) : nid.longValue()), "title", title, "summary", sum.length() > 400 ? sum.substring(0, 400) + "…" : sum, "url", url,
                         "source", str(a.get("source")), "image", str(a.get("image")), "publishedAt", t == null ? null : java.time.Instant.ofEpochSecond(t.longValue()).toString(), "symbols", syms));
             }
         } catch (Exception ignored) {} // extra coverage only; never fail the feed because of it

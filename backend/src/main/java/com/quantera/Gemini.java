@@ -31,6 +31,7 @@ final class Gemini {
             if (r.statusCode() == 403) throw Anthropic.aiProblem(new UpstreamException("Google refused the Gemini key (permission denied). Create the key at aistudio.google.com/apikey so the Gemini API is enabled for it, and remove any API restrictions.", 503));
             throw new UpstreamException("AI provider error");
         }
+        Anthropic.AI_PROBLEM = null; // a successful call clears the problem shown on /api/status
         try { return map(Json.parse(r.body())); } catch (IllegalArgumentException e) { throw new UpstreamException("AI provider error"); }
     }
 

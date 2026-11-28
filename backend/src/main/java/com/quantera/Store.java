@@ -159,7 +159,7 @@ final class Store {
         Map<String, Object> user = map(Json.parse(me.body()));
         String id = String.valueOf(user.getOrDefault("id", "")), email = str(user.get("email"));
         if (!UID.matcher(id).matches()) throw new UpstreamException("Please log in again, then try once more.", 401);
-        List<String> removed = new ArrayList<>();
+        List<String> removed = new ArrayList<>(), failed = new ArrayList<>();
         for (String t : List.of("user_data", "leaderboard")) try { rest("DELETE", t + "?user_id=eq." + id, null); removed.add(t); } catch (UpstreamException ignored) { /* table may not exist on this project */ }
         // Everything else stored with the same verified email, and this browser's price alerts. Best effort: a failure is
         // logged by table name only (never the email) and the account is still deleted.
@@ -167,18 +167,18 @@ final class Store {
             String e = java.net.URLEncoder.encode(email.trim().toLowerCase(java.util.Locale.ROOT), java.nio.charset.StandardCharsets.UTF_8);
             for (String t : List.of("waitlist", "feedback")) {
                 try { rest("DELETE", t + "?email=eq." + e, null); removed.add(t); }
-                catch (UpstreamException x) { System.out.println("account delete: couldn't clear " + t + " (" + x.code + ")"); }
+                catch (UpstreamException x) { failed.add(t); System.out.println("account delete: couldn't clear " + t + " (" + x.code + ")"); }
             }
         }
         if (map(body).get("subscription") != null) {
             try {
                 Push.Sub s = Push.sub(body);
                 rest("DELETE", "push_alerts?endpoint=eq." + Push.enc(s.endpoint()), null); removed.add("push_alerts");
-            } catch (UpstreamException x) { System.out.println("account delete: couldn't clear push_alerts (" + x.code + ")"); }
+            } catch (UpstreamException x) { failed.add("push_alerts"); System.out.println("account delete: couldn't clear push_alerts (" + x.code + ")"); }
         }
         String key = cfg("SUPABASE_SERVICE_KEY", "").trim();
         HttpResponse<String> del = auth("DELETE", "admin/users/" + id, key.startsWith("eyJ") ? key : null);
         if (del.statusCode() / 100 != 2 && del.statusCode() != 404) throw new UpstreamException("Your account couldn't be deleted. Please try again.");
-        return Json.obj("ok", true, "removed", removed);
+        return Json.obj("ok", true, "removed", removed, "failed", failed);
     }
 }

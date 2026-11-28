@@ -21,6 +21,9 @@ jobs:
       - name: Compile and run the backend test suite (fake providers, no keys)
         working-directory: backend
         run: sh test.sh
+      - name: Every outside host in the server code is in the data-source register
+        working-directory: backend
+        run: sh scripts/hosts-check.sh
 
   frontend:
     name: Frontend smoke test (errors, overflow, accessibility)

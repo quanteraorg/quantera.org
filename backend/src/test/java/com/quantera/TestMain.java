@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.*;
 public class TestMain {
     static int pass = 0, fail = 0;
     static final List<String> upstreamCalls = Collections.synchronizedList(new ArrayList<>());
+    static final Set<String> FAIL_DELETE = Collections.synchronizedSet(new HashSet<>());
     static final AtomicInteger aiStep = new AtomicInteger();
     static volatile String avMode = "ok";
     static final HttpClient C = HttpClient.newHttpClient();
@@ -172,7 +173,7 @@ public class TestMain {
         fake.createContext("/sb/rest/v1/", ex -> {
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8), table = ex.getRequestURI().getPath().substring("/sb/rest/v1/".length());
             upstreamCalls.add("supabase " + table + " key=" + ex.getRequestHeaders().getFirst("apikey") + " " + body);
-            if (ex.getRequestMethod().equals("DELETE")) { upstreamCalls.add("supabase-delete " + table + "?" + ex.getRequestURI().getRawQuery()); reply(ex, 200, "application/json", "[]"); return; }
+            if (ex.getRequestMethod().equals("DELETE")) { upstreamCalls.add("supabase-delete " + table + "?" + ex.getRequestURI().getRawQuery()); if (FAIL_DELETE.contains(table)) { reply(ex, 500, "application/json", "{}"); return; } reply(ex, 200, "application/json", "[]"); return; }
             if (table.equals("waitlist")) { String email = String.valueOf(m(l(Json.parse(body)).get(0)).get("email")); reply(ex, 201, "application/json", joined.add(email) ? body : "[]"); }
             else reply(ex, 201, "application/json", body);
         });
@@ -531,7 +532,7 @@ public class TestMain {
         {
             Map<String, Object> h = m(get(p, "/api/health").body);
             t("health: public status is on/off flags only (no provider names or error text)", h.values().stream().allMatch(v -> v instanceof Boolean)
-                    && h.keySet().equals(Set.of("ok", "market", "news", "ai", "storage", "intraday", "marketOpen", "global", "pushAlerts", "economyKey")));
+                    && h.keySet().equals(Set.of("ok", "market", "news", "ai", "storage", "intraday", "marketOpen", "global", "pushAlerts", "economyKey", "edge")));
             System.setProperty("ADMIN_TOKEN", "adm-test");
             R noTok = adminGet(p, "/api/health/detail", null), badTok = adminGet(p, "/api/health/detail", "adm-tesx"), ok = adminGet(p, "/api/health/detail", "adm-test");
             System.clearProperty("ADMIN_TOKEN");
@@ -728,6 +729,17 @@ public class TestMain {
         String seoPvt = http(p, "/seo/private/anthropic"), seoMap = http(p, "/seo/sitemap.xml");
         t("seo: private company page has valuation and funding rounds", seoPvt.contains("Anthropic Valuation") && seoPvt.contains("$965.0B") && seoPvt.contains("Series H-1") && http(p, "/seo/private/no-such-co").contains("noindex"));
         t("seo: sitemap and directories list stock and private company URLs", seoMap.contains("/stock/AAPL</loc>") && !seoMap.contains("/stock/SPY</loc>") && seoMap.contains("/private-company/anthropic</loc>") && http(p, "/seo/stocks").contains("href=\"/stock/NVDA\"") && http(p, "/seo/private").contains("href=\"/private-company/openai\""));
+        {
+            // SEO_NOINDEX switch
+            System.setProperty("SEO_NOINDEX", "private");
+            HttpResponse<String> pv4 = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/seo/private/anthropic")).build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> st2 = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/seo/stocks")).build(), HttpResponse.BodyHandlers.ofString());
+            String map2 = http(p, "/seo/sitemap.xml");
+            t("seo: SEO_NOINDEX=private marks private pages noindex (meta + header) and drops them from the sitemap; stock pages unchanged",
+                    pv4.body().contains("<meta name=\"robots\" content=\"noindex,follow\">") && "noindex".equals(pv4.headers().firstValue("X-Robots-Tag").orElse(""))
+                    && !st2.body().contains("noindex") && st2.headers().firstValue("X-Robots-Tag").isEmpty() && !map2.contains("/private-company/") && !map2.contains("/private-companies</loc>") && map2.contains("/stocks</loc>"));
+            System.clearProperty("SEO_NOINDEX");
+        }
         r = get(p, "/api/private");
         List<Object> pv = l(m(r.body).get("companies"));
         t("private companies: merged from Yahoo screeners, deduped, biggest valuation first, bad tickers dropped", r.code == 200 && pv.size() == 2 && "OPAI.PVT".equals(m(pv.get(0)).get("symbol"))
@@ -919,6 +931,88 @@ public class TestMain {
             Map<String, Object> pst = m(Anthropic.runTool("get_price_stats", Json.obj("symbol", "STATX", "days", 10), new LinkedHashSet<>()));
             t("AI price stats: return, high, low and worst drop are right on a known series (100, 120, 90, 130)", d(pst.get("returnPct")) == 30.0 && d(pst.get("high")) == 131
                     && d(pst.get("low")) == 89 && d(pst.get("worstDropPct")) == -25.0 && d(pst.get("days")) == 4);
+        }
+        // ---------------- phase 4: trust and abuse hardening
+        System.setProperty("ANTHROPIC_API_KEY", "an-test"); System.clearProperty("GEMINI_API_KEY"); Providers.CACHE.clear();
+        {
+            System.setProperty("AI_GLOBAL_PER_MIN", "1000"); AiBudget.reset();
+            System.setProperty("EDGE_SECRET", "edge-test-secret-1234567890");
+            int lastE = 0;
+            for (int i = 0; i < 10; i++) lastE = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/feedback")).header("X-Forwarded-For", "10.77." + i + ".1")
+                    .header("CF-Connecting-IP", "198.51.100.40").header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")).build(), HttpResponse.BodyHandlers.ofString()).statusCode();
+            t("edge: with EDGE_SECRET set, a direct caller rotating X-Forwarded-For is limited by its real address", last == 429);
+            int worst = 0;
+            for (int i = 0; i < 10; i++) worst = Math.max(worst, C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/feedback")).header("X-Forwarded-For", "10.78." + i + ".1")
+                    .header("X-Quantera-Edge", "edge-test-secret-1234567890").header("X-Quantera-Client-Ip", "10.78." + i + ".1").header("CF-Connecting-IP", "198.51.100.41")
+                    .header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")).build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+            t("edge: through the website (right edge header), each visitor is counted separately", worst != 429);
+            int before = (int) upstreamCalls.stream().filter(u -> u.startsWith("anthropic") || u.startsWith("gemini")).count();
+            HttpResponse<String> direct = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/ai")).header("CF-Connecting-IP", "198.51.100.42").header("content-type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}")).build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> wrong = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/explain")).header("X-Quantera-Edge", "guess").header("content-type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"lens\":\"tldr\",\"title\":\"x\"}")).build(), HttpResponse.BodyHandlers.ofString());
+            int after = (int) upstreamCalls.stream().filter(u -> u.startsWith("anthropic") || u.startsWith("gemini")).count();
+            t("edge: AI routes refuse direct callers (403, AI never called) once EDGE_SECRET is set", direct.statusCode() == 403 && direct.body().contains("quanteraorg.vercel.app") && wrong.statusCode() == 403 && after == before);
+            HttpResponse<String> hz = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/health")).header("X-Quantera-Edge", "edge-test-secret-1234567890").build(), HttpResponse.BodyHandlers.ofString());
+            t("edge: /api/health says whether the request arrived with the edge header", Boolean.TRUE.equals(m(Json.parse(hz.body())).get("edge")) && Boolean.FALSE.equals(m(get(p, "/api/health").body).get("edge")));
+            System.clearProperty("EDGE_SECRET");
+            t("edge: with EDGE_SECRET unset nothing changes (AI routes still open to callers)", call(p, "POST", "/api/explain", "{\"lens\":\"hack\",\"title\":\"x\"}", ip()).code == 400);
+            System.setProperty("AI_PER_VISITOR_PER_MIN", "3"); AiBudget.reset();
+            AiBudget.VISITOR.set("203.0.113.9"); int okN = 0, code = 0;
+            for (int i = 0; i < 4; i++) { try { AiBudget.take(); okN++; } catch (Support.UpstreamException e) { code = e.code; } }
+            AiBudget.VISITOR.set("203.0.113.10"); boolean other = true; try { AiBudget.take(); } catch (Support.UpstreamException e) { other = false; }
+            AiBudget.VISITOR.remove();
+            t("AI: one visitor can't take more than AI_PER_VISITOR_PER_MIN of the minute; others still can", okN == 3 && code == 429 && other);
+            System.clearProperty("AI_PER_VISITOR_PER_MIN"); System.clearProperty("AI_GLOBAL_PER_MIN"); AiBudget.reset();
+        }
+        {
+            // retention: off by default, then the right DELETEs once periods are set
+            upstreamCalls.removeIf(u -> u.startsWith("supabase-delete"));
+            Retention.run();
+            t("retention: with no periods set, nothing is deleted", upstreamCalls.stream().noneMatch(u -> u.startsWith("supabase-delete")) && Retention.LAST_RUN > 0);
+            System.setProperty("RETAIN_FEEDBACK_DAYS", "30"); System.setProperty("RETAIN_FIRED_ALERTS_DAYS", "7");
+            long now = System.currentTimeMillis();
+            Retention.run();
+            java.util.function.BiPredicate<String, Long> near = (u, days) -> { String iso = java.net.URLDecoder.decode(u.replaceAll(".*=lt\\.", ""), StandardCharsets.UTF_8);
+                try { return Math.abs(java.time.Instant.parse(iso).toEpochMilli() - (now - days * 86_400_000L)) < 60_000; } catch (Exception e) { return false; } };
+            String fb = upstreamCalls.stream().filter(u -> u.startsWith("supabase-delete feedback?created_at=lt.")).findFirst().orElse("");
+            String fa4 = upstreamCalls.stream().filter(u -> u.startsWith("supabase-delete push_alerts?fired_at=lt.")).findFirst().orElse("");
+            t("retention: deletes feedback older than 30 days and alerts that fired over 7 days ago, nothing else",
+                    near.test(fb, 30L) && near.test(fa4, 7L) && upstreamCalls.stream().noneMatch(u -> u.startsWith("supabase-delete events") || u.startsWith("supabase-delete waitlist")));
+            System.setProperty("ADMIN_TOKEN", "adm-test");
+            Map<String, Object> ret = m(m(adminGet(p, "/api/health/detail", "adm-test").body).get("retention"));
+            t("retention: health detail shows the periods in effect and the last run", d(m(ret.get("periodsDays")).get("feedback")) == 30 && d(m(ret.get("periodsDays")).get("events")) == 0 && ret.get("lastRun") != null);
+            System.clearProperty("ADMIN_TOKEN"); System.clearProperty("RETAIN_FEEDBACK_DAYS"); System.clearProperty("RETAIN_FIRED_ALERTS_DAYS");
+        }
+        {
+            // turning alerts off clears every alert for that endpoint
+            System.setProperty("VAPID_PUBLIC_KEY", "BPk0aXdlbnR5Y2hhcnNfX19fX18x"); System.setProperty("VAPID_PRIVATE_KEY", "cHJpdmF0ZWtleXByaXZhdGVrZXk");
+            String keys = "\"keys\":{\"p256dh\":\"BPk0aXdlbnR5Y2hhcnNfX19fX18\",\"auth\":\"YXV0aHNlY3JldDEyMzQ1Ng\"}";
+            Map<String, Object> mine = new LinkedHashMap<>(), theirs = new LinkedHashMap<>();
+            mine.put("id", 9001.0); mine.put("endpoint", "https://fcm.googleapis.com/fcm/send/mine-abcdefgh"); mine.put("fired_at", "2026-01-01T00:00:00Z");
+            theirs.put("id", 9002.0); theirs.put("endpoint", "https://fcm.googleapis.com/fcm/send/theirs-abcdefg"); theirs.put("fired_at", null);
+            pushRows.add(mine); pushRows.add(theirs);
+            R cl = call(p, "POST", "/api/push/clear", "{\"subscription\":{\"endpoint\":\"https://fcm.googleapis.com/fcm/send/mine-abcdefgh\"," + keys + "}}", ip());
+            t("push clear: removes this browser's alerts (fired ones too) and leaves others", cl.code == 200 && pushRows.stream().noneMatch(r2 -> r2.get("id").equals(9001.0)) && pushRows.stream().anyMatch(r2 -> r2.get("id").equals(9002.0)));
+            t("push clear: refuses an address that isn't a push service", call(p, "POST", "/api/push/clear", "{\"subscription\":{\"endpoint\":\"https://evil.example.com/xxxxxxxxxx\"," + keys + "}}", ip()).code == 400);
+            pushRows.clear(); System.clearProperty("VAPID_PUBLIC_KEY"); System.clearProperty("VAPID_PRIVATE_KEY");
+        }
+        {
+            // account deletion reports what it couldn't remove
+            FAIL_DELETE.add("feedback"); upstreamCalls.removeIf(u -> u.startsWith("supabase-admin"));
+            R dr = call(p, "POST", "/api/account/delete", "{\"token\":\"good-user-token-1234567890\"}", ip());
+            FAIL_DELETE.clear();
+            t("delete account: a failed feedback delete is reported in failed, the login is still deleted", dr.code == 200 && l(m(dr.body).get("failed")).contains("feedback")
+                    && !l(m(dr.body).get("removed")).contains("feedback") && upstreamCalls.stream().anyMatch(u -> u.startsWith("supabase-admin DELETE")));
+        }
+        {
+            // /api/status keeps an AI problem until the next successful AI call
+            Anthropic.AI_PROBLEM = "test problem"; Anthropic.AI_PROBLEM_AT = 0;
+            HttpResponse<String> s1 = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/status")).build(), HttpResponse.BodyHandlers.ofString());
+            R ok = call(p, "POST", "/api/explain", "{\"lens\":\"tldr\",\"title\":\"Status clears after success\",\"summary\":\"Shares rose.\"}", ip());
+            HttpResponse<String> s2 = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/status")).build(), HttpResponse.BodyHandlers.ofString());
+            t("status: an AI problem stays reported after an hour, and clears after a successful AI call", s1.body().contains("AI: test problem") && ok.code == 200 && !s2.body().contains("AI: "));
+            Anthropic.AI_PROBLEM = null;
         }
         System.out.println("\n" + pass + " passed, " + fail + " failed");
         app.stop(0); fake.stop(0);

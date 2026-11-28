@@ -10,6 +10,7 @@
 //   5. Phone: the bottom navigation and key buttons work with taps
 import { chromium } from 'playwright';
 import { useFixtures, STORIES } from './fixtures.mjs';
+import { readFileSync } from 'node:fs';
 
 const BASE = process.env.BASE || 'http://localhost:8124';
 const ONLY = process.env.ONLY || ''; // e.g. ONLY=flows to run one part while debugging
@@ -381,6 +382,75 @@ async function calculators(browser) {
   await ctx.close();
 }
 
+// ---------- 8. privacy and safety flows ----------
+// Turning alerts off clears them on the server, a partial account deletion says so, leaderboard nicknames are cleaned
+// before saving, and provider text can't run as code (XSS) on the news, story, private and screener pages.
+async function privacyFlows(browser) {
+  const { ctx, page, errors } = await newPage(browser, 'desktop');
+  const seen = [];
+  await page.route('**/api/push/clear', r => { seen.push('clear'); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"removed":2}' }); });
+  await page.route('**/api/account/delete', r => { seen.push('delete'); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"removed":["user_data","leaderboard","waitlist"],"failed":["feedback"]}' }); });
+  await page.route('**/*.supabase.co/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(BASE + '/'); await page.waitForTimeout(2500);
+  // alerts off -> /api/push/clear
+  await page.evaluate(async () => {
+    const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/test-abcdefgh', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'BPk0aXdlbnR5Y2hhcnNfX19fX18', auth: 'YXV0aHNlY3JldDEyMzQ1Ng' } }; }, unsubscribe: async () => true };
+    navigator.serviceWorker.getRegistration = async () => ({ pushManager: { getSubscription: async () => sub } });
+    // eslint-disable-next-line no-undef
+    await PUSHOFF_();
+  });
+  await page.waitForTimeout(400);
+  if (!seen.includes('clear')) fail('privacy', 'turning background alerts off did not ask the server to clear them (/api/push/clear)');
+  // partial deletion message
+  await page.evaluate(() => {
+    // eslint-disable-next-line no-undef
+    QAUTH.user = { id: '0a1b2c3d-1111-2222-3333-444455556666', email: 'test@example.com' }; QAUTH.sess = { access_token: 'x'.repeat(40), refresh_token: 'r', expires_at: Date.now() / 1000 + 3600 };
+    // eslint-disable-next-line no-undef
+    DELACCT_();
+    // type DELETE and confirm in the same step (the page's own sign-in check can close the dialog if we wait)
+    const i = document.querySelector('.dla #dlai'); if (!i) return;
+    i.value = 'DELETE'; i.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('.dla [data-x="yes"]').click();
+  });
+  await page.waitForTimeout(1500);
+  const toast = await page.evaluate(() => document.body.innerText);
+  if (!seen.includes('delete')) fail('privacy', 'the delete dialog did not call /api/account/delete');
+  else if (!/couldn.t be removed automatically/.test(toast)) fail('privacy', 'a partial account deletion did not tell the person which items were left');
+  // nickname cleaning
+  const nick = await page.evaluate(() => {
+    // eslint-disable-next-line no-undef
+    const a = LBNICK('Ann<script>😀 _.-x'), r = LBCLAMP({ nickname: 'Ok name', ret_pct: 1e9, week_pct: -500, trades: -3, equity: -1 });
+    return { a, r };
+  });
+  if (nick.a !== 'Annscript _.-x') fail('privacy', `nickname not cleaned before saving (got "${nick.a}")`);
+  if (!nick.r || nick.r.ret_pct !== 100000 || nick.r.week_pct !== -100 || nick.r.trades !== 0 || nick.r.equity !== 0) fail('privacy', 'leaderboard values not kept within the table limits: ' + JSON.stringify(nick.r));
+  for (const e of errors.splice(0)) fail('privacy', `page error: ${e}`);
+  await ctx.close();
+
+  // XSS: provider text with markup must show as text
+  const X = '<img src=x onerror="window.__xss=1">';
+  const REC = JSON.parse(readFileSync(new URL('./fixtures/api.json', import.meta.url), 'utf8')).responses;
+  const first = path => { const k = Object.keys(REC).find(k => k.split('?')[0] === path && REC[k].status === 200); return k ? JSON.parse(REC[k].body) : null; };
+  const poison = (o, keys) => { if (Array.isArray(o)) return o.map(x => poison(x, keys)); if (o && typeof o === 'object') { const c = {}; for (const [k, v] of Object.entries(o)) c[k] = keys.includes(k) && typeof v === 'string' ? X + v : poison(v, keys); return c; } return o; };
+  const bodies = {
+    '/api/news': poison(first('/api/news'), ['title', 'source', 'summary']),
+    '/api/article': poison(first('/api/article'), ['title', 'source', 'description', 'snippet', 'text']),
+    '/api/private': poison(first('/api/private'), ['name', 'sector', 'lastRound']),
+    '/api/screen': poison(first('/api/screen'), ['name']),
+  };
+  const x = await newPage(browser, 'desktop');
+  for (const [path, body] of Object.entries(bodies)) if (body) await x.page.route(`**${path}?**`, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }));
+  await x.page.goto(BASE + '/'); await x.page.waitForTimeout(1200);
+  const story = (bodies['/api/news'] && (bodies['/api/news'].articles || []).find(a => a.id)) || null;
+  for (const route of ['news', story ? 'story/' + encodeURIComponent(story.id) : 'news', 'private', 'screener']) {
+    await go(x.page, route); await x.page.waitForTimeout(1200);
+    if (await x.page.evaluate(() => window.__xss === 1)) fail(`xss #/${route}`, 'provider text ran as code (an unescaped HTML sink)');
+    if (route === 'news' && !(await x.page.evaluate(() => (document.getElementById('m') || document.body).innerText.includes('<img src=x')))) fail('xss #/news', 'the test payload never reached the page, so the check proves nothing');
+  }
+  for (const e of x.errors.splice(0)) fail('xss', `page error: ${e}`);
+  await x.ctx.close();
+}
+
 const browser = await chromium.launch();
 const t0 = Date.now();
 let clicks = 0;
@@ -390,6 +460,7 @@ try {
   if (!ONLY || ONLY === 'api') for (const m of ['slow', 'fail']) { try { await apiStates(browser, m); } catch (e) { fail(`${m} API`, 'stopped: ' + String(e.message || e).split('\n')[0]); } }
   if (!ONLY || ONLY === 'phone') try { await phoneTaps(browser); } catch (e) { fail('phone taps', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'maths') try { await calculators(browser); } catch (e) { fail('calculators', 'stopped: ' + String(e.message || e).split('\n')[0]); }
+  if (!ONLY || ONLY === 'privacy') try { await privacyFlows(browser); } catch (e) { fail('privacy flows', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'sector') try { await sectorRules(browser); } catch (e) { fail('sector rules', 'stopped: ' + String(e.message || e).split('\n')[0]); }
 } finally { await browser.close(); }
 const uniq = [...new Set(failures)];
