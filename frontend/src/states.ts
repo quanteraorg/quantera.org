@@ -76,7 +76,7 @@ function drawNewsCredit(): void {
   (list.parentElement || list).appendChild(p);
 }
 
-const clock = (t: number) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const clock = (t: number) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
 /** The server marks data it served from its fallback cache with stale:true and asOf (when it was really fetched). */
 function noteStale(body: unknown): void {
@@ -134,8 +134,8 @@ function drawFreshness(): void {
   if (!served) fresh.staleAsOf = 0;
   const stale = served || Date.now() - fresh.last > STALE_MS || fresh.fails >= 3;
   e.classList.toggle('stale', stale);
-  const when = new Date(fresh.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  e.innerHTML = `<i></i>${served ? 'Prices may be out of date · as of ' + clock(fresh.staleAsOf) : stale ? 'Prices may be out of date' : 'Prices as of ' + when} · some delayed 15 min`;
+  const when = new Date(fresh.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  e.innerHTML = `<i></i>${served ? 'Prices may be out of date · as of ' + clock(fresh.staleAsOf) : stale ? 'Prices may be out of date' : 'Prices as of ' + when}${QLIVE.ok && QLIVE.marketOpen === false ? ' · US market closed, showing last prices' : ' · some delayed 15 min'}`;
 }
 
 function dataFailed(): void {

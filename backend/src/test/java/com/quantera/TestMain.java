@@ -433,6 +433,9 @@ public class TestMain {
         Anthropic.AI_PROBLEM = "The AI service key is invalid."; Anthropic.AI_PROBLEM_AT = System.currentTimeMillis();
         r = get(p, "/api/status");
         t("status: rejected AI key -> 503 naming it", r.code == 503 && r.raw.contains("AI: The AI service key is invalid"));
+        t("health: a recently rejected AI key reads ai=false, not just 'a key is set'", Boolean.FALSE.equals(m(get(p, "/api/health").body).get("ai")));
+        Anthropic.AI_PROBLEM_AT = System.currentTimeMillis() - 31 * 60_000L;
+        t("health: 30 minutes after the problem, ai reads true again so the next call can re-check", Boolean.TRUE.equals(m(get(p, "/api/health").body).get("ai")));
         Anthropic.AI_PROBLEM = null;
         t("delete account: missing token -> 401", call(p, "POST", "/api/account/delete", "{}", ip()).code == 401);
         t("delete account: token Supabase rejects -> 401, nothing deleted", call(p, "POST", "/api/account/delete", "{\"token\":\"bad-user-token-1234567890\"}", ip()).code == 401 && upstreamCalls.stream().noneMatch(u -> u.startsWith("supabase-admin")));

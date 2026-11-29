@@ -139,7 +139,9 @@ function page(arg?: string): void {
   host.querySelector('[data-clear]')!.addEventListener('click', () => { vals = {}; src = {}; period = ''; ccy = 'USD'; origin = ''; box.value = ''; (host.querySelector('.st') as HTMLElement).textContent = ''; history.replaceState(null, '', '#/ratios'); paint(host); });
   vals = {}; src = {}; period = ''; ccy = 'USD'; origin = '';
   paint(host);
+  // The router can pass the page's own name as the argument; that is not a ticker.
   const sym = (arg || '').split('/')[0];
+  if (sym.toLowerCase() === 'ratios') return;
   if (sym) { box.value = sym.toUpperCase(); load(host, sym); }
 }
 

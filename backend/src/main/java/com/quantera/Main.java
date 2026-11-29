@@ -26,9 +26,10 @@ public final class Main {
         return Json.obj("ok", true, "storage", Store.on(), "ai", Providers.aiOn(), "alerts", Push.on());
     }
 
-    /** Public status: on/off flags only. The site reads ok, market, news, ai, intraday and marketOpen to switch to live data. */
+    /** Public status: on/off flags only. The site reads ok, market, news, ai, intraday and marketOpen to switch to live data.
+     *  "ai" is false while the AI provider has recently refused its key (see Anthropic.aiHealthy), not just whether a key is set. */
     static Map<String, Object> health() {
-        return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(),
+        return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn() && Anthropic.aiHealthy(), "storage", Store.on(),
                 "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(),
                 "economyKey", cfg("FRED_API_KEY", null) != null, "edge", EDGE_SEEN.get(), "edgeHeader", EDGE_KIND.get());
     }

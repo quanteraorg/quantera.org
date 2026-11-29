@@ -151,16 +151,20 @@ const TITLES: Record<string, [string, string]> = {
   pricing: ['Pricing', 'Quantera is free.'],
   leaderboard: ['Leaderboard', 'Paper trading leaderboard.'],
   options: ['Options basics', 'How options pay off, explained with an interactive chart.'],
+  ratios: ['Ratio calculator', 'Work out a company’s main financial ratios from its SEC filings, with each formula shown.'],
+  dashboard: ['Dashboard', 'Your Quantera dashboard: markets, research and learning in one place.'],
 };
-const OWN = new Set(['insights', 'research']); // these pages set their own titles
+const OWN = new Set(['insights', 'research', 'challenge', 'statex', 'pvt']); // these pages set their own titles
 function setMeta(): void {
   const parts = location.hash.replace(/^#\/?/, '').split('/'), r = parts[0] || '';
   if (OWN.has(r)) return;
   let t = TITLES[r];
   if (r === 'asset' && parts[1]) { const s = decodeURIComponent(parts[1]).toUpperCase().slice(0, 12); t = [`${s} stock: price, financials and research`, `${s}: price, chart, SEC financial statements, valuation, competitors and earnings history.`]; }
-  if (!t) return;
+  // Any page without its own entry still gets its router header as the title, so the previous page's title never lingers.
+  if (!t && typeof TT !== 'undefined' && TT[r]) t = TT[r];
+  if (!t) t = ['Quantera Research', ''];
   document.title = r === '' ? t[0] : `${t[0]} | Quantera`;
-  const md = document.querySelector('meta[name=description]'); if (md) md.setAttribute('content', t[1]);
+  const md = document.querySelector('meta[name=description]'); if (md && t[1]) md.setAttribute('content', t[1]);
 }
 
 export function initHome(): void {
