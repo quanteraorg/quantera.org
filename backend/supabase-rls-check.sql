@@ -1,8 +1,9 @@
 -- Row level security regression check. Paste into Supabase: SQL Editor -> New query -> Run.
 -- Everything happens inside one transaction that ends in ROLLBACK, so it leaves no data behind.
 -- Success: the run finishes with "RLS check passed" (as a NOTICE). Any failure stops with an exception naming the problem.
--- Checks: a signed-in user sees and changes only their own saved data and leaderboard row; the public (anon) key can
--- read the leaderboard but nothing in user_data, waitlist, feedback, events or push_alerts.
+-- Checks: a signed-in user sees and changes only their own saved data and leaderboard row (no update, insert or delete
+-- of someone else's); the public (anon) key can read the leaderboard but can't write to it, and can neither read nor
+-- add rows in user_data, waitlist, feedback, events, push_alerts or reaction_events.
 begin;
 
 -- Two throwaway users (rolled back at the end)
@@ -34,6 +35,10 @@ begin
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'RLS: user A changed user B''s leaderboard row'; end if;
 
+  delete from public.leaderboard where user_id = '00000000-0000-4000-8000-00000000000b';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'RLS: user A deleted user B''s leaderboard row'; end if;
+
   begin
     insert into public.leaderboard (user_id, nickname) values ('00000000-0000-4000-8000-00000000000c', 'imposter');
     raise exception 'RLS: user A inserted a leaderboard row for someone else';
@@ -57,7 +62,7 @@ declare n int; t text;
 begin
   select count(*) into n from public.leaderboard;
   if n < 1 then raise exception 'RLS: anon can''t read the public leaderboard'; end if;
-  foreach t in array array['user_data', 'waitlist', 'feedback', 'events', 'push_alerts'] loop
+  foreach t in array array['user_data', 'waitlist', 'feedback', 'events', 'push_alerts', 'reaction_events'] loop
     if to_regclass('public.' || t) is null then continue; end if; -- table not created on this project
     begin
       execute format('select count(*) from public.%I', t) into n;
@@ -65,6 +70,40 @@ begin
     exception when insufficient_privilege then null; -- blocked outright: also fine
     end;
   end loop;
+
+  -- anon can't add rows anywhere it shouldn't (blocked by RLS or by revoked privileges: both raise insufficient_privilege)
+  begin
+    insert into public.waitlist (email) values ('rls-check-anon@invalid.test');
+    raise exception 'RLS: anon added a waitlist row';
+  exception when insufficient_privilege or undefined_table then null;
+  end;
+  begin
+    insert into public.events (name) values ('rls_check');
+    raise exception 'RLS: anon added an events row';
+  exception when insufficient_privilege or undefined_table then null;
+  end;
+  begin
+    insert into public.feedback (kind, message) values ('other', 'rls check message');
+    raise exception 'RLS: anon added a feedback row';
+  exception when insufficient_privilege or undefined_table then null;
+  end;
+  begin
+    insert into public.push_alerts (endpoint, p256dh, auth, symbol, op, price) values ('https://fcm.googleapis.com/fcm/send/rls-check', 'x', 'x', 'AAPL', '>', 1);
+    raise exception 'RLS: anon added a push alert';
+  exception when insufficient_privilege or undefined_table then null;
+  end;
+  begin
+    insert into public.leaderboard (user_id, nickname) values ('00000000-0000-4000-8000-00000000000a', 'anon-imposter');
+    raise exception 'RLS: anon added a leaderboard row';
+  exception when insufficient_privilege then null;
+  end;
+  update public.leaderboard set ret_pct = 999 where user_id = '00000000-0000-4000-8000-00000000000b';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'RLS: anon changed a leaderboard row'; end if;
+  delete from public.leaderboard where user_id = '00000000-0000-4000-8000-00000000000b';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'RLS: anon deleted a leaderboard row'; end if;
+
   raise notice 'RLS check passed';
 end $$;
 

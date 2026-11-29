@@ -461,7 +461,7 @@ final class Yahoo {
                 for (Object t : list(a.get("relatedTickers"))) if (syms.size() < 5 && t != null && SYM.matcher(String.valueOf(t)).matches()) syms.add(Json.obj("symbol", String.valueOf(t), "name", null, "sentiment", null));
                 List<Object> res = list(map(a.get("thumbnail")).get("resolutions"));
                 Double t = num(a.get("providerPublishTime"));
-                out.add(Json.obj("id", "yh-" + (id == null ? Math.abs(url.hashCode()) : id), "title", title, "summary", "", "url", url, "source", str(a.get("publisher")),
+                out.add(Json.obj("feed", "Yahoo Finance", "id", "yh-" + (id == null ? Math.abs(url.hashCode()) : id), "title", title, "summary", "", "url", url, "source", str(a.get("publisher")),
                         "image", res.isEmpty() ? null : str(map(res.get(0)).get("url")), "publishedAt", t == null ? null : Instant.ofEpochSecond(t.longValue()).toString(), "symbols", syms));
             }
             return out;

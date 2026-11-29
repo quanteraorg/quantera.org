@@ -20,7 +20,7 @@ public final class Main {
         List<String> bad = new ArrayList<>();
         String k = Store.keyProblem(); if (k != null && Store.on()) bad.add(k);
         String p = Store.pingProblem(); if (p != null) bad.add(p);
-        if (Anthropic.AI_PROBLEM != null && System.currentTimeMillis() - Anthropic.AI_PROBLEM_AT < 3_600_000) bad.add("AI: " + Anthropic.AI_PROBLEM);
+        if (Anthropic.AI_PROBLEM != null) bad.add("AI: " + Anthropic.AI_PROBLEM); // cleared by the next successful AI call
         if (Push.on() && System.currentTimeMillis() - Push.STARTED > 5 * 60_000 && System.currentTimeMillis() - Push.LAST_OK > 5 * 60_000) bad.add("price alerts have not run successfully in the last 5 minutes" + (Push.LAST_ERR == null ? "" : " (" + Push.LAST_ERR.replaceAll("^[0-9T:\\-]+ ", "") + ")"));
         if (!bad.isEmpty()) throw new UpstreamException("Degraded: " + String.join("; ", bad), 503);
         return Json.obj("ok", true, "storage", Store.on(), "ai", Providers.aiOn(), "alerts", Push.on());
@@ -30,13 +30,13 @@ public final class Main {
     static Map<String, Object> health() {
         return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(),
                 "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(),
-                "economyKey", cfg("FRED_API_KEY", null) != null);
+                "economyKey", cfg("FRED_API_KEY", null) != null, "edge", EDGE_SEEN.get());
     }
 
     /** Everything /api/health used to show, including which providers are in use and their last errors: /api/health/detail, admin only. */
     static Map<String, Object> healthDetail() {
         return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(), "quotes", Providers.finnhubOn() ? "finnhub" : "alphavantage", "charts", Providers.twelveOn() ? "twelvedata" : "alphavantage", "aiProvider", Anthropic.provider(), "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(), "economyKey", cfg("FRED_API_KEY", null) != null, "lastPushError", Push.LAST_ERR, "lastProviderError", Providers.LAST_ERR, "lastGlobalError", Yahoo.LAST_ERR, "aiUsedToday", AiBudget.usedToday(), "aiDailyLimit", AiBudget.limit(),
-                "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED);
+                "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED, "retention", Retention.health());
     }
 
     /** True when the request carries X-Admin-Token equal to ADMIN_TOKEN (constant-time compare). No ADMIN_TOKEN set means nobody. */
@@ -134,6 +134,7 @@ public final class Main {
         ROUTES.put("/api/push/key", new Route(r -> Push.key(), 3600, 30));
         ROUTES.put("/api/push/alerts", new Route(r -> { if (!r.method().equals("POST")) throw new UpstreamException("Use POST", 405); return Push.add(r.body()); }, 0, 30));
         ROUTES.put("/api/push/list", new Route(r -> { if (!r.method().equals("POST")) throw new UpstreamException("Use POST", 405); return Push.listFor(r.body()); }, 0, 30));
+        ROUTES.put("/api/push/clear", new Route(r -> { if (!r.method().equals("POST")) throw new UpstreamException("Use POST", 405); return Push.clear(r.body()); }, 0, 10));
         ROUTES.put("/api/push/delete", new Route(r -> { if (!r.method().equals("POST")) throw new UpstreamException("Use POST", 405); return Push.remove(r.body()); }, 0, 30));
         ROUTES.put("/api/status", new Route(r -> status(), 0, 120));
         ROUTES.put("/api/account/delete", new Route(r -> { if (!r.method().equals("POST")) throw new UpstreamException("Use POST", 405); return Store.deleteAccount(r.body()); }, 0, 5));
@@ -318,6 +319,7 @@ public final class Main {
         h.set("Content-Type", p.type());
         h.set("X-Content-Type-Options", "nosniff");
         h.set("Cache-Control", p.code() == 200 ? "public, s-maxage=3600, stale-while-revalidate=86400" : "public, s-maxage=300");
+        if (p.type().startsWith("text/html") && p.body().contains("<meta name=\"robots\" content=\"noindex")) h.set("X-Robots-Tag", "noindex");
         if (ex.getRequestMethod().equals("HEAD")) { ex.sendResponseHeaders(p.code(), -1); ex.close(); return; }
         ex.sendResponseHeaders(p.code(), b.length);
         try (OutputStream o = ex.getResponseBody()) { o.write(b); }
@@ -329,9 +331,27 @@ public final class Main {
      * limits also apply to connectingIp().
      */
     static String clientIp(HttpExchange ex) {
+        if (edgeSecret() != null && !fromEdge(ex)) return connectingIp(ex); // a direct caller: its X-Forwarded-For can't be trusted
+        String v = edgeSecret() != null ? ex.getRequestHeaders().getFirst("X-Quantera-Client-Ip") : null;
+        if (v != null && !v.isBlank()) return v.trim();
         String fwd = ex.getRequestHeaders().getFirst("X-Forwarded-For");
         return fwd != null && !fwd.isBlank() ? fwd.split(",")[0].trim() : ex.getRemoteAddress().getAddress().getHostAddress();
     }
+
+    /** The secret the website's edge middleware sends in X-Quantera-Edge. Unset = trust X-Forwarded-For as before. */
+    static String edgeSecret() { String s = cfg("EDGE_SECRET", null); return s == null || s.isBlank() ? null : s.trim(); }
+
+    /** True when the request came through the website (Vercel middleware) with the right X-Quantera-Edge secret. */
+    static boolean fromEdge(HttpExchange ex) {
+        String want = edgeSecret(), got = ex.getRequestHeaders().getFirst("X-Quantera-Edge");
+        if (want == null || got == null) return false;
+        return java.security.MessageDigest.isEqual(want.getBytes(StandardCharsets.UTF_8), got.trim().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Routes that spend the shared AI allowance: only the website may call them once EDGE_SECRET is set. */
+    static final Set<String> AI_ROUTES = Set.of("/api/ai", "/api/explain", "/api/research");
+    /** Whether this request arrived with the edge header (for /api/health "edge"; true once the middleware's header reaches the server). */
+    static final ThreadLocal<Boolean> EDGE_SEEN = ThreadLocal.withInitial(() -> false);
 
     /**
      * The address that actually connected to the API server: Cloudflare's CF-Connecting-IP (Render's edge sets it and
@@ -367,6 +387,9 @@ public final class Main {
             if (route == null) { send(ex, 404, Json.obj("error", "Not found"), 0); return; }
             if (!method.equals("GET") && !method.equals("POST")) { send(ex, 405, Json.obj("error", "Method not allowed"), 0); return; }
             String ip = clientIp(ex), conn = connectingIp(ex);
+            String eh = ex.getRequestHeaders().getFirst("X-Quantera-Edge");
+            EDGE_SEEN.set(eh != null && !eh.isBlank() && (edgeSecret() == null || fromEdge(ex)));
+            if (edgeSecret() != null && AI_ROUTES.contains(path) && !fromEdge(ex)) { send(ex, 403, Json.obj("error", "Use quanteraorg.vercel.app"), 0); return; }
             // per visitor, plus a backstop on the address that actually connected, which a client can't fake
             if (LIMITER.limited(ip, path, route.maxPerMin()) || LIMITER.limited("conn:" + conn, path, Math.max(300, route.maxPerMin() * 10))) {
                 send(ex, 429, Json.obj("error", "Too many requests"), 0); return;
@@ -378,7 +401,9 @@ public final class Main {
                 try { body = Json.parse(new String(raw, StandardCharsets.UTF_8)); } catch (IllegalArgumentException e) { send(ex, 400, Json.obj("error", "Invalid JSON"), 0); return; }
             }
             ttl = route.ttlSec();
-            send(ex, 200, route.h().handle(new Req(method, parseQuery(ex.getRequestURI().getRawQuery()), body)), ttl);
+            AiBudget.VISITOR.set(ip);
+            try { send(ex, 200, route.h().handle(new Req(method, parseQuery(ex.getRequestURI().getRawQuery()), body)), ttl); }
+            finally { AiBudget.VISITOR.remove(); EDGE_SEEN.remove(); }
         } catch (UpstreamException e) {
             send(ex, e.code, Json.obj("error", e.getMessage()), 0);
         } catch (Exception e) {
@@ -405,5 +430,6 @@ public final class Main {
         if (Yahoo.on()) Listed.startSweep();
         Push.start();
         Tracker.start();
+        Retention.start();
     }
 }

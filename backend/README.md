@@ -109,6 +109,21 @@ Note: Vercel itself does not run long-lived Java servers, which is why the API i
 - Json.java       small JSON reader/writer
 - src/test/.../TestMain.java  the 108 checks
 
+## Website edge secret, retention and search indexing
+- **EDGE_SECRET**: set the same long random value on Vercel (Production) and Render. The website's `frontend/middleware.js`
+  sends it in `X-Quantera-Edge` with the visitor's address in `X-Quantera-Client-Ip`. With it set, the server trusts that
+  address for rate limits only on requests carrying the secret; direct callers are limited by their real address and can't
+  use `/api/ai`, `/api/explain` or `/api/research` (403). Unset, nothing changes. `/api/health` shows `"edge": true` when
+  the request arrived with the header, so you can check the middleware works before setting the secret.
+- **AI_PER_VISITOR_PER_MIN** (default 6): one visitor's share of the per-minute AI cap.
+- **RETAIN_FEEDBACK_DAYS, RETAIN_EVENTS_DAYS, RETAIN_FIRED_ALERTS_DAYS, RETAIN_WAITLIST_DAYS**: a daily job deletes rows
+  older than N days, per table, only when set (all off by default). `/api/health/detail` shows the periods and last run.
+- **SEO_NOINDEX**=`stock`, `private` or both: those public pages get `noindex,follow` (meta and `X-Robots-Tag`) and leave
+  the sitemap.
+- Turning price alerts off in a browser calls `POST /api/push/clear`, which removes every alert for that browser.
+- `supabase-revoke-server-only.sql` and `supabase-leaderboard-checks.sql` harden the database; the owner runs them.
+  `scripts/hosts-check.sh` (in CI) fails if the server names an outside host missing from `docs/data-sources.md`.
+
 ## Data sources
 Every outside service the site reads from or sends data to, with where it's shown, caching and attribution: [docs/data-sources.md](../docs/data-sources.md).
 

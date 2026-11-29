@@ -142,6 +142,14 @@ final class Push {
         return Json.obj("alerts", Store.rest("GET", "push_alerts?select=id,symbol,op,price,created_at,fired_at,fired_price&order=created_at.desc&limit=100&endpoint=eq." + enc(s.endpoint()), null));
     }
 
+    /** Turning alerts off: removes every alert stored for this browser's address, fired or not. Only the holder of the endpoint can. */
+    static Map<String, Object> clear(Object body) {
+        need();
+        Sub s = sub(body);
+        Object out = Store.rest("DELETE", "push_alerts?endpoint=eq." + enc(s.endpoint()), null);
+        return Json.obj("ok", true, "removed", list(out).size());
+    }
+
     static Map<String, Object> remove(Object body) {
         need();
         Sub s = sub(body);

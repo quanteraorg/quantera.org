@@ -6,7 +6,7 @@
 // ("stories like this usually..."). Nothing predicts prices.
 
 interface Ent { symbol?: string; name?: string; industry?: string; sentiment?: number | null; changePct?: number | null; highlights?: { text: string; sentiment?: number }[] }
-interface Story { id?: string; title?: string; summary?: string; description?: string; snippet?: string; source?: string; publishedAt?: string; url?: string }
+interface Story { id?: string; title?: string; summary?: string; description?: string; snippet?: string; source?: string; feed?: string; publishedAt?: string; url?: string }
 interface Quote { symbol: string; price?: number; changePct?: number; time?: string; source?: string }
 interface Pos { q: number; avg: number }
 
@@ -123,7 +123,7 @@ async function breakdown(box: HTMLElement, a: Story, ents: Ent[]): Promise<void>
   if (syms.length) watch.push(`How ${syms.slice(0, 3).map(esc).join(', ')} trade over the next few days: a move that keeps going suggests the news changed expectations; one that reverses suggests it was noise.`);
   const highlights = ents.flatMap(e => (e.highlights || []).slice(0, 1).map(h => ({ s: e.symbol, t: clean(h.text), v: h.sentiment }))).filter(h => h.t.length > 30).slice(0, 4);
 
-  box.innerHTML = `<div class="qnx-h"><h3>The story, explained</h3><p class="sub">${esc(a.source || '')}${a.publishedAt ? ' · ' + esc(new Date(a.publishedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })) : ''} · built from the story and live market data</p></div>
+  box.innerHTML = `<div class="qnx-h"><h3>The story, explained</h3><p class="sub">${esc(a.source || '')}${a.feed ? ' · via ' + esc(a.feed) : ''}${a.publishedAt ? ' · ' + esc(new Date(a.publishedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })) : ''} · built from the story and live market data</p></div>
     <div class="one"><b>In one line:</b> ${esc(a.title || sents[0] || '')}</div>
     ${H('What happened')}${sents.length > 1 ? `<ul>${sents.slice(0, 5).map(s => `<li>${esc(/[.!?”"')]$/.test(s) ? s : s + '…')}</li>`).join('')}</ul>` : `<p>${esc(text || a.title || '')}</p>`}${text && !/[.!?”"')]$/.test(text) ? '<p class="note" style="margin-top:4px">The publisher only shares the start of the article; read the full story for the rest.</p>' : ''}
     ${highlights.length ? `<p class="note" style="margin-top:6px">What the story says about each company:</p><ul>${highlights.map(h => `<li><b>${esc(h.s || '')}</b>: “${esc(h.t.length > 220 ? h.t.slice(0, 217) + '…' : h.t)}”</li>`).join('')}</ul>` : ''}
