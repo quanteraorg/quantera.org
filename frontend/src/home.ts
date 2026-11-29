@@ -188,7 +188,7 @@ function about(): void {
     <h2>What’s next</h2>
     <p>Our long-term research question is how companies of different sizes react to comparable events: how large the moves are, how long they last and how they recover. We are building that dataset one study at a time, and we hope to open it to other students who want to research with us.</p>
     <h2>Get in touch</h2>
-    <p>Follow us or send a message on Instagram at <a href="https://instagram.com/quantera.research" target="_blank" rel="noopener">@quantera.research</a>. If you spot an error in our research, please tell us: we correct it and note the change.</p>
+    <p>Email us at <a href="mailto:quantera.org@gmail.com">quantera.org@gmail.com</a>, or follow and message us on Instagram at <a href="https://instagram.com/quantera.research" target="_blank" rel="noopener">@quantera.research</a>. If you spot an error in our research, please tell us: we correct it and note the change.</p>
     <p class="mu" style="font-size:13.5px">Everything on Quantera is for education. It is not investment advice or a recommendation to buy or sell any security. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/accessibility">Accessibility</a></p></article>`;
 }
 

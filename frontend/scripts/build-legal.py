@@ -6,9 +6,14 @@ The pages are plain HTML so they load fast, work without JavaScript and can be r
 """
 import html, os
 
-UPDATED = 'November 22, 2026'
+UPDATED = 'November 29, 2026'
 SITE = 'https://quanteraorg.vercel.app'
-CONTACT = '<a href="https://instagram.com/quantera.research" rel="noopener">@quantera.research on Instagram</a>'
+EMAIL = '<a href="mailto:quantera.org@gmail.com">quantera.org@gmail.com</a>'
+INSTAGRAM = '<a href="https://instagram.com/quantera.research" rel="noopener">@quantera.research on Instagram</a>'
+CONTACT = f'{EMAIL} or {INSTAGRAM}'
+# Quantera is a student-made project with no legal entity (founder decision, 29 Nov 2026): say so rather than name a company.
+OPERATOR = ('Quantera is a free financial research and learning website, made and run by two students, its founders Aarav Gupta and Aryan Gupta. '
+            'It is a student project, not a company or other registered legal entity')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public')
 
 # Analytics only loads if the visitor allows it (same rule as the app: Settings, or Global Privacy Control / Do Not Track).
@@ -42,7 +47,7 @@ def page(slug, title, desc, body):
 PRIVACY = f"""
 <div class="toc"><a href="#who">Who we are</a><a href="#summary">Summary</a><a href="#collect">What we collect</a><a href="#why">Why, and our legal bases</a><a href="#share">Who we share it with</a><a href="#keep">How long we keep it</a><a href="#rights">Your rights and choices</a><a href="#children">Children</a><a href="#contact">Contact</a></div>
 <h2 id="who">Who we are</h2>
-<p>Quantera is a free financial research and learning website, built and run independently by its founders. It is not a bank, broker, investment adviser or research analyst. “We” and “us” in this policy mean the people who run Quantera. You can reach us at {CONTACT}.</p>
+<p>{OPERATOR}, and it is not a bank, broker, investment adviser or research analyst. “We” and “us” in this policy mean its two founders. You can reach us at {CONTACT}.</p>
 <h2 id="summary">Summary</h2>
 <ul><li>You can use Quantera without an account. Most of what you do stays in your own browser.</li>
 <li>We set <b>no cookies</b>, show <b>no ads</b> and <b>never sell or share</b> your personal information for advertising.</li>
@@ -104,7 +109,7 @@ TERMS = f"""
 <div class="toc"><a href="#who">Who we are</a><a href="#advice">Not investment advice</a><a href="#ai">AI content</a><a href="#data">Data</a><a href="#use">Using the site</a><a href="#refunds">Prices and refunds</a><a href="#ip">Intellectual property</a><a href="#liability">Liability</a></div>
 <p>By using Quantera you agree to these terms and to our <a href="/privacy">privacy policy</a>. If you don’t agree, please don’t use the site.</p>
 <h2 id="who">Who we are</h2>
-<p>Quantera is a free financial research and learning website built and run independently by its founders. Contact us at {CONTACT}.</p>
+<p>{OPERATOR}. “We” and “us” in these terms mean its two founders. Contact us at {CONTACT}.</p>
 <h2 id="advice">Education, not investment advice</h2>
 <p>Quantera is for learning and research. Nothing on it is investment, financial, tax or legal advice, and nothing is a personal recommendation to buy, sell or hold any security. Quantera is not a registered investment adviser, broker-dealer or research analyst, and it does not know your circumstances, goals or risk tolerance.</p>
 <p>Ratings such as an AI outlook (positive, neutral or negative), a technical rating or Wall Street analysts’ consensus are general information produced by formulas, by other people or by AI from public data. They can be wrong and they are not tailored to you. Past performance does not predict future results. Make your own decisions and speak to a licensed professional before investing real money.</p>
@@ -237,7 +242,7 @@ ABOUT = f"""
 <h2>What’s next</h2>
 <p>Our long-term research question is how companies of different sizes react to comparable events: how large the moves are, how long they last and how they recover. We are building that dataset one study at a time, and we hope to open it to other students who want to research with us.</p>
 <h2>Get in touch</h2>
-<p>Follow us or send a message on Instagram at {CONTACT}. If you spot an error in our research, please tell us: we correct it and note the change.</p>
+<p>Email us at {EMAIL}, or follow and message us on Instagram at {INSTAGRAM}. If you spot an error in our research, please tell us: we correct it and note the change.</p>
 <p>Everything on Quantera is for education. It is not investment advice or a recommendation to buy or sell any security.</p>
 """
 
