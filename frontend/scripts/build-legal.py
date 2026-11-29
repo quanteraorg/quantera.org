@@ -170,13 +170,56 @@ ACCESS = f"""
 <p>If something is hard to use, please tell us at {CONTACT}: what page, what you were trying to do and what assistive technology you use. We’ll reply within 5 working days and fix problems as quickly as we can.</p>
 """
 
+# ---------- About: founders (keep in step with FOUNDERS in frontend/src/home.ts, the in-app About page) ----------
+# To add an approved photo: put it in frontend/public/founders/ (about 800x600, JPEG or WebP, under 120 KB) and set
+# 'photo', e.g. '/founders/aarav.jpg'. To add an approved profile: 'links': [('LinkedIn', 'https://...')]. Styles: seo.css (.qfo).
+CONTRIBUTES = ['Research', 'Website development', 'Technology', 'Branding', 'Design', 'Content creation', 'Business strategy']
+FOUNDERS = [
+    {'name': 'Aarav Gupta', 'photo': '', 'links': [],
+     'bio': 'Aarav is a student and co-founder of Quantera Research. He is passionate about investing and believes students should have better opportunities to learn how financial markets and businesses work. With his twin brother Aryan, he works on every part of Quantera, from the research to the platform itself.'},
+    {'name': 'Aryan Gupta', 'photo': '', 'links': [],
+     'bio': 'Aryan is a student and co-founder of Quantera Research. He shares his twin brother Aarav’s passion for investing and the belief that students deserve a clearer way into financial markets and the businesses behind them. The two build Quantera together and share its responsibilities rather than dividing them.'},
+]
+PILLARS = [
+    ('Independent research', 'Studies of companies and how markets react to the news, with every figure traced to its source.'),
+    ('Financial analytics', 'Statements, valuation and comparison tools built on primary data such as SEC filings.'),
+    ('Interactive technology', 'Charts, screeners and practice tools you can use, not just read about.'),
+    ('Accessible education', 'Lessons and explanations that start from real companies and real events.'),
+]
+
+
+def founder_card(f):
+    e = html.escape
+    n = e(f['name'])
+    initials = ''.join(w[0] for w in f['name'].split())
+    pic = (f'<img src="{e(f["photo"])}" alt="Portrait of {n}" width="800" height="600" loading="lazy" decoding="async">' if f['photo']
+           else f'<span class="mono" aria-hidden="true">{e(initials)}</span>')
+    links = (('<p class="qfo-ln">' + ''.join(f'<a href="{e(u)}" target="_blank" rel="noopener">{e(l)}<span class="vh"> profile of {n} (opens in a new tab)</span></a>' for l, u in f['links']) + '</p>')
+             if f['links'] else '')
+    tags = ''.join(f'<li>{e(c)}</li>' for c in CONTRIBUTES)
+    return (f'<article class="qfo-card"><div class="qfo-ph{"" if f["photo"] else " empty"}">{pic}</div><div class="qfo-bd">'
+            f'<h3>{n}</h3><p class="qfo-t">Co-Founder</p><p class="qfo-bio">{e(f["bio"])}</p>'
+            f'<p class="qfo-k">Contributes to</p><ul class="qfo-tags" aria-label="{n} contributes to">{tags}</ul>{links}</div></article>')
+
+
+FOUNDERS_HTML = ('<div class="qab"><section class="qfo" aria-labelledby="qfo-h"><p class="qfo-ey">The founders</p><h2 id="qfo-h">Who we are</h2>\n'
+                 '<p>Quantera was founded by twin brothers <b>Aarav Gupta</b> and <b>Aryan Gupta</b>, who are students. They research, write, design and build Quantera together, and its responsibilities are shared rather than formally divided.</p>\n'
+                 '<div class="qfo-grid">' + ''.join(founder_card(f) for f in FOUNDERS) + '</div>\n'
+                 '<p>Quantera is an independent initiative: we are not a bank, broker, investment adviser or research firm, and we have no outside investors or institutional partners.</p></section>\n'
+                 '<section class="qfo-vis" aria-labelledby="qfo-v"><p class="qfo-ey">Our vision</p><h2 id="qfo-v">What we’re building</h2>\n'
+                 '<p>Our long-term aim is one platform that connects four things that are usually kept apart:</p>\n<ol class="qfo-pl">'
+                 + ''.join(f'<li><span class="n" aria-hidden="true">0{i + 1}</span><b>{t}</b><p>{d}</p></li>' for i, (t, d) in enumerate(PILLARS))
+                 + '</ol>\n<p class="qfo-note">This is an ambition we are working toward, not a finished product. Some of it is on the site today; much of it is still being built.</p></section></div>')
+
+
 ABOUT = f"""
 <p><b>Quantera Research is a student-led financial research, education and technology initiative.</b> We study how companies and markets react to the news, publish what we find with every source shown, and build free tools so anyone can check the work.</p>
 <h2>Why we started</h2>
+<p>Quantera was founded by twin brothers Aarav Gupta and Aryan Gupta, who share a passion for investing and financial markets.</p>
+<p>We believed that students should have better opportunities to understand businesses, financial markets and the reasoning behind financial decisions. We started building Quantera to bring independent research, accessible financial education and useful analytical tools together in one platform.</p>
 <p>Financial news tells you what happened. It rarely explains why the same story moves one company 5% and another 25%, how unusual a move really was, or what the numbers in a company’s filings actually say. The tools that join all of this up are built for professionals and cost thousands a year, and much of what is free is scattered, full of jargon or unsourced.</p>
 <p>We wanted one place where the research comes first, every number shows where it came from, and learning is built in rather than bolted on.</p>
-<h2>Who we are</h2>
-<p>Quantera was founded by twin brothers <b>Aarav Gupta</b> and <b>Aryan Gupta</b>, who are students. They research, write, design and build Quantera together. It is an independent initiative: we are not a bank, broker, investment adviser or research firm, and we have no outside investors or institutional partners.</p>
+{FOUNDERS_HTML}
 <h2>How we research</h2>
 <ul><li><b>Primary sources first.</b> Company filings with the SEC, official releases and exchange data come before news coverage or opinion.</li>
 <li><b>No source, no number.</b> If we can’t verify a figure, we say it wasn’t found rather than estimate it.</li>

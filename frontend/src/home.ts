@@ -6,6 +6,73 @@
 // - A browser-tab title and description for every page (they were all the same before).
 import { library } from './library';
 
+// ---------- About: founders ----------
+// To add an approved photo: put it in frontend/public/founders/ (about 800×600, JPEG or WebP, under 120 KB) and set
+// photo below, e.g. '/founders/aarav.jpg'. To add an approved profile: links: [['LinkedIn', 'https://…']].
+// Until then each card shows a monogram placeholder and no links. Keep build-legal.py (the static /about page) in step.
+interface Founder { name: string; bio: string; photo: string; links: [string, string][] }
+const CONTRIBUTES = ['Research', 'Website development', 'Technology', 'Branding', 'Design', 'Content creation', 'Business strategy'];
+const FOUNDERS: Founder[] = [
+  { name: 'Aarav Gupta', photo: '', links: [],
+    bio: 'Aarav is a student and co-founder of Quantera Research. He is passionate about investing and believes students should have better opportunities to learn how financial markets and businesses work. With his twin brother Aryan, he works on every part of Quantera, from the research to the platform itself.' },
+  { name: 'Aryan Gupta', photo: '', links: [],
+    bio: 'Aryan is a student and co-founder of Quantera Research. He shares his twin brother Aarav’s passion for investing and the belief that students deserve a clearer way into financial markets and the businesses behind them. The two build Quantera together and share its responsibilities rather than dividing them.' },
+];
+const founderCard = (f: Founder) => {
+  const initials = f.name.split(' ').map(w => w[0]).join('');
+  const pic = f.photo
+    ? `<img src="${esc(f.photo)}" alt="Portrait of ${esc(f.name)}" width="800" height="600" loading="lazy" decoding="async">`
+    : `<span class="mono" aria-hidden="true">${esc(initials)}</span>`;
+  const links = f.links.length ? `<p class="qfo-ln">${f.links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}<span class="vh"> profile of ${esc(f.name)} (opens in a new tab)</span></a>`).join('')}</p>` : '';
+  return `<article class="qfo-card"><div class="qfo-ph${f.photo ? '' : ' empty'}">${pic}</div><div class="qfo-bd">
+    <h3>${esc(f.name)}</h3><p class="qfo-t">Co-Founder</p><p class="qfo-bio">${esc(f.bio)}</p>
+    <p class="qfo-k">Contributes to</p><ul class="qfo-tags" aria-label="${esc(f.name)} contributes to">${CONTRIBUTES.map(c => `<li>${c}</li>`).join('')}</ul>${links}</div></article>`;
+};
+const PILLARS: [string, string][] = [
+  ['Independent research', 'Studies of companies and how markets react to the news, with every figure traced to its source.'],
+  ['Financial analytics', 'Statements, valuation and comparison tools built on primary data such as SEC filings.'],
+  ['Interactive technology', 'Charts, screeners and practice tools you can use, not just read about.'],
+  ['Accessible education', 'Lessons and explanations that start from real companies and real events.'],
+];
+const FOUNDERS_HTML = () => `<section class="qfo" aria-labelledby="qfo-h"><p class="qfo-ey">The founders</p><h2 id="qfo-h">Who we are</h2>
+    <p>Quantera was founded by twin brothers <b>Aarav Gupta</b> and <b>Aryan Gupta</b>, who are students. They research, write, design and build Quantera together, and its responsibilities are shared rather than formally divided.</p>
+    <div class="qfo-grid">${FOUNDERS.map(founderCard).join('')}</div>
+    <p>Quantera is an independent initiative: we are not a bank, broker, investment adviser or research firm, and we have no outside investors or institutional partners.</p></section>
+    <section class="qfo-vis" aria-labelledby="qfo-v"><p class="qfo-ey">Our vision</p><h2 id="qfo-v">What we’re building</h2>
+    <p>Our long-term aim is one platform that connects four things that are usually kept apart:</p>
+    <ol class="qfo-pl">${PILLARS.map(([t, d], i) => `<li><span class="n" aria-hidden="true">0${i + 1}</span><b>${t}</b><p>${d}</p></li>`).join('')}</ol>
+    <p class="qfo-note">This is an ambition we are working toward, not a finished product. Some of it is on the site today; much of it is still being built.</p></section>`;
+const FOUNDERS_CSS = `.qfo-ey{margin:38px 0 -4px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}
+.qab .qfo h2,.qab .qfo-vis h2{margin-top:6px}
+.qfo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:22px 0}
+.qfo-card{display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:12px;background:var(--s1);overflow:hidden;transition:border-color .25s ease,transform .25s ease,box-shadow .25s ease}
+.qfo-card:hover{border-color:rgba(var(--acc),.45);transform:translateY(-2px);box-shadow:0 14px 32px -22px rgba(0,0,0,.55)}
+.qfo-ph{position:relative;aspect-ratio:4/3;background:#0a0d13;border-bottom:1px solid var(--ln)}
+.qfo-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.qfo-ph.empty{display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 30%,#161c26 0%,#0a0d13 70%)}
+.qfo-ph.empty::after{content:"";position:absolute;inset:14px;border:1px solid rgba(var(--acc),.18);border-radius:6px;pointer-events:none}
+.qfo-ph .mono{font-family:Fraunces,Georgia,serif;font-weight:300;font-size:clamp(44px,5vw,60px);letter-spacing:.12em;color:rgba(var(--acc),.82)}
+html[data-theme=light] .qfo-ph.empty{background:radial-gradient(120% 90% at 50% 30%,#fbfaf6 0%,#eeece6 70%)}
+.qfo-bd{padding:20px 22px 22px;position:relative}
+.qfo-bd::before{content:"";display:block;width:28px;height:1px;background:var(--ac);margin-bottom:14px}
+.qab .qfo-bd h3{margin:0;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(22px,2vw,26px);letter-spacing:-.01em}
+.qab .qfo-t{margin:2px 0 12px;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.qab .qfo-bio{margin:0 0 16px;font-size:15px;line-height:1.65}
+.qab .qfo-k{margin:0 0 8px;font-size:12.5px;color:var(--mu)}
+.qfo-tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.qab .qfo-tags li{font-size:12.5px;line-height:1;padding:7px 10px;border:1px solid var(--ln);border-radius:6px;color:var(--tx)}
+.qfo-ln{display:flex;gap:14px;margin:16px 0 0}.qfo-ln a{font-size:14px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qfo-vis{margin-top:8px}
+.qfo-pl{list-style:none;margin:18px 0 10px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.qab .qfo-pl li{background:var(--s1);padding:18px 20px;margin:0}
+.qfo-pl .n{display:block;font-size:12px;letter-spacing:.12em;color:var(--ac);margin-bottom:8px;font-variant-numeric:tabular-nums}
+.qfo-pl b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:19px;margin-bottom:4px}
+.qab .qfo-pl p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mu)}
+.qab .qfo-note{font-size:13.5px;color:var(--mu)}
+@media (max-width:640px){.qfo-grid,.qfo-pl{grid-template-columns:1fr}.qfo-bd{padding:18px 18px 20px}}
+@media (prefers-reduced-motion:reduce){.qfo-card{transition:none}.qfo-card:hover{transform:none}}`;
+
 const CSS = `
 .qh-brand{display:flex;align-items:center;gap:clamp(14px,1.6vw,22px);margin:0 0 clamp(26px,3vw,40px)}.qh-brand .mk{width:clamp(48px,6vw,84px);height:auto;flex:none;opacity:.95}.qh-brand .lk{display:inline-flex;flex-direction:column;gap:clamp(7px,.7vw,10px)}.qh-brand .wm{font:300 clamp(38px,7.4vw,112px)/.9 Fraunces,Georgia,serif;letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:var(--tx)}.qh-brand .rs{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:clamp(12px,1.25vw,18px);font-weight:600;color:var(--ac,#c8a96a);text-transform:uppercase}.qh-brand .rs::before,.qh-brand .rs::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(200,169,106,.6))}.qh-brand .rs::after{background:linear-gradient(90deg,rgba(200,169,106,.6),transparent)}.qh-brand .rs span{letter-spacing:.5em;margin-right:-.5em}
 .hm .qh-h1{font:300 clamp(30px,4.2vw,60px)/1.05 Fraunces,Georgia,serif!important;letter-spacing:-.03em!important;margin:0 0 24px!important;color:var(--tx)}
@@ -30,7 +97,8 @@ a.qh-card:hover{border-color:rgba(var(--acc),.55)}
 .qab p,.qab li{font-size:16px;line-height:1.7}.qab .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
 .qab .rules div{border:1px solid var(--ln);border-radius:14px;padding:14px 16px;background:var(--s1)}.qab .rules b{display:block;margin-bottom:4px}
 .qab .rules p{margin:0;font-size:14.5px;color:var(--mu);line-height:1.55}
-@media (max-width:640px){.qab .rules{grid-template-columns:1fr}}`;
+@media (max-width:640px){.qab .rules{grid-template-columns:1fr}}
+${FOUNDERS_CSS}`;
 
 // ---------- homepage ----------
 function hero(open: HTMLElement): void {
@@ -97,10 +165,11 @@ function about(): void {
   m.innerHTML = `<h2 hidden aria-hidden="true"></h2><article class="qab">
     <p class="lede">Quantera Research is a student-led financial research, education and technology initiative. We study how companies and markets react to the news, publish what we find with every source shown, and build free tools so anyone can check the work.</p>
     <h2>Why we started</h2>
+    <p>Quantera was founded by twin brothers Aarav Gupta and Aryan Gupta, who share a passion for investing and financial markets.</p>
+    <p>We believed that students should have better opportunities to understand businesses, financial markets and the reasoning behind financial decisions. We started building Quantera to bring independent research, accessible financial education and useful analytical tools together in one platform.</p>
     <p>Financial news tells you what happened. It rarely explains why the same story moves one company 5% and another 25%, how unusual a move really was, or what the numbers in a company’s filings actually say. The tools that join all of this up are built for professionals and cost thousands a year, and much of what is free is scattered, full of jargon or unsourced.</p>
     <p>We wanted one place where the research comes first, every number shows where it came from, and learning is built in rather than bolted on.</p>
-    <h2>Who we are</h2>
-    <p>Quantera was founded by twin brothers <b>Aarav Gupta</b> and <b>Aryan Gupta</b>, who are students. They research, write, design and build Quantera together. It is an independent initiative: we are not a bank, broker, investment adviser or research firm, and we have no outside investors or institutional partners.</p>
+    ${FOUNDERS_HTML()}
     <h2>How we research</h2>
     <div class="rules">
       <div><b>Primary sources first</b><p>Company filings with the SEC, official releases and exchange data come before news coverage or opinion.</p></div>
