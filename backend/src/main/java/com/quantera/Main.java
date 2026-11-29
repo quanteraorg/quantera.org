@@ -30,7 +30,7 @@ public final class Main {
     static Map<String, Object> health() {
         return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(),
                 "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(),
-                "economyKey", cfg("FRED_API_KEY", null) != null, "edge", EDGE_SEEN.get());
+                "economyKey", cfg("FRED_API_KEY", null) != null, "edge", EDGE_SEEN.get(), "edgeHeader", EDGE_KIND.get());
     }
 
     /** Everything /api/health used to show, including which providers are in use and their last errors: /api/health/detail, admin only. */
@@ -352,6 +352,11 @@ public final class Main {
     static final Set<String> AI_ROUTES = Set.of("/api/ai", "/api/explain", "/api/research");
     /** Whether this request arrived with the edge header (for /api/health "edge"; true once the middleware's header reaches the server). */
     static final ThreadLocal<Boolean> EDGE_SEEN = ThreadLocal.withInitial(() -> false);
+    /**
+     * What kind of edge header arrived, never its value: "none", "placeholder" (the middleware had no EDGE_SECRET and
+     * sent "unset") or "value" (it sent a secret). Lets the owner see why "edge" is false after setting EDGE_SECRET.
+     */
+    static final ThreadLocal<String> EDGE_KIND = ThreadLocal.withInitial(() -> "none");
 
     /**
      * The address that actually connected to the API server: Cloudflare's CF-Connecting-IP (Render's edge sets it and
@@ -389,6 +394,7 @@ public final class Main {
             String ip = clientIp(ex), conn = connectingIp(ex);
             String eh = ex.getRequestHeaders().getFirst("X-Quantera-Edge");
             EDGE_SEEN.set(eh != null && !eh.isBlank() && (edgeSecret() == null || fromEdge(ex)));
+            EDGE_KIND.set(eh == null || eh.isBlank() ? "none" : eh.trim().equals("unset") ? "placeholder" : "value");
             if (edgeSecret() != null && AI_ROUTES.contains(path) && !fromEdge(ex)) { send(ex, 403, Json.obj("error", "Use quanteraorg.vercel.app"), 0); return; }
             // per visitor, plus a backstop on the address that actually connected, which a client can't fake
             if (LIMITER.limited(ip, path, route.maxPerMin()) || LIMITER.limited("conn:" + conn, path, Math.max(300, route.maxPerMin() * 10))) {
@@ -403,7 +409,7 @@ public final class Main {
             ttl = route.ttlSec();
             AiBudget.VISITOR.set(ip);
             try { send(ex, 200, route.h().handle(new Req(method, parseQuery(ex.getRequestURI().getRawQuery()), body)), ttl); }
-            finally { AiBudget.VISITOR.remove(); EDGE_SEEN.remove(); }
+            finally { AiBudget.VISITOR.remove(); EDGE_SEEN.remove(); EDGE_KIND.remove(); }
         } catch (UpstreamException e) {
             send(ex, e.code, Json.obj("error", e.getMessage()), 0);
         } catch (Exception e) {
