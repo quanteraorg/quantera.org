@@ -112,6 +112,10 @@ final class Anthropic {
     static volatile String AI_PROBLEM = null;
     static volatile long AI_PROBLEM_AT = 0;
     static UpstreamException aiProblem(UpstreamException e) { AI_PROBLEM = e.getMessage(); AI_PROBLEM_AT = System.currentTimeMillis(); return e; }
+    /** False for 30 minutes after a configuration problem (bad key, no credits, wrong model), so /api/health stops saying the AI
+     *  works while it doesn't. After that it reads true again until the next AI call confirms or re-reports the problem, so a
+     *  fix that needs no restart (credits added) is picked up. A successful call clears the problem at once. */
+    static boolean aiHealthy() { return AI_PROBLEM == null || System.currentTimeMillis() - AI_PROBLEM_AT > 30 * 60_000L; }
 
     /** Turns an Anthropic error response into a clear message (logged too); never includes the key. */
     static UpstreamException apiError(HttpResponse<String> r) {

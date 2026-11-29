@@ -487,5 +487,9 @@ export function initExperience(): void {
   };
   addEventListener('hashchange', () => setTimeout(after, 30)); setTimeout(after, 300);
   // First visit: the chooser, once, unless the visitor (or a test) has already dismissed the mode prompt.
-  setTimeout(() => { if (!saved() && LS<number>('q_mnd', 0) < 1 && !document.querySelector('.qm,.qx-ov')) chooser(); }, 1200);
+  // Only on the homepage or dashboard: a visitor who arrives on a deep link (a stock page from search, a study from
+  // Instagram) sees what they came for, with the small inline "How do you want to use Quantera?" strip instead.
+  const landing = location.hash.split('/')[1] || '';
+  if (landing === '' || landing === 'dashboard')
+    setTimeout(() => { if (!saved() && LS<number>('q_mnd', 0) < 1 && !document.querySelector('.qm,.qx-ov')) chooser(); }, 1200);
 }
