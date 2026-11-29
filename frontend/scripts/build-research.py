@@ -186,7 +186,7 @@ def article_html(a, allarts):
     if rel: b.append('<h2>Related research</h2><div class="lib">' + ''.join(f'<a class="card" href="/research/{x["slug"]}"><small>{E(x["category"])} · {nice_date(x["date"])}</small><b>{E(x["title"])}</b></a>' for x in rel) + '</div>')
     b.append('<div class="box"><p style="margin:0"><b>Education, not investment advice.</b> This study describes what happened and is not a recommendation to buy, sell or hold any security. '
              'Quantera Research is a student-led initiative, not a registered investment adviser, broker or research analyst. Figures were correct to the sources listed on the publication date. '
-             'Spotted an error? Tell us on Instagram at <a href="https://instagram.com/quantera.research" rel="noopener">@quantera.research</a>.</p></div></main>')
+             'Spotted an error? Email <a href="mailto:quantera.org@gmail.com">quantera.org@gmail.com</a> or tell us on Instagram at <a href="https://instagram.com/quantera.research" rel="noopener">@quantera.research</a>.</p></div></main>')
     return head(url, a['title'], a['dek'], 'article', ld) + ''.join(b) + FOOT + DEPTH_JS + '</body></html>\n'
 
 
