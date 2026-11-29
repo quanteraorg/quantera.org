@@ -531,8 +531,8 @@ public class TestMain {
         }
         {
             Map<String, Object> h = m(get(p, "/api/health").body);
-            t("health: public status is on/off flags only (no provider names or error text)", h.values().stream().allMatch(v -> v instanceof Boolean)
-                    && h.keySet().equals(Set.of("ok", "market", "news", "ai", "storage", "intraday", "marketOpen", "global", "pushAlerts", "economyKey", "edge")));
+            t("health: public status is on/off flags only, plus the edge header kind (no provider names or error text)", h.entrySet().stream().allMatch(e -> e.getValue() instanceof Boolean || e.getKey().equals("edgeHeader"))
+                    && h.keySet().equals(Set.of("ok", "market", "news", "ai", "storage", "intraday", "marketOpen", "global", "pushAlerts", "economyKey", "edge", "edgeHeader")) && h.values().stream().filter(v -> !(v instanceof Boolean)).allMatch(v -> v.equals("none")));
             System.setProperty("ADMIN_TOKEN", "adm-test");
             R noTok = adminGet(p, "/api/health/detail", null), badTok = adminGet(p, "/api/health/detail", "adm-tesx"), ok = adminGet(p, "/api/health/detail", "adm-test");
             System.clearProperty("ADMIN_TOKEN");
@@ -955,6 +955,11 @@ public class TestMain {
             t("edge: AI routes refuse direct callers (403, AI never called) once EDGE_SECRET is set", direct.statusCode() == 403 && direct.body().contains("quanteraorg.vercel.app") && wrong.statusCode() == 403 && after == before);
             HttpResponse<String> hz = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/health")).header("X-Quantera-Edge", "edge-test-secret-1234567890").build(), HttpResponse.BodyHandlers.ofString());
             t("edge: /api/health says whether the request arrived with the edge header", Boolean.TRUE.equals(m(Json.parse(hz.body())).get("edge")) && Boolean.FALSE.equals(m(get(p, "/api/health").body).get("edge")));
+            HttpResponse<String> hp = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/health")).header("X-Quantera-Edge", "unset").build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> hw = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/health")).header("X-Quantera-Edge", "wrong-value-123").build(), HttpResponse.BodyHandlers.ofString());
+            t("edge: /api/health names the kind of edge header (none, placeholder, value) without showing it", "value".equals(m(Json.parse(hz.body())).get("edgeHeader"))
+                    && "placeholder".equals(m(Json.parse(hp.body())).get("edgeHeader")) && "value".equals(m(Json.parse(hw.body())).get("edgeHeader")) && Boolean.FALSE.equals(m(Json.parse(hw.body())).get("edge"))
+                    && "none".equals(m(get(p, "/api/health").body).get("edgeHeader")) && !hz.body().contains("edge-test-secret") && !hw.body().contains("wrong-value"));
             System.clearProperty("EDGE_SECRET");
             t("edge: with EDGE_SECRET unset nothing changes (AI routes still open to callers)", call(p, "POST", "/api/explain", "{\"lens\":\"hack\",\"title\":\"x\"}", ip()).code == 400);
             System.setProperty("AI_PER_VISITOR_PER_MIN", "3"); AiBudget.reset();
