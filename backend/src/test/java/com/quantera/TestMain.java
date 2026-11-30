@@ -78,7 +78,7 @@ public class TestMain {
         });
         fake.createContext("/mx/news/all", ex -> {
             upstreamCalls.add(ex.getRequestURI().toString());
-            reply(ex, 200, "application/json", "{\"data\":[{\"uuid\":\"1\",\"title\":\"T\",\"snippet\":\"S\",\"url\":\"https://x.test\",\"source\":\"Src\",\"published_at\":\"2026-10-05T00:00:00Z\",\"entities\":[{\"symbol\":\"AAPL\",\"name\":\"Apple\",\"sentiment_score\":0.3},{\"symbol\":null,\"name\":\"x\"}]}]}");
+            reply(ex, 200, "application/json", "{\"data\":[{\"uuid\":\"1\",\"title\":\"T\",\"snippet\":\"S\",\"url\":\"https://x.test\",\"source\":\"Src\",\"published_at\":\"2026-10-05T00:00:00Z\",\"entities\":[{\"symbol\":\"AAPL\",\"name\":\"Apple\",\"sentiment_score\":0.3},{\"symbol\":null,\"name\":\"x\"}]},{\"uuid\":\"bad1\",\"title\":\"Bad link\",\"snippet\":\"S\",\"url\":\"javascript:alert(1)\",\"source\":\"Src\",\"published_at\":\"2026-10-05T00:00:00Z\",\"entities\":[]}]}");
         });
         fake.createContext("/fh/quote", ex -> {
             String sy = ""; for (String q : ex.getRequestURI().getRawQuery().split("&")) if (q.startsWith("symbol=")) sy = q.substring(7);
@@ -248,6 +248,9 @@ public class TestMain {
         t("overview turns \"None\" into null", m(r.body).get("dividendYield") == null && d(m(r.body).get("marketCap")) == 3.4e12);
         r = get(p, "/api/news?symbols=aapl");
         t("news normalised, entities without symbol dropped", l(m(l(m(r.body).get("articles")).get(0)).get("symbols")).size() == 1 && d(m(l(m(l(m(r.body).get("articles")).get(0)).get("symbols")).get(0)).get("sentiment")) == 0.3);
+        t("news: a story whose link isn't http(s) (javascript:) is dropped", !r.raw.contains("javascript:") && !r.raw.contains("Bad link"));
+        t("safe links: only http(s) survive", "https://x.test/a".equals(Support.safeUrl(" https://x.test/a ")) && Support.safeUrl("javascript:x") == null
+                && Support.safeUrl("data:text/html,x") == null && Support.safeUrl("HTTP://A.B/c") != null && Support.safeUrl(null) == null && Support.safeUrl("https://a b") == null);
         t("bad news symbols -> 400", get(p, "/api/news?symbols=a%3Bb").code == 400);
         get(p, "/api/news?q=interest%20rates");
         t("news keyword search sent as search param", upstreamCalls.stream().anyMatch(u -> u.contains("search=interest") && u.contains("countries=us")));
@@ -421,6 +424,20 @@ public class TestMain {
         Thread.sleep(300);
         t("event forwarded to storage", upstreamCalls.stream().anyMatch(u -> u.startsWith("supabase events") && u.contains("view_pricing")));
         t("event rejects bad name", call(p, "POST", "/api/events", "{\"name\":\"<x>\"}", ip()).code == 400);
+        {
+            upstreamCalls.removeIf(u -> u.startsWith("supabase events"));
+            R b3 = call(p, "POST", "/api/events", "{\"names\":[\"view_markets\",\"view_news\",\"view_markets\"]}", ip());
+            Thread.sleep(400);
+            String ins = upstreamCalls.stream().filter(u -> u.startsWith("supabase events")).findFirst().orElse("");
+            t("events: a batch of 3 names is one insert of 3 rows", b3.code == 200 && d(m(b3.body).get("stored")) == 3 && ins.split("\"name\"", -1).length - 1 == 3
+                    && upstreamCalls.stream().filter(u -> u.startsWith("supabase events")).count() == 1);
+            StringBuilder many = new StringBuilder("{\"names\":["); for (int i = 0; i < 51; i++) many.append(i == 0 ? "" : ",").append("\"view_x\""); many.append("]}");
+            upstreamCalls.removeIf(u -> u.startsWith("supabase events"));
+            int c51 = call(p, "POST", "/api/events", many.toString(), ip()).code, cBad = call(p, "POST", "/api/events", "{\"names\":[\"ok_name\",\"<bad>\"]}", ip()).code;
+            int cEmpty = call(p, "POST", "/api/events", "{\"names\":[]}", ip()).code;
+            Thread.sleep(300);
+            t("events: more than 50, an empty list, or any bad name -> 400 and nothing stored", c51 == 400 && cBad == 400 && cEmpty == 400 && upstreamCalls.stream().noneMatch(u -> u.startsWith("supabase events")));
+        }
         Main.MARKETS = Json.obj("movers", null, "indices", List.of(), "crypto", List.of(), "updated", "warm");
         t("markets served from background snapshot", "warm".equals(m(get(p, "/api/markets").body).get("updated"))); Main.MARKETS = null;
         Anthropic.AI_PROBLEM = null; Store.resetPing();
@@ -732,6 +749,39 @@ public class TestMain {
         String seoPvt = http(p, "/seo/private/anthropic"), seoMap = http(p, "/seo/sitemap.xml");
         t("seo: private company page has valuation and funding rounds", seoPvt.contains("Anthropic Valuation") && seoPvt.contains("$965.0B") && seoPvt.contains("Series H-1") && http(p, "/seo/private/no-such-co").contains("noindex"));
         t("seo: sitemap and directories list stock and private company URLs", seoMap.contains("/stock/AAPL</loc>") && !seoMap.contains("/stock/SPY</loc>") && seoMap.contains("/private-company/anthropic</loc>") && http(p, "/seo/stocks").contains("href=\"/stock/NVDA\"") && http(p, "/seo/private").contains("href=\"/private-company/openai\""));
+        {
+            R as = get(p, "/api/asset?symbol=FNDX");
+            Map<String, Object> parts = m(m(as.body).get("parts")), aerr = m(m(as.body).get("errors"));
+            boolean shape = as.code == 200 && parts.keySet().equals(Set.of("quote", "overview", "history", "fundamentals", "statements", "filings"));
+            boolean nullsExplained = parts.entrySet().stream().allMatch(e -> e.getValue() != null || aerr.get(e.getKey()) != null);
+            boolean anyFailed = parts.values().stream().anyMatch(v -> v == null);
+            t("asset: one request returns quote, overview, history, fundamentals, statements and filings; a failing part is null with its error",
+                    shape && nullsExplained && parts.get("quote") != null && anyFailed);
+            R zz = get(p, "/api/asset?symbol=ZZZ");
+            Map<String, Object> zp = zz.code == 200 ? m(m(zz.body).get("parts")) : Map.of(), ze = zz.code == 200 ? m(m(zz.body).get("errors")) : Map.of();
+            t("asset: when the quote fails but history loads, the page still gets the rest, with the quote's error (404) reported",
+                    zz.code == 200 && zp.get("quote") == null && ze.get("quote") != null && d(m(m(zz.body).get("codes")).get("quote")) == 404 && get(p, "/api/asset?symbol=a%3Bb").code == 400);
+        }
+        {
+            Main.SEO_BUILDS.acquire(Main.SEO_MAX_BUILDS);
+            long t0 = System.currentTimeMillis();
+            HttpResponse<String> busyPg;
+            try { busyPg = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/seo/stocks")).build(), HttpResponse.BodyHandlers.ofString()); }
+            finally { Main.SEO_BUILDS.release(Main.SEO_MAX_BUILDS); }
+            long waited = System.currentTimeMillis() - t0;
+            t("seo: when every page-build slot is taken, a request waits briefly, then gets 503 with Retry-After (no pile-up)", busyPg.statusCode() == 503
+                    && "5".equals(busyPg.headers().firstValue("Retry-After").orElse("")) && waited >= 7000 && waited < 15000 && http(p, "/seo/stocks").contains("<html"));
+        }
+        t("units: percent figures become fractions (Yahoo screener 0.3 -> 0.003; Finnhub-style 0.0335 -> 0.000335)",
+                Math.abs(Support.pctToFraction(0.3) - 0.003) < 1e-12 && Math.abs(Support.pctToFraction("0.0335") - 0.000335) < 1e-12 && Support.pctToFraction(null) == null && Support.pctToFraction("None") == null);
+        {
+            R ov = get(p, "/api/overview?symbol=FNDX"), fu = get(p, "/api/fundamentals?symbol=FNDX");
+            Map<String, Object> ok2 = fu.code == 200 ? m(m(fu.body).get("key")) : Map.of();
+            boolean same = true;
+            for (String[] f : new String[][]{{"dividendYield", "dividendYield"}, {"beta", "beta"}, {"roe", "roe"}, {"pe", "pe"}})
+                if (ok2.get(f[1]) != null) same &= String.valueOf(ok2.get(f[1])).equals(String.valueOf(m(ov.body).get(f[0])));
+            t("one value per metric: the overview shows the same dividend yield, beta, ROE and P/E as the fundamentals", ov.code == 200 && fu.code == 200 && same);
+        }
         {
             // SEO_NOINDEX switch
             System.setProperty("SEO_NOINDEX", "private");

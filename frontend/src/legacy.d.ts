@@ -22,3 +22,5 @@ declare const SUBT: Record<string, [string, string][]>;
 /** Route → navigation hub, and route → [title, subtitle]. */
 declare const HUB: Record<string, string>;
 declare const TT: Record<string, [string, string]>;
+/** A provider URL safe for href/src (http, https or #/ route), else '#'. Defined in public/app.js. */
+declare function safeHref(u: unknown): string;

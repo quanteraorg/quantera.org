@@ -12,6 +12,8 @@ body,.big,.k,h1,h2,h3,td,th,.p,.sv,.pill,#tape,.hl,.hmv,.cmpt{font-variant-numer
 @media(max-width:800px){.qfresh{display:none}}
 .qbanner{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;font-size:13.5px;background:rgba(232,160,122,.12);color:var(--tx);border-bottom:1px solid rgba(232,160,122,.35);text-align:center}
 .qbanner button{margin:0;padding:4px 12px;font-size:13px}
+.qcpk{min-height:24px;min-width:24px;display:inline-flex;align-items:center;justify-content:center}.unit button{min-height:24px;min-width:24px}
+.qh1{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .qstalenote{display:flex;align-items:center;gap:6px;margin:4px 0 10px;font-size:12.5px;color:var(--mu)}.qstalenote i{width:6px;height:6px;border-radius:50%;background:#e8a07a;display:inline-block}`;
 
 const NEG = /(^|[\s(])-(?=\$?\d)/;
@@ -100,6 +102,20 @@ function noteStale(body: unknown): void {
   drawStaleNote();
 }
 
+/**
+ * Every page has exactly one main heading (h1) for screen readers and search engines. Pages whose visible title is an
+ * h2 (stock, trade, research, lessons) get a visually hidden h1 with the page's name; nothing visible changes.
+ */
+function ensureH1(main: HTMLElement): void {
+  const real = [...document.querySelectorAll('h1')].filter(e => !e.classList.contains('qh1'));
+  const added = main.querySelector<HTMLElement>('h1.qh1');
+  if (real.length) { added?.remove(); return; }
+  const name = (main.querySelector('h2')?.textContent || document.title.split(/ [|–-] /)[0] || 'Quantera').trim().slice(0, 120);
+  if (added) { if (added.textContent !== name) added.textContent = name; return; }
+  const h = document.createElement('h1'); h.className = 'qh1'; h.textContent = name;
+  main.prepend(h);
+}
+
 /** On a stock's page, a short note under the title when its price came from the fallback cache. */
 function drawStaleNote(): void {
   const main = document.getElementById('m');
@@ -148,13 +164,68 @@ function dataFailed(): void {
 }
 
 /** Watches real data responses to drive the freshness label and the failure notice. */
+/** Waits between retries when the server says it is busy (429) or briefly unavailable (503). */
+export const RETRY_WAITS_MS = [1500, 4000];
+let busyCount = 0;
+function busy(on: boolean): void {
+  busyCount = Math.max(0, busyCount + (on ? 1 : -1));
+  let e = document.getElementById('qbusy');
+  if (!busyCount) { e?.remove(); return; }
+  if (!e) {
+    e = document.createElement('div'); e.id = 'qbusy'; e.setAttribute('role', 'status');
+    e.style.cssText = 'pointer-events:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;padding:7px 14px;border-radius:999px;font-size:13px;background:var(--s2);color:var(--tx);border:1px solid var(--ln);box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    e.textContent = 'Busy, retrying…';
+    document.body.appendChild(e);
+  }
+}
+
+/** A stock page's parts, fetched together through /api/asset (one request instead of six). */
+const ASSET_PART = /\/api\/(quote|overview|history|fundamentals|statements|filings)\?/;
+const bundles = new Map<string, { at: number; p: Promise<Record<string, unknown> | null> }>();
+const jsonResponse = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+/** On #/asset/SYM, the page's own part requests are answered from one shared /api/asset?symbol=SYM call (null = fall back). */
+function fromBundle(url: string, get: (u: string) => Promise<Response>): Promise<Response> | null {
+  const m = ASSET_PART.exec(url);
+  if (!m) return null;
+  const q = new URL(url, location.href).searchParams, sym = (q.get('symbol') || '').toUpperCase();
+  const page = /^#\/asset\/([^/?]+)/.exec(location.hash);
+  if (!sym || !page || decodeURIComponent(page[1]).toUpperCase() !== sym) return null;
+  if (m[1] === 'history' && q.get('full') !== '1') return null;
+  let b = bundles.get(sym);
+  if (!b || Date.now() - b.at > 55_000) {
+    b = { at: Date.now(), p: get('/api/asset?symbol=' + encodeURIComponent(sym)).then(r => (r.ok ? r.json() : null)).catch(() => null) };
+    bundles.set(sym, b);
+  }
+  const part = m[1];
+  return b.p.then(j => {
+    // bundle unavailable, or for a different symbol than asked: the separate request as before
+    if (!j || typeof j !== 'object' || String((j as { symbol?: unknown }).symbol || '').toUpperCase() !== sym) { bundles.delete(sym); return get(url); }
+    const parts = (j as { parts?: Record<string, unknown> }).parts || {}, errs = (j as { errors?: Record<string, string> }).errors || {}, codes = (j as { codes?: Record<string, number> }).codes || {};
+    return parts[part] != null ? jsonResponse(parts[part], 200) : jsonResponse({ error: errs[part] || 'Not available' }, codes[part] || 502);
+  });
+}
+
 function watchFetch(): void {
   const original = window.fetch.bind(window);
+  // Busy or briefly down: try again (twice, after 1.5 s and 4 s) before the page shows "unavailable". Never for POSTs.
+  const withRetry = async (input: RequestInfo | URL, init?: RequestInit, retriable = true): Promise<Response> => {
+    let r = await original(input, init);
+    for (let i = 0; retriable && (r.status === 429 || r.status === 503) && i < RETRY_WAITS_MS.length; i++) {
+      busy(true);
+      try { await new Promise(res => setTimeout(res, RETRY_WAITS_MS[i])); r = await original(input, init); }
+      finally { busy(false); }
+    }
+    return r;
+  };
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const isData = DATA_API.test(url);
+    const method = (init?.method || (typeof input === 'object' && 'method' in input ? (input as Request).method : 'GET')).toUpperCase();
+    const retriable = method === 'GET' && /\/api\//.test(url) && !/\/api\/health\b/.test(url);
     try {
-      const r = await original(input, init);
+      const bundled = method === 'GET' ? fromBundle(url, u => withRetry(u)) : null;
+      const r = bundled ? await bundled : await withRetry(input, init, retriable);
       if (isData) {
         if (r.ok) {
           fresh.last = Date.now(); fresh.fails = 0; drawFreshness();
@@ -184,7 +255,7 @@ export function initStates(): void {
   const main = document.getElementById('m');
   if (main) {
     let t: number | undefined;
-    const run = () => { trueMinus(main); loadingSkeletons(main); drawStaleNote(); drawNewsCredit(); };
+    const run = () => { trueMinus(main); loadingSkeletons(main); drawStaleNote(); drawNewsCredit(); ensureH1(main); };
     new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(run, 60); })
       .observe(main, { childList: true, subtree: true, characterData: true });
     run();

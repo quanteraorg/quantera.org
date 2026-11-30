@@ -74,8 +74,43 @@ public final class Main {
         });
     }
 
+    /**
+     * Everything a stock page needs in one request (quote, overview, full history, fundamentals, statements, filings),
+     * fetched in parallel so a page view is one call through the website instead of six. A failing part is null with
+     * its message in errors (and its status in codes); the whole request fails only when both quote and history do.
+     */
+    static Map<String, Object> asset(String s) {
+        Map<String, Callable<Object>> jobs = new LinkedHashMap<>();
+        jobs.put("quote", () -> Providers.quote(s, 60_000));
+        jobs.put("overview", () -> Providers.overview(s));
+        jobs.put("history", () -> Providers.history(s, true));
+        jobs.put("fundamentals", () -> Yahoo.fundamentals(s));
+        jobs.put("statements", () -> Statements.of(s));
+        jobs.put("filings", () -> Sec.filings(s));
+        Map<String, CompletableFuture<Object>> f = new LinkedHashMap<>();
+        for (var e : jobs.entrySet()) f.put(e.getKey(), CompletableFuture.supplyAsync(() -> { try { return e.getValue().call(); } catch (Exception x) { throw new CompletionException(x); } }));
+        Map<String, Object> parts = new LinkedHashMap<>(), errors = new LinkedHashMap<>(), codes = new LinkedHashMap<>();
+        for (var e : f.entrySet()) {
+            try { parts.put(e.getKey(), e.getValue().get(30, TimeUnit.SECONDS)); }
+            catch (Exception x) {
+                Throwable c = x instanceof ExecutionException || x instanceof CompletionException ? x.getCause() : x;
+                if (c instanceof CompletionException && c.getCause() != null) c = c.getCause();
+                int code = c instanceof UpstreamException u ? u.code : 502;
+                String msg = c instanceof UpstreamException ? c.getMessage() : "Couldn't load " + e.getKey();
+                parts.put(e.getKey(), null); errors.put(e.getKey(), msg); codes.put(e.getKey(), code);
+            }
+        }
+        if (parts.get("quote") == null && parts.get("history") == null) {
+            int code = (int) codes.getOrDefault("history", codes.getOrDefault("quote", 502));
+            if (Integer.valueOf(404).equals(codes.get("quote")) || Integer.valueOf(404).equals(codes.get("history"))) code = 404;
+            throw new UpstreamException(String.valueOf(errors.getOrDefault("history", errors.getOrDefault("quote", "Couldn't load " + s))), code);
+        }
+        return Json.obj("symbol", s, "parts", parts, "errors", errors, "codes", codes);
+    }
+
     static void routes() {
         ROUTES.put("/api/health", new Route(r -> health(), 30, 120));
+        ROUTES.put("/api/asset", new Route(r -> asset(symbol(r)), 60, 60));
         ROUTES.put("/api/quote", new Route(r -> Providers.quote(symbol(r), 60_000), 60, 60));
         ROUTES.put("/api/history", new Route(r -> Providers.history(symbol(r), "1".equals(r.query().get("full"))), 3600, 60));
         ROUTES.put("/api/intraday", new Route(r -> Providers.intraday(symbol(r), r.query().getOrDefault("interval", "5min")), 60, 30));
@@ -373,6 +408,9 @@ public final class Main {
         return ex.getRemoteAddress().getAddress().getHostAddress();
     }
 
+    static final int SEO_MAX_BUILDS = 4;
+    static final java.util.concurrent.Semaphore SEO_BUILDS = new java.util.concurrent.Semaphore(SEO_MAX_BUILDS);
+
     static void handle(HttpExchange ex) throws IOException {
         int ttl = 0;
         try {
@@ -381,7 +419,13 @@ public final class Main {
             if (serveStatic(ex, path)) return;
             if (path.startsWith("/seo/")) {
                 if (LIMITER.limited(clientIp(ex), "/seo", 120) || LIMITER.limited("conn:" + connectingIp(ex), "/seo", 1200)) { send(ex, 429, Json.obj("error", "Too many requests"), 0); return; }
-                Seo.Page pg = Seo.route(path);
+                // Each page fetches provider data; a burst of uncached pages used to run the free instance out of memory.
+                // At most SEO_MAX_BUILDS build at once; the rest wait up to 8 s, then get a quick 503 to retry later.
+                boolean got = false;
+                try { got = SEO_BUILDS.tryAcquire(8, TimeUnit.SECONDS); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                if (!got) { ex.getResponseHeaders().set("Retry-After", "5"); send(ex, 503, Json.obj("error", "Busy, please try again in a few seconds"), 0); return; }
+                Seo.Page pg;
+                try { pg = Seo.route(path); } finally { SEO_BUILDS.release(); }
                 if (pg != null) { sendPage(ex, pg); return; }
             }
             if (path.equals("/api/health/detail")) { // admin diagnostics: looks like any unknown path without the token

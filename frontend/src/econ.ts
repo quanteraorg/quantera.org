@@ -22,7 +22,7 @@ function render(host: HTMLElement): void {
     host.innerHTML = `<div class="pan"><h3>Economic releases</h3><p class="sub">The next 60 days of major US economic reports. Markets often move on these, especially inflation and jobs.</p>
       <ol>${items.slice(0, 20).map(it => { const dd = d(it.date), days = Math.round((+dd - +d(today)) / 864e5); return `<li><time datetime="${esc(it.date)}"><b>${dd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</b>${dd.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</time>
         <div><span class="n">${esc(it.name)}</span>${days <= 7 ? `<span class="soon">${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days'}</span>` : ''}${it.what ? `<span class="w">${esc(it.what)}</span>` : ''}</div></li>`; }).join('')}</ol>
-      <p class="note">Source: ${esc(items[0].source)} · <a href="${esc(items[0].link)}" target="_blank" rel="noopener noreferrer">Full calendar ↗</a>. Dates are official schedules and can change. <a href="#/macro">See the latest figures →</a></p></div>`;
+      <p class="note">Source: ${esc(items[0].source)} · <a href="${esc(safeHref(items[0].link))}" target="_blank" rel="noopener noreferrer">Full calendar ↗</a>. Dates are official schedules and can change. <a href="#/macro">See the latest figures →</a></p></div>`;
   });
 }
 

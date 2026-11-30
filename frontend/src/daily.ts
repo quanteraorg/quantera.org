@@ -103,7 +103,7 @@ export function renderDaily(host: HTMLElement): void {
     const showNews = () => {
       const s = story!.s, a = story!.a;
       body().innerHTML = `<div style="display:flex;align-items:center"><div class="qd-step">Step 1 · Read the news</div>${dots(0)}</div>
-        <p class="qd-q">“${esc(a.title)}”</p><div class="qd-src">${esc(a.source || '')}${a.url ? ` · <a href="${esc(a.url)}" target="_blank" rel="noopener">read the story</a>` : ''}</div>
+        <p class="qd-q">“${esc(a.title)}”</p><div class="qd-src">${esc(a.source || '')}${a.url ? ` · <a href="${esc(safeHref(a.url))}" target="_blank" rel="noopener">read the story</a>` : ''}</div>
         <div style="margin-bottom:10px"><b>How might this affect ${esc(s.symbol)}?</b></div>
         <div class="qd-opts"><button class="qd-o" data-c="up">Good news<small>Could push the price up</small></button><button class="qd-o" data-c="down">Bad news<small>Could push the price down</small></button><button class="qd-o" data-c="mixed">Mixed or unclear<small>Hard to say from this alone</small></button></div>`;
       body().querySelectorAll<HTMLButtonElement>('.qd-o').forEach(b => b.onclick = () => {

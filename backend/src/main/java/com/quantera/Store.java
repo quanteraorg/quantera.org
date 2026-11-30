@@ -112,11 +112,25 @@ final class Store {
     }
 
     /** Usage events are best effort: without storage, or if storage fails, they are dropped quietly. */
+    /**
+     * Usage events: {name} (older pages) or {names:[...]} with 1-50 names, sent in batches by the site so a visit
+     * doesn't make one request per page. Every name must be valid or nothing is stored. One insert for the batch.
+     */
     static Map<String, Object> event(Object body) {
-        String name = String.valueOf(map(body).getOrDefault("name", ""));
-        if (!EVENT.matcher(name).matches()) throw new UpstreamException("Invalid event", 400);
-        if (on()) Thread.startVirtualThread(() -> { try { insert("events", Json.obj("name", name)); } catch (RuntimeException ignored) {} });
-        return Json.obj("ok", true);
+        Map<String, Object> b = map(body);
+        List<String> names = new ArrayList<>();
+        if (b.containsKey("names")) {
+            List<Object> l = list(b.get("names"));
+            if (l.isEmpty() || l.size() > 50) throw new UpstreamException("Invalid events", 400);
+            for (Object o : l) names.add(String.valueOf(o));
+        } else names.add(String.valueOf(b.getOrDefault("name", "")));
+        for (String n : names) if (!EVENT.matcher(n).matches()) throw new UpstreamException("Invalid event", 400);
+        if (on()) {
+            List<Object> rows = new ArrayList<>();
+            for (String n : names) rows.add(Json.obj("name", n));
+            Thread.startVirtualThread(() -> { try { rest("POST", "events", rows); } catch (RuntimeException ignored) {} }); // one insert for the whole batch
+        }
+        return Json.obj("ok", true, "stored", names.size());
     }
 
     static final Pattern TOKEN = Pattern.compile("^[A-Za-z0-9._\\-]{20,4096}$"), UID = Pattern.compile("^[0-9a-fA-F-]{8,64}$");

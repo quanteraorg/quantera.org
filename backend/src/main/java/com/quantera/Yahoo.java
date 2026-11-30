@@ -301,7 +301,7 @@ final class Yahoo {
                 "marketCap", raw(p.get("marketCap")), "pe", pe, "beta", raw(sd.get("beta")) != null ? raw(sd.get("beta")) : raw(ks.get("beta")),
                 "dividendYield", raw(sd.get("dividendYield")) != null ? raw(sd.get("dividendYield")) : raw(sd.get("yield")), "high52", raw(sd.get("fiftyTwoWeekHigh")), "low52", raw(sd.get("fiftyTwoWeekLow")),
                 "revenueGrowthYoY", raw(fd.get("revenueGrowth")), "profitMargin", raw(fd.get("profitMargins")), "roe", raw(fd.get("returnOnEquity")),
-                "description", str(sp.get("longBusinessSummary")), "website", str(sp.get("website")), "source", "Yahoo Finance");
+                "description", str(sp.get("longBusinessSummary")), "website", safeUrl(sp.get("website")), "source", "Yahoo Finance");
     }
 
     /** Worldwide symbol search (stocks, ETFs, indexes, funds). */
@@ -455,14 +455,14 @@ final class Yahoo {
             if (raw.isEmpty()) raw = list(call("/v1/finance/search?q=" + enc(q) + "&quotesCount=0&newsCount=25&enableFuzzyQuery=false", null, false).get("news")); // larger requests are sometimes refused
             for (Object o : raw) {
                 Map<String, Object> a = map(o);
-                String title = str(a.get("title")), url = str(a.get("link")), id = str(a.get("uuid"));
+                String title = str(a.get("title")), url = safeUrl(a.get("link")), id = str(a.get("uuid"));
                 if (title == null || url == null || !"STORY".equals(str(a.get("type")))) continue;
                 List<Object> syms = new ArrayList<>();
                 for (Object t : list(a.get("relatedTickers"))) if (syms.size() < 5 && t != null && SYM.matcher(String.valueOf(t)).matches()) syms.add(Json.obj("symbol", String.valueOf(t), "name", null, "sentiment", null));
                 List<Object> res = list(map(a.get("thumbnail")).get("resolutions"));
                 Double t = num(a.get("providerPublishTime"));
                 out.add(Json.obj("feed", "Yahoo Finance", "id", "yh-" + (id == null ? Math.abs(url.hashCode()) : id), "title", title, "summary", "", "url", url, "source", str(a.get("publisher")),
-                        "image", res.isEmpty() ? null : str(map(res.get(0)).get("url")), "publishedAt", t == null ? null : Instant.ofEpochSecond(t.longValue()).toString(), "symbols", syms));
+                        "image", res.isEmpty() ? null : safeUrl(map(res.get(0)).get("url")), "publishedAt", t == null ? null : Instant.ofEpochSecond(t.longValue()).toString(), "symbols", syms));
             }
             return out;
         });
@@ -667,7 +667,7 @@ final class Yahoo {
                 if (sym == null || sym.matches("[A-Z]+-P[A-Z]*")) continue; // preferred shares (JPM-PC) aren't the common stock people mean
                 String name = str(q.get("longName")) != null ? str(q.get("longName")) : str(q.get("shortName"));
                 items.add(Json.obj("symbol", ourSym(sym), "name", name, "price", num(q.get("regularMarketPrice")), "changePct", num(q.get("regularMarketChangePercent")), "marketCap", num(q.get("marketCap")), "pe", num(q.get("trailingPE")),
-                        "change52w", num(q.get("fiftyTwoWeekChangePercent")), "dividendYield", num(q.get("dividendYield")), "currency", str(q.get("currency"))));
+                        "change52w", num(q.get("fiftyTwoWeekChangePercent")), "dividendYield", pctToFraction(q.get("dividendYield")), "currency", str(q.get("currency"))));
             }
             return Json.obj("items", items, "total", num(r.get("total")) == null ? items.size() : num(r.get("total")), "page", page, "perPage", PER_PAGE, "country", c.name(), "source", "Yahoo Finance");
         });
@@ -822,7 +822,7 @@ final class Yahoo {
             return Json.obj("symbol", s, "name", name, "price", raw(p.get("regularMarketPrice")), "currency", str(p.get("currency")),
                     "high52", hi, "low52", lo,
                     "summary", summary, "sector", str(ap.get("sectorDisp")) != null ? str(ap.get("sectorDisp")) : str(ap.get("sector")), "industry", str(ap.get("industryDisp")),
-                    "city", str(ap.get("city")), "state", str(ap.get("state")), "country", str(ap.get("country")), "website", str(ap.get("website")), "employees", num(ap.get("fullTimeEmployees")),
+                    "city", str(ap.get("city")), "state", str(ap.get("state")), "country", str(ap.get("country")), "website", safeUrl(ap.get("website")), "employees", num(ap.get("fullTimeEmployees")),
                     "description", str(ap.get("longBusinessSummary")), "rounds", rounds, "marks", marks, "history", pts, "source", "Yahoo Finance (Forge Global)");
         });
     }
