@@ -133,7 +133,7 @@ async function breakdown(box: HTMLElement, a: Story, ents: Ent[]): Promise<void>
       <p class="note">S&amp;P 500 today: ${spy == null ? 'not available' : pc(spy)}. “vs S&amp;P 500” is the stock’s move minus the market’s, a rough guide to how much is company news rather than the whole market. Prices from ${esc(q[syms[0]]?.source || 'our providers')}${q[syms[0]]?.time ? ' at ' + esc(new Date(q[syms[0]]!.time!).toLocaleTimeString('en-US', { timeStyle: 'short' })) : ''}, may be delayed. Tone is the news provider’s rating of the story, not a forecast.</p>` : `${H('Who it affects')}<p>The story doesn’t name a listed company${topics.length ? `; as ${topics.map(t => t.label.toLowerCase()).join(' and ')} news it mostly matters through the sectors described above` : ''}.</p>`}
     ${nums.length ? `${H('Key numbers')}<ul>${nums.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${H('What to watch next')}<ul>${(watch.length ? watch : ['Follow-up reports and any official statements from the companies or agencies involved.']).map(w => `<li>${w}</li>`).join('')}</ul>
-    <p class="note">This breakdown uses the article summary${a.url ? ` (<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">read the full story</a>)` : ''} and market data. “What kind of news” lines describe typical patterns, not predictions. For learning, not investment advice.</p>`;
+    <p class="note">This breakdown uses the article summary${a.url ? ` (<a href="${esc(safeHref(a.url))}" target="_blank" rel="noopener noreferrer">read the full story</a>)` : ''} and market data. “What kind of news” lines describe typical patterns, not predictions. For learning, not investment advice.</p>`;
 }
 
 // ---------- 3. Portfolio impact ----------

@@ -214,7 +214,7 @@ function timelineHtml(s: string, evs: Ev[], pts: Bar[], src: string): string {
     <div class="tl"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${s} share price over two years, from $${fmt(pts[0].c, 2)} to $${fmt(pts[pts.length - 1].c, 2)}, with ${evs.length} events marked`)}">${years}<path d="${path}" fill="none" stroke="var(--tx)" stroke-width="1.6" opacity=".8"/>${marks}</svg>
     <div class="f" role="group" aria-label="Filter events"><button class="chip on" data-f="all">All (${evs.length})</button>${counts.filter(([, n]) => n).map(([k, n]) => `<button class="chip" data-f="${k}"><span style="color:${EVC[k][2]}">${EVC[k][1]}</span> ${EVC[k][0]} (${n})</button>`).join('')}</div>
     <div class="evs">${evs.map(e => `<div class="ev" data-ty="${e.type}"><span class="d">${esc(dstr(e.t))}</span><span class="i" style="color:${EVC[e.type][2]}" aria-label="${EVC[e.type][0]}">${EVC[e.type][1]}</span>
-      <span>${e.url ? `<a href="${esc(e.url)}"${e.url.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${esc(e.title)}</a>` : esc(e.title)}${e.detail ? `<br><small>${esc(e.detail)}</small>` : ''}</span></div>`).join('') || '<p class="mu">No events found.</p>'}</div></div>
+      <span>${e.url ? `<a href="${esc(safeHref(e.url))}"${e.url.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${esc(e.title)}</a>` : esc(e.title)}${e.detail ? `<br><small>${esc(e.detail)}</small>` : ''}</span></div>`).join('') || '<p class="mu">No events found.</p>'}</div></div>
     <p class="nt">Prices: ${esc(src)}, daily closes. Filings: SEC EDGAR. Big moves are days that moved at least 2.5 times a typical day (and at least 4%). News: the latest headlines tagged with ${esc(s)}.</p>`;
 }
 

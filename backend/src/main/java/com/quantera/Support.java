@@ -99,6 +99,17 @@ final class Support {
         }
     }
 
+    /** A provider figure sent in percent (0.3 = 0.3%) as a fraction (0.003), the unit used everywhere else. */
+    static Double pctToFraction(Object v) { Double d = num(v); return d == null ? null : d / 100; }
+
+    private static final Pattern SAFE_URL = Pattern.compile("(?i)^https?://[^\\s]+$");
+    /** A provider link we're willing to put in an href or src: http(s) only (never javascript:, data: or the like), else null. */
+    static String safeUrl(Object u) {
+        if (u == null) return null;
+        String s = String.valueOf(u).trim();
+        return SAFE_URL.matcher(s).matches() ? s : null;
+    }
+
     @SuppressWarnings("unchecked")
     static Map<String, Object> map(Object o) { return o instanceof Map ? (Map<String, Object>) o : new LinkedHashMap<>(); }
 

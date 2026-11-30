@@ -66,9 +66,12 @@ try {
         const sw = await page.evaluate(() => document.documentElement.scrollWidth);
         if (sw > w + 1) failures.push(`${where}: page is ${sw}px wide on a ${w}px screen`);
         for (const e of errors) failures.push(`${where}: page error: ${e}`);
-        if (size === 'desktop') { // both themes: light-theme contrast is checked too
+        // exactly one page title (h1) on every route
+        const h1s = await page.evaluate(() => [...document.querySelectorAll('h1')].filter(e => !e.closest('[hidden],[aria-hidden="true"]')).length);
+        if (h1s !== 1) failures.push(`${where}: ${h1s} h1 elements (expected exactly 1)`);
+        if (size === 'desktop' || w <= 400) { // both themes (light-theme contrast is checked too), desktop and a 390 px phone
           await page.addScriptTag({ content: AXE });
-          const v = await page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] }, resultTypes: ['violations'] }))
+          const v = await page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] }, resultTypes: ['violations'] }))
             .violations.map(x => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0].html.slice(0, 120)}`));
           for (const x of v) failures.push(`${where}: accessibility: ${x}`);
         }
@@ -81,7 +84,7 @@ try {
   // Generated pages (research, lessons, legal, insights) must never show template code to visitors. This shipped twice.
   {
     const { readdirSync, statSync } = await import('node:fs'), { join } = await import('node:path');
-    const root = new URL('../public/', import.meta.url).pathname, leak = /\{(E\(|a\.get|a\[|nice_date|cite\()|\$\{[a-zA-Z_]/;
+    const root = (await import('node:url')).fileURLToPath(new URL('../public/', import.meta.url)), leak = /\{(E\(|a\.get|a\[|nice_date|cite\()|\$\{[a-zA-Z_]/;
     const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? (f === 'assets' || f === 'node_modules' ? [] : walk(p)) : f.endsWith('.html') ? [p] : []; });
     for (const f of walk(root)) { const t = readFileSync(f, 'utf8').replace(/<script[\s\S]*?<\/script>/g, ''); const m = leak.exec(t); if (m) failures.push(`${f.slice(root.length)}: template code shown to visitors: ${t.slice(m.index, m.index + 50)}`); }
     // every research card links to a report that exists
@@ -132,4 +135,4 @@ if (failures.length) {
   console.error(`${failures.length} problem(s):\n` + failures.map(f => '  - ' + f).join('\n'));
   process.exit(1);
 }
-console.log(`OK: ${ROUTES.length} routes x 2 themes x 2 sizes, no page errors, no overflow, no accessibility violations (desktop, both themes), navigation steady under the pointer; big screens scale to fit.`);
+console.log(`OK: ${ROUTES.length} routes x 2 themes x 2 sizes, no page errors, no overflow, no WCAG 2.2 AA violations (desktop and 390 px phone, both themes), one h1 per page, navigation steady under the pointer; big screens scale to fit.`);

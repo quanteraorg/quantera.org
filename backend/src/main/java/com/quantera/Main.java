@@ -37,7 +37,7 @@ public final class Main {
     /** Everything /api/health used to show, including which providers are in use and their last errors: /api/health/detail, admin only. */
     static Map<String, Object> healthDetail() {
         return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(), "quotes", Providers.finnhubOn() ? "finnhub" : "alphavantage", "charts", Providers.twelveOn() ? "twelvedata" : "alphavantage", "aiProvider", Anthropic.provider(), "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(), "economyKey", cfg("FRED_API_KEY", null) != null, "lastPushError", Push.LAST_ERR, "lastProviderError", Providers.LAST_ERR, "lastGlobalError", Yahoo.LAST_ERR, "aiUsedToday", AiBudget.usedToday(), "aiDailyLimit", AiBudget.limit(),
-                "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED, "retention", Retention.health());
+                "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED, "retention", Retention.health(), "load", load());
     }
 
     /** True when the request carries X-Admin-Token equal to ADMIN_TOKEN (constant-time compare). No ADMIN_TOKEN set means nobody. */
@@ -74,8 +74,43 @@ public final class Main {
         });
     }
 
+    /**
+     * Everything a stock page needs in one request (quote, overview, full history, fundamentals, statements, filings),
+     * fetched in parallel so a page view is one call through the website instead of six. A failing part is null with
+     * its message in errors (and its status in codes); the whole request fails only when both quote and history do.
+     */
+    static Map<String, Object> asset(String s) {
+        Map<String, Callable<Object>> jobs = new LinkedHashMap<>();
+        jobs.put("quote", () -> Providers.quote(s, 60_000));
+        jobs.put("overview", () -> Providers.overview(s));
+        jobs.put("history", () -> Providers.history(s, true));
+        jobs.put("fundamentals", () -> Yahoo.fundamentals(s));
+        jobs.put("statements", () -> Statements.of(s));
+        jobs.put("filings", () -> Sec.filings(s));
+        Map<String, CompletableFuture<Object>> f = new LinkedHashMap<>();
+        for (var e : jobs.entrySet()) f.put(e.getKey(), CompletableFuture.supplyAsync(() -> { try { return e.getValue().call(); } catch (Exception x) { throw new CompletionException(x); } }));
+        Map<String, Object> parts = new LinkedHashMap<>(), errors = new LinkedHashMap<>(), codes = new LinkedHashMap<>();
+        for (var e : f.entrySet()) {
+            try { parts.put(e.getKey(), e.getValue().get(30, TimeUnit.SECONDS)); }
+            catch (Exception x) {
+                Throwable c = x instanceof ExecutionException || x instanceof CompletionException ? x.getCause() : x;
+                if (c instanceof CompletionException && c.getCause() != null) c = c.getCause();
+                int code = c instanceof UpstreamException u ? u.code : 502;
+                String msg = c instanceof UpstreamException ? c.getMessage() : "Couldn't load " + e.getKey();
+                parts.put(e.getKey(), null); errors.put(e.getKey(), msg); codes.put(e.getKey(), code);
+            }
+        }
+        if (parts.get("quote") == null && parts.get("history") == null) {
+            int code = (int) codes.getOrDefault("history", codes.getOrDefault("quote", 502));
+            if (Integer.valueOf(404).equals(codes.get("quote")) || Integer.valueOf(404).equals(codes.get("history"))) code = 404;
+            throw new UpstreamException(String.valueOf(errors.getOrDefault("history", errors.getOrDefault("quote", "Couldn't load " + s))), code);
+        }
+        return Json.obj("symbol", s, "parts", parts, "errors", errors, "codes", codes);
+    }
+
     static void routes() {
         ROUTES.put("/api/health", new Route(r -> health(), 30, 120));
+        ROUTES.put("/api/asset", new Route(r -> asset(symbol(r)), 60, 60));
         ROUTES.put("/api/quote", new Route(r -> Providers.quote(symbol(r), 60_000), 60, 60));
         ROUTES.put("/api/history", new Route(r -> Providers.history(symbol(r), "1".equals(r.query().get("full"))), 3600, 60));
         ROUTES.put("/api/intraday", new Route(r -> Providers.intraday(symbol(r), r.query().getOrDefault("interval", "5min")), 60, 30));
@@ -373,6 +408,36 @@ public final class Main {
         return ex.getRemoteAddress().getAddress().getHostAddress();
     }
 
+    /**
+     * Heavy work (search-engine pages and the slowest API routes) shares a few slots. The free instance has 0.15 CPU:
+     * on 30 Nov a burst of 16 uncached pages starved /api/health past Render's 5 s health check and Render restarted the
+     * instance (its event log: "HTTP health check failed (timed out after 5 seconds)"; memory stayed near 257/512 MB).
+     * Extra requests wait up to 8 s, then get a quick 503 with Retry-After: 30, never cached.
+     */
+    static final int SEO_MAX_BUILDS = 4;
+    static final java.util.concurrent.Semaphore SEO_BUILDS = new java.util.concurrent.Semaphore(SEO_MAX_BUILDS);
+    static final Set<String> HEAVY = Set.of("/api/asset", "/api/statements", "/api/screen", "/api/world/country", "/api/peers", "/api/reaction", "/api/research");
+    static final java.util.concurrent.atomic.AtomicLong HEAVY_REJECTED = new java.util.concurrent.atomic.AtomicLong();
+    static volatile long HEAVY_LAST_REJECT = 0, HEAVY_LAST_REJECT_HEAP = 0;
+    static boolean heavySlot() {
+        boolean got = false;
+        try { got = SEO_BUILDS.tryAcquire(8, TimeUnit.SECONDS); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+        if (!got) { HEAVY_REJECTED.incrementAndGet(); HEAVY_LAST_REJECT = System.currentTimeMillis(); Runtime rt = Runtime.getRuntime(); HEAVY_LAST_REJECT_HEAP = rt.totalMemory() - rt.freeMemory(); }
+        return got;
+    }
+    static void busy(HttpExchange ex) throws IOException {
+        ex.getResponseHeaders().set("Retry-After", "30");
+        send(ex, 503, Json.obj("error", "Busy, please try again shortly"), 0); // 503 is sent no-store, so the CDN never caches it
+    }
+    /** Memory and heavy-work slots, for /api/health/detail. */
+    static Map<String, Object> load() {
+        Runtime rt = Runtime.getRuntime();
+        return Json.obj("heapUsedMB", (rt.totalMemory() - rt.freeMemory()) / 1_048_576, "heapMaxMB", rt.maxMemory() / 1_048_576,
+                "heavySlots", SEO_MAX_BUILDS, "heavyInUse", SEO_MAX_BUILDS - SEO_BUILDS.availablePermits(), "heavyRejected", HEAVY_REJECTED.get(),
+                "lastRejectAt", HEAVY_LAST_REJECT > 0 ? java.time.Instant.ofEpochMilli(HEAVY_LAST_REJECT).toString() : null,
+                "lastRejectHeapMB", HEAVY_LAST_REJECT_HEAP > 0 ? HEAVY_LAST_REJECT_HEAP / 1_048_576 : null);
+    }
+
     static void handle(HttpExchange ex) throws IOException {
         int ttl = 0;
         try {
@@ -381,7 +446,11 @@ public final class Main {
             if (serveStatic(ex, path)) return;
             if (path.startsWith("/seo/")) {
                 if (LIMITER.limited(clientIp(ex), "/seo", 120) || LIMITER.limited("conn:" + connectingIp(ex), "/seo", 1200)) { send(ex, 429, Json.obj("error", "Too many requests"), 0); return; }
-                Seo.Page pg = Seo.route(path);
+                // Each page fetches provider data; a burst of uncached pages used to run the free instance out of memory.
+                // At most SEO_MAX_BUILDS build at once; the rest wait up to 8 s, then get a quick 503 to retry later.
+                if (!heavySlot()) { busy(ex); return; }
+                Seo.Page pg;
+                try { pg = Seo.route(path); } finally { SEO_BUILDS.release(); }
                 if (pg != null) { sendPage(ex, pg); return; }
             }
             if (path.equals("/api/health/detail")) { // admin diagnostics: looks like any unknown path without the token
@@ -408,9 +477,13 @@ public final class Main {
                 try { body = Json.parse(new String(raw, StandardCharsets.UTF_8)); } catch (IllegalArgumentException e) { send(ex, 400, Json.obj("error", "Invalid JSON"), 0); return; }
             }
             ttl = route.ttlSec();
+            boolean heavy = HEAVY.contains(path);
+            if (heavy && !heavySlot()) { busy(ex); return; }
             AiBudget.VISITOR.set(ip);
-            try { send(ex, 200, route.h().handle(new Req(method, parseQuery(ex.getRequestURI().getRawQuery()), body)), ttl); }
-            finally { AiBudget.VISITOR.remove(); EDGE_SEEN.remove(); EDGE_KIND.remove(); }
+            Object out;
+            try { out = route.h().handle(new Req(method, parseQuery(ex.getRequestURI().getRawQuery()), body)); }
+            finally { if (heavy) SEO_BUILDS.release(); AiBudget.VISITOR.remove(); EDGE_SEEN.remove(); EDGE_KIND.remove(); }
+            send(ex, 200, out, ttl);
         } catch (UpstreamException e) {
             send(ex, e.code, Json.obj("error", e.getMessage()), 0);
         } catch (Exception e) {

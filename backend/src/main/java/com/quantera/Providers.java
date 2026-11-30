@@ -334,7 +334,7 @@ final class Providers {
                 "country", str(p.get("country")), "currency", str(p.get("currency")), "exchange", str(p.get("exchange")), "marketCap", cap == null ? null : cap * 1e6,
                 "pe", pe, "beta", num(mt.get("beta")), "dividendYield", pct.apply("dividendYieldIndicatedAnnual"), "high52", num(mt.get("52WeekHigh")), "low52", num(mt.get("52WeekLow")),
                 "revenueGrowthYoY", pct.apply("revenueGrowthTTMYoy"), "profitMargin", pct.apply("netProfitMarginTTM"), "roe", pct.apply("roeTTM"), "description", null,
-                "logo", str(p.get("logo")), "website", str(p.get("weburl")), "source", "Finnhub");
+                "logo", safeUrl(p.get("logo")), "website", safeUrl(p.get("weburl")), "source", "Finnhub");
     }
 
     static final java.util.regex.Pattern US_EXCHANGE = java.util.regex.Pattern.compile("(?i)^(NASDAQ|NEW YORK STOCK EXCHANGE|NYSE( (ARCA|MKT|AMERICAN))?|CBOE|BATS|IEX)\\b(?!.*EURONEXT)");
@@ -351,7 +351,7 @@ final class Providers {
     static Map<String, Object> overview(String s) {
         {
             Map<String, Object> o = new LinkedHashMap<>(overviewRaw(s));
-            if (!foreignProfile(s, o.get("currency"), o.get("exchange"))) return o;
+            if (!foreignProfile(s, o.get("currency"), o.get("exchange"))) return unifyMetrics(o, s);
             o.put("homeCurrency", o.get("currency")); o.put("homeExchange", o.get("exchange"));
             o.put("currency", "USD"); o.put("marketCap", null); o.put("high52", null); o.put("low52", null);
             try {
@@ -360,6 +360,23 @@ final class Providers {
             } catch (RuntimeException ignored) { /* better blank than in the wrong currency; tried again on the next request */ }
             return o;
         }
+    }
+
+    /**
+     * One value per metric across the site: dividend yield, beta, ROE, revenue growth, P/E and margins come from Yahoo's
+     * fundamentals (what the stock page's key statistics show) whenever Yahoo has them; otherwise the overview provider's
+     * own figure stays. "metricsSource" names where they came from. All yields and margins are fractions (0.012 = 1.2%).
+     */
+    static Map<String, Object> unifyMetrics(Map<String, Object> o, String s) {
+        if (!Yahoo.on() || o.get("source") == null || "Yahoo Finance".equals(o.get("source"))) return o;
+        Map<String, Object> k;
+        try { k = map(Yahoo.fundamentals(s).get("key")); } catch (RuntimeException e) { o.put("metricsSource", o.get("source")); return o; }
+        String[][] same = {{"dividendYield", "dividendYield"}, {"beta", "beta"}, {"roe", "roe"}, {"pe", "pe"}, {"profitMargin", "profitMargin"},
+                {"operatingMargin", "operatingMargin"}, {"revenueGrowthYoY", "revenueGrowth"}};
+        int used = 0;
+        for (String[] m : same) { Double v = num(k.get(m[1])); if (v != null) { o.put(m[0], v); used++; } }
+        o.put("metricsSource", used > 0 ? "Yahoo Finance" : o.get("source"));
+        return o;
     }
 
     static Map<String, Object> overviewRaw(String s) {
@@ -725,10 +742,10 @@ final class Providers {
             try {
                 for (Object o : list(map(Json.parse(mx("/news/similar/" + id + "?language=en&limit=3").body())).get("data"))) {
                     Map<String, Object> s = map(o);
-                    similar.add(Json.obj("id", str(s.get("uuid")), "title", str(s.get("title")), "source", str(s.get("source")), "publishedAt", str(s.get("published_at")), "url", str(s.get("url"))));
+                    similar.add(Json.obj("id", str(s.get("uuid")), "title", str(s.get("title")), "source", str(s.get("source")), "publishedAt", str(s.get("published_at")), "url", safeUrl(s.get("url"))));
                 }
             } catch (RuntimeException ignored) {} // related stories are optional
-            return Json.obj("id", str(a.get("uuid")), "title", str(a.get("title")), "description", plain(a.get("description")), "snippet", plain(a.get("snippet")), "url", str(a.get("url")), "image", str(a.get("image_url")), "source", str(a.get("source")), "publishedAt", str(a.get("published_at")), "keywords", str(a.get("keywords")), "entities", ents, "similar", similar);
+            return Json.obj("id", str(a.get("uuid")), "title", str(a.get("title")), "description", plain(a.get("description")), "snippet", plain(a.get("snippet")), "url", safeUrl(a.get("url")), "image", safeUrl(a.get("image_url")), "source", str(a.get("source")), "publishedAt", str(a.get("published_at")), "keywords", str(a.get("keywords")), "entities", ents, "similar", similar);
         });
     }
 
@@ -753,7 +770,8 @@ final class Providers {
                 }
                 us.addAll(other);
                 String snippet = str(a.get("snippet")) != null ? str(a.get("snippet")) : str(a.get("description"));
-                out.add(Json.obj("feed", "Marketaux", "id", str(a.get("uuid")), "title", str(a.get("title")), "summary", snippet == null ? "" : snippet, "url", str(a.get("url")), "source", str(a.get("source")), "publishedAt", str(a.get("published_at")), "symbols", us.subList(0, Math.min(us.size(), 6))));
+                if (safeUrl(a.get("url")) == null) continue; // only real web links
+                out.add(Json.obj("feed", "Marketaux", "id", str(a.get("uuid")), "title", str(a.get("title")), "summary", snippet == null ? "" : snippet, "url", safeUrl(a.get("url")), "source", str(a.get("source")), "publishedAt", str(a.get("published_at")), "symbols", us.subList(0, Math.min(us.size(), 6))));
             }
         } catch (IllegalArgumentException e) { throw new UpstreamException("News provider error"); }
         return out;
@@ -794,7 +812,7 @@ final class Providers {
             if (r.statusCode() != 200) return out;
             for (Object o : list(Json.parse(r.body()))) {
                 Map<String, Object> a = map(o);
-                String title = str(a.get("headline")), url = str(a.get("url"));
+                String title = str(a.get("headline")), url = safeUrl(a.get("url"));
                 if (title == null || title.isBlank() || url == null || out.size() >= 100) continue;
                 String sum = str(a.get("summary")) == null ? "" : str(a.get("summary"));
                 List<String> tags = tag(title + " " + sum, str(a.get("related")));
@@ -804,7 +822,7 @@ final class Providers {
                 Double t = num(a.get("datetime"));
                 Double nid = num(a.get("id"));
                 out.add(Json.obj("feed", "Finnhub", "id", "fh" + (nid == null ? Math.abs(url.hashCode()) : nid.longValue()), "title", title, "summary", sum.length() > 400 ? sum.substring(0, 400) + "…" : sum, "url", url,
-                        "source", str(a.get("source")), "image", str(a.get("image")), "publishedAt", t == null ? null : java.time.Instant.ofEpochSecond(t.longValue()).toString(), "symbols", syms));
+                        "source", str(a.get("source")), "image", safeUrl(a.get("image")), "publishedAt", t == null ? null : java.time.Instant.ofEpochSecond(t.longValue()).toString(), "symbols", syms));
             }
         } catch (Exception ignored) {} // extra coverage only; never fail the feed because of it
         return out;

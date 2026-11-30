@@ -451,6 +451,78 @@ async function privacyFlows(browser) {
   await x.ctx.close();
 }
 
+// ---------- 9. load: batched events, retry on busy, one request per stock page, one value per metric ----------
+async function loadFlows(browser) {
+  // events: 10 route changes, no /api/events until the page is hidden, then exactly one batch
+  {
+    const { ctx, page, errors } = await newPage(browser, 'desktop');
+    const ev = [];
+    page.on('request', r => { if (r.url().includes('/api/events')) ev.push(r.postData() || ''); });
+    await page.goto(BASE + '/'); await page.waitForTimeout(1500);
+    ev.length = 0;
+    for (const r of ['markets', 'news', 'learn', 'glossary', 'about', 'pricing', 'calendar', 'stocks', 'markets', 'learn']) { await page.evaluate(x => { location.hash = '#/' + x; }, r); await page.waitForTimeout(250); }
+    const during = ev.length;
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(600);
+    if (during !== 0) fail('events', `${during} /api/events requests during 10 page changes (expected 0 until a flush)`);
+    if (ev.length !== 1) fail('events', `${ev.length} /api/events requests after the page was hidden (expected exactly 1 batch)`);
+    else if (!/"names":\[/.test(ev[0])) fail('events', 'the flush did not send a batch of names');
+    for (const e of errors.splice(0)) fail('events', `page error: ${e}`);
+    await ctx.close();
+  }
+  // retry: /api/quote answers 429 once, then normally; the page ends with a price and never says unavailable
+  {
+    const { ctx, page, errors } = await newPage(browser, 'desktop');
+    let n = 0;
+    await page.route('**/api/quote?symbol=MSFT*', async r => { if (n++ === 0) return r.fulfill({ status: 429, contentType: 'application/json', body: '{"error":"Too many requests"}' }); return r.fallback(); });
+    await page.route('**/api/asset?symbol=MSFT*', r => r.fulfill({ status: 429, contentType: 'application/json', body: '{"error":"Too many requests"}' }));
+    await page.goto(BASE + '/'); await page.waitForTimeout(1500);
+    await go(page, 'trade/MSFT'); await page.waitForTimeout(6500);
+    const t = await page.evaluate(() => (document.getElementById('m') || document.body).innerText);
+    if (n < 2) fail('retry', 'a 429 on the quote was not retried');
+    if (/unavailable|couldn.t load/i.test(t)) fail('retry', 'the page said unavailable after one busy answer instead of retrying');
+    for (const e of errors.splice(0)) fail('retry', `page error: ${e}`);
+    await ctx.close();
+  }
+  // one request for the stock page, and the same numbers on asset, trade and compare
+  {
+    const { ctx, page, errors } = await newPage(browser, 'desktop');
+    await page.goto(BASE + '/'); await page.waitForTimeout(1500);
+    const reqs = [];
+    page.on('request', r => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) reqs.push(u.pathname + u.search); });
+    await go(page, 'asset/NVDA'); await page.waitForTimeout(3000);
+    const assetCalls = reqs.filter(u => u.startsWith('/api/asset?symbol=NVDA')).length;
+    const separate = reqs.filter(u => /^\/api\/(quote|overview|fundamentals|statements|filings)\?symbol=NVDA/.test(u) || /^\/api\/history\?symbol=NVDA.*full=1/.test(u));
+    if (assetCalls !== 1) fail('asset', `${assetCalls} /api/asset requests for one stock page (expected 1)`);
+    if (separate.length) fail('asset', `separate data requests besides /api/asset: ${separate.join(', ')}`);
+    const grab = () => page.evaluate(() => { const t = (document.getElementById('m') || document.body).innerText; const f = re => { const m = re.exec(t); return m ? m[1] : null; }; return { div: f(/Dividend yield\s*([0-9.]+%)/i), beta: f(/Beta[^0-9\n]{0,20}([0-9]+\.[0-9]+)/) }; });
+    const a = await grab();
+    await go(page, 'trade/NVDA'); await page.waitForTimeout(3000);
+    const tr = await grab();
+    for (const k of ['div', 'beta']) if (a[k] && tr[k] && a[k] !== tr[k]) fail('one value', `NVDA ${k} is ${a[k]} on the stock page but ${tr[k]} on the trade page`);
+    for (const e of errors.splice(0)) fail('asset', `page error: ${e}`);
+    await ctx.close();
+  }
+  // javascript: links from a provider never run
+  {
+    const x = await newPage(browser, 'desktop');
+    const REC = JSON.parse(readFileSync(new URL('./fixtures/api.json', import.meta.url), 'utf8')).responses;
+    const k = Object.keys(REC).find(k => k.startsWith('/api/news') && REC[k].status === 200);
+    const body = JSON.parse(REC[k].body);
+    (body.articles || []).forEach(a2 => { a2.url = 'javascript:window.__xss=1'; delete a2.id; });
+    await x.page.route('**/api/news?**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }));
+    await x.page.goto(BASE + '/'); await x.page.waitForTimeout(1200);
+    await go(x.page, 'news'); await x.page.waitForTimeout(2000);
+    const hrefs = await x.page.evaluate(() => [...document.querySelectorAll('#m a[href]')].map(a2 => a2.getAttribute('href')).filter(h => /^javascript:/i.test(h || '')).length);
+    if (hrefs) fail('links', `${hrefs} javascript: link(s) on the news page`);
+    const first = x.page.locator('#m a[href="#"]').first();
+    if (await first.count()) { await first.click({ timeout: 2000 }).catch(() => {}); await x.page.waitForTimeout(300); }
+    if (await x.page.evaluate(() => window.__xss === 1)) fail('links', 'a javascript: provider link ran');
+    for (const e of x.errors.splice(0)) fail('links', `page error: ${e}`);
+    await x.ctx.close();
+  }
+}
+
 const browser = await chromium.launch();
 const t0 = Date.now();
 let clicks = 0;
@@ -460,6 +532,7 @@ try {
   if (!ONLY || ONLY === 'api') for (const m of ['slow', 'fail']) { try { await apiStates(browser, m); } catch (e) { fail(`${m} API`, 'stopped: ' + String(e.message || e).split('\n')[0]); } }
   if (!ONLY || ONLY === 'phone') try { await phoneTaps(browser); } catch (e) { fail('phone taps', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'maths') try { await calculators(browser); } catch (e) { fail('calculators', 'stopped: ' + String(e.message || e).split('\n')[0]); }
+  if (!ONLY || ONLY === 'load') try { await loadFlows(browser); } catch (e) { fail('load flows', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'privacy') try { await privacyFlows(browser); } catch (e) { fail('privacy flows', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'sector') try { await sectorRules(browser); } catch (e) { fail('sector rules', 'stopped: ' + String(e.message || e).split('\n')[0]); }
 } finally { await browser.close(); }
