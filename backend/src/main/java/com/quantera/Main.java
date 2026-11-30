@@ -414,7 +414,7 @@ public final class Main {
      * instance (its event log: "HTTP health check failed (timed out after 5 seconds)"; memory stayed near 257/512 MB).
      * Extra requests wait up to 8 s, then get a quick 503 with Retry-After: 30, never cached.
      */
-    static final int SEO_MAX_BUILDS = 4;
+    static final int SEO_MAX_BUILDS = 2; // was 4: on 0.15 CPU, 4 heavy builds plus start-up work still starved the 5 s health check (restart 30 Nov 06:49)
     static final java.util.concurrent.Semaphore SEO_BUILDS = new java.util.concurrent.Semaphore(SEO_MAX_BUILDS);
     static final Set<String> HEAVY = Set.of("/api/asset", "/api/statements", "/api/screen", "/api/world/country", "/api/peers", "/api/reaction", "/api/research");
     static final java.util.concurrent.atomic.AtomicLong HEAVY_REJECTED = new java.util.concurrent.atomic.AtomicLong();
