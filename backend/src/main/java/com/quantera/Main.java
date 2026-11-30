@@ -37,7 +37,7 @@ public final class Main {
     /** Everything /api/health used to show, including which providers are in use and their last errors: /api/health/detail, admin only. */
     static Map<String, Object> healthDetail() {
         return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(), "quotes", Providers.finnhubOn() ? "finnhub" : "alphavantage", "charts", Providers.twelveOn() ? "twelvedata" : "alphavantage", "aiProvider", Anthropic.provider(), "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(), "economyKey", cfg("FRED_API_KEY", null) != null, "lastPushError", Push.LAST_ERR, "lastProviderError", Providers.LAST_ERR, "lastGlobalError", Yahoo.LAST_ERR, "aiUsedToday", AiBudget.usedToday(), "aiDailyLimit", AiBudget.limit(),
-                "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED, "retention", Retention.health());
+                "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED, "retention", Retention.health(), "load", load());
     }
 
     /** True when the request carries X-Admin-Token equal to ADMIN_TOKEN (constant-time compare). No ADMIN_TOKEN set means nobody. */
@@ -408,8 +408,35 @@ public final class Main {
         return ex.getRemoteAddress().getAddress().getHostAddress();
     }
 
+    /**
+     * Heavy work (search-engine pages and the slowest API routes) shares a few slots. The free instance has 0.15 CPU:
+     * on 30 Nov a burst of 16 uncached pages starved /api/health past Render's 5 s health check and Render restarted the
+     * instance (its event log: "HTTP health check failed (timed out after 5 seconds)"; memory stayed near 257/512 MB).
+     * Extra requests wait up to 8 s, then get a quick 503 with Retry-After: 30, never cached.
+     */
     static final int SEO_MAX_BUILDS = 4;
     static final java.util.concurrent.Semaphore SEO_BUILDS = new java.util.concurrent.Semaphore(SEO_MAX_BUILDS);
+    static final Set<String> HEAVY = Set.of("/api/asset", "/api/statements", "/api/screen", "/api/world/country", "/api/peers", "/api/reaction", "/api/research");
+    static final java.util.concurrent.atomic.AtomicLong HEAVY_REJECTED = new java.util.concurrent.atomic.AtomicLong();
+    static volatile long HEAVY_LAST_REJECT = 0, HEAVY_LAST_REJECT_HEAP = 0;
+    static boolean heavySlot() {
+        boolean got = false;
+        try { got = SEO_BUILDS.tryAcquire(8, TimeUnit.SECONDS); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+        if (!got) { HEAVY_REJECTED.incrementAndGet(); HEAVY_LAST_REJECT = System.currentTimeMillis(); Runtime rt = Runtime.getRuntime(); HEAVY_LAST_REJECT_HEAP = rt.totalMemory() - rt.freeMemory(); }
+        return got;
+    }
+    static void busy(HttpExchange ex) throws IOException {
+        ex.getResponseHeaders().set("Retry-After", "30");
+        send(ex, 503, Json.obj("error", "Busy, please try again shortly"), 0); // 503 is sent no-store, so the CDN never caches it
+    }
+    /** Memory and heavy-work slots, for /api/health/detail. */
+    static Map<String, Object> load() {
+        Runtime rt = Runtime.getRuntime();
+        return Json.obj("heapUsedMB", (rt.totalMemory() - rt.freeMemory()) / 1_048_576, "heapMaxMB", rt.maxMemory() / 1_048_576,
+                "heavySlots", SEO_MAX_BUILDS, "heavyInUse", SEO_MAX_BUILDS - SEO_BUILDS.availablePermits(), "heavyRejected", HEAVY_REJECTED.get(),
+                "lastRejectAt", HEAVY_LAST_REJECT > 0 ? java.time.Instant.ofEpochMilli(HEAVY_LAST_REJECT).toString() : null,
+                "lastRejectHeapMB", HEAVY_LAST_REJECT_HEAP > 0 ? HEAVY_LAST_REJECT_HEAP / 1_048_576 : null);
+    }
 
     static void handle(HttpExchange ex) throws IOException {
         int ttl = 0;
@@ -421,9 +448,7 @@ public final class Main {
                 if (LIMITER.limited(clientIp(ex), "/seo", 120) || LIMITER.limited("conn:" + connectingIp(ex), "/seo", 1200)) { send(ex, 429, Json.obj("error", "Too many requests"), 0); return; }
                 // Each page fetches provider data; a burst of uncached pages used to run the free instance out of memory.
                 // At most SEO_MAX_BUILDS build at once; the rest wait up to 8 s, then get a quick 503 to retry later.
-                boolean got = false;
-                try { got = SEO_BUILDS.tryAcquire(8, TimeUnit.SECONDS); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
-                if (!got) { ex.getResponseHeaders().set("Retry-After", "5"); send(ex, 503, Json.obj("error", "Busy, please try again in a few seconds"), 0); return; }
+                if (!heavySlot()) { busy(ex); return; }
                 Seo.Page pg;
                 try { pg = Seo.route(path); } finally { SEO_BUILDS.release(); }
                 if (pg != null) { sendPage(ex, pg); return; }
@@ -452,9 +477,13 @@ public final class Main {
                 try { body = Json.parse(new String(raw, StandardCharsets.UTF_8)); } catch (IllegalArgumentException e) { send(ex, 400, Json.obj("error", "Invalid JSON"), 0); return; }
             }
             ttl = route.ttlSec();
+            boolean heavy = HEAVY.contains(path);
+            if (heavy && !heavySlot()) { busy(ex); return; }
             AiBudget.VISITOR.set(ip);
-            try { send(ex, 200, route.h().handle(new Req(method, parseQuery(ex.getRequestURI().getRawQuery()), body)), ttl); }
-            finally { AiBudget.VISITOR.remove(); EDGE_SEEN.remove(); EDGE_KIND.remove(); }
+            Object out;
+            try { out = route.h().handle(new Req(method, parseQuery(ex.getRequestURI().getRawQuery()), body)); }
+            finally { if (heavy) SEO_BUILDS.release(); AiBudget.VISITOR.remove(); EDGE_SEEN.remove(); EDGE_KIND.remove(); }
+            send(ex, 200, out, ttl);
         } catch (UpstreamException e) {
             send(ex, e.code, Json.obj("error", e.getMessage()), 0);
         } catch (Exception e) {

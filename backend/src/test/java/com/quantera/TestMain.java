@@ -558,7 +558,7 @@ public class TestMain {
             System.clearProperty("ADMIN_TOKEN");
             R unset = adminGet(p, "/api/health/detail", "adm-test");
             t("health detail: 404 without the admin token, with a wrong one, or when ADMIN_TOKEN isn't set", noTok.code == 404 && badTok.code == 404 && unset.code == 404 && !noTok.raw.contains("aiProvider"));
-            t("health detail: the right token shows providers and last errors, never cached", ok.code == 200 && m(ok.body).containsKey("aiProvider") && m(ok.body).containsKey("lastPushError") && m(ok.body).containsKey("aiUsedToday") && m(ok.body).containsKey("alertsChecked") && m(ok.body).containsKey("alertsLastRun"));
+            t("health detail: the right token shows providers and last errors, never cached", ok.code == 200 && m(ok.body).containsKey("aiProvider") && m(ok.body).containsKey("lastPushError") && m(ok.body).containsKey("aiUsedToday") && m(ok.body).containsKey("alertsChecked") && m(ok.body).containsKey("alertsLastRun") && m(m(ok.body).get("load")).get("heapMaxMB") != null);
         }
         {
             // a client calling the API directly can fake X-Forwarded-For, but not the connecting address Render's edge reports
@@ -769,8 +769,15 @@ public class TestMain {
             try { busyPg = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/seo/stocks")).build(), HttpResponse.BodyHandlers.ofString()); }
             finally { Main.SEO_BUILDS.release(Main.SEO_MAX_BUILDS); }
             long waited = System.currentTimeMillis() - t0;
-            t("seo: when every page-build slot is taken, a request waits briefly, then gets 503 with Retry-After (no pile-up)", busyPg.statusCode() == 503
-                    && "5".equals(busyPg.headers().firstValue("Retry-After").orElse("")) && waited >= 7000 && waited < 15000 && http(p, "/seo/stocks").contains("<html"));
+            t("heavy work: when every slot is taken, a search page waits briefly, then gets 503, Retry-After 30, not cached", busyPg.statusCode() == 503
+                    && "30".equals(busyPg.headers().firstValue("Retry-After").orElse("")) && busyPg.headers().firstValue("Cache-Control").orElse("").contains("no-store")
+                    && !busyPg.body().contains("noindex") && waited >= 7000 && waited < 15000 && http(p, "/seo/stocks").contains("<html"));
+            Main.SEO_BUILDS.acquire(Main.SEO_MAX_BUILDS);
+            HttpResponse<String> busyApi;
+            try { busyApi = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/statements?symbol=AAPL")).header("X-Forwarded-For", ip()).build(), HttpResponse.BodyHandlers.ofString()); }
+            finally { Main.SEO_BUILDS.release(Main.SEO_MAX_BUILDS); }
+            t("heavy work: the slow API routes share the same slots (503 when full) and release them afterwards", busyApi.statusCode() == 503 && Main.SEO_BUILDS.availablePermits() == Main.SEO_MAX_BUILDS
+                    && Main.HEAVY_REJECTED.get() >= 2);
         }
         t("units: percent figures become fractions (Yahoo screener 0.3 -> 0.003; Finnhub-style 0.0335 -> 0.000335)",
                 Math.abs(Support.pctToFraction(0.3) - 0.003) < 1e-12 && Math.abs(Support.pctToFraction("0.0335") - 0.000335) < 1e-12 && Support.pctToFraction(null) == null && Support.pctToFraction("None") == null);

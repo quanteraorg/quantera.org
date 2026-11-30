@@ -131,8 +131,11 @@ Note: Vercel itself does not run long-lived Java servers, which is why the API i
 - Usage events are sent in batches: `POST /api/events` takes `{name}` or `{names:[...]}` (1-50, all valid or none stored).
   The site queues them and sends every 30 s or when the page is hidden.
 - The site retries GET requests that get 429 or 503 (after 1.5 s and 4 s) and shows "Busy, retrying…" meanwhile.
-- At most 4 search-engine pages (`/seo/...`) are built at once; others wait up to 8 s, then get 503 with `Retry-After: 5`.
-  A burst of uncached pages used to run the free instance out of memory.
+- Heavy work shares 4 slots: search-engine pages (`/seo/...`) and `/api/asset`, `/api/statements`, `/api/screen`,
+  `/api/world/country`, `/api/peers`, `/api/reaction`, `/api/research`. Others wait up to 8 s, then get 503 with
+  `Retry-After: 30` (never cached). On the free plan (0.15 CPU) a burst of 16 uncached pages starved `/api/health` past
+  Render's 5 s health check and Render restarted the instance; memory stayed near half the 512 MB limit.
+  `/api/health/detail` shows `load` (heap used/max, slots in use, requests turned away).
 - Overview figures (dividend yield, beta, ROE, P/E, margins, revenue growth) come from Yahoo's fundamentals when
   available (`metricsSource`), so every page shows the same value. All yields and margins are fractions.
 
