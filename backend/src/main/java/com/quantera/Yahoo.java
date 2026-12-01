@@ -44,9 +44,30 @@ final class Yahoo {
      * Yahoo wants a session cookie plus a matching "crumb" for its quote, screener and profile calls (refreshed every 6 hours or on a 401).
      * Some server networks are refused, so several ways are tried; after a refusal callers use the crumb-free endpoints for 15 minutes.
      */
-    static synchronized String crumb(boolean refresh) {
+    /**
+     * One crumb fetch at a time, with a lock virtual threads can wait on without pinning their carrier thread. The old
+     * "static synchronized" held a monitor across network calls: on Java 21 every waiting request then pinned a carrier,
+     * and on the small (0.15 CPU, ~1 carrier) instance a burst froze the whole server, /api/health included, until Render
+     * restarted it (30 Nov / 1 Dec: "health check timed out after 5 seconds").
+     */
+    private static final java.util.concurrent.locks.ReentrantLock CRUMB_LOCK = new java.util.concurrent.locks.ReentrantLock();
+
+    static String crumb(boolean refresh) {
+        // fast path, no lock: a fresh crumb is simply returned
         if (!refresh && CRUMB != null && System.currentTimeMillis() - CRUMB_AT < 6 * 3600_000L) return CRUMB;
         if (System.currentTimeMillis() < CRUMB_FAIL_UNTIL) throw new UpstreamException("Global market data is unavailable right now");
+        String before = CRUMB;
+        CRUMB_LOCK.lock();
+        try {
+            // someone else refreshed it while we waited: use theirs
+            if (CRUMB != null && CRUMB != before && System.currentTimeMillis() - CRUMB_AT < 6 * 3600_000L) return CRUMB;
+            if (!refresh && CRUMB != null && System.currentTimeMillis() - CRUMB_AT < 6 * 3600_000L) return CRUMB;
+            if (System.currentTimeMillis() < CRUMB_FAIL_UNTIL) throw new UpstreamException("Global market data is unavailable right now");
+            return fetchCrumb();
+        } finally { CRUMB_LOCK.unlock(); }
+    }
+
+    private static String fetchCrumb() {
         StringBuilder why = new StringBuilder();
         String q2 = base().replace("query1.", "query2.");
         String[][] steps = {{cfg("YAHOO_COOKIE_URL", "https://fc.yahoo.com"), base() + "/v1/test/getcrumb"}, {null, q2 + "/v1/test/getcrumb"},
