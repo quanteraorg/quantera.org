@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.*;
 public class TestMain {
     static int pass = 0, fail = 0;
     static final List<String> upstreamCalls = Collections.synchronizedList(new ArrayList<>());
+    static final java.util.concurrent.atomic.AtomicLong CRUMB_DELAY_MS = new java.util.concurrent.atomic.AtomicLong();
     static final Set<String> FAIL_DELETE = Collections.synchronizedSet(new HashSet<>());
     static final AtomicInteger aiStep = new AtomicInteger();
     static volatile String avMode = "ok";
@@ -181,7 +182,7 @@ public class TestMain {
         java.util.concurrent.atomic.AtomicInteger crumbs = new java.util.concurrent.atomic.AtomicInteger();
         fake.createContext("/yc", ex -> { ex.getResponseHeaders().add("Set-Cookie", "A3=yt; Path=/"); reply(ex, 404, "text/plain", "no"); });
         java.util.concurrent.atomic.AtomicBoolean crumbBlocked = new java.util.concurrent.atomic.AtomicBoolean();
-        fake.createContext("/yh/v1/test/getcrumb", ex -> { if (crumbBlocked.get()) reply(ex, 429, "text/plain", "Too Many Requests"); else reply(ex, 200, "text/plain", "crumb" + crumbs.incrementAndGet()); });
+        fake.createContext("/yh/v1/test/getcrumb", ex -> { if (CRUMB_DELAY_MS.get() > 0) { try { Thread.sleep(CRUMB_DELAY_MS.get()); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); } } if (crumbBlocked.get()) reply(ex, 429, "text/plain", "Too Many Requests"); else reply(ex, 200, "text/plain", "crumb" + crumbs.incrementAndGet()); });
         fake.createContext("/yp", ex -> reply(ex, 200, "text/html", "<html>no crumb here</html>"));
         fake.createContext("/yh/v8/finance/spark", ex -> { String q = java.net.URLDecoder.decode(ex.getRequestURI().getRawQuery(), StandardCharsets.UTF_8); upstreamCalls.add("yahoo spark " + q);
             Map<String, Object> o = new LinkedHashMap<>();
@@ -1078,6 +1079,23 @@ public class TestMain {
             HttpResponse<String> s2 = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/status")).build(), HttpResponse.BodyHandlers.ofString());
             t("status: an AI problem stays reported after an hour, and clears after a successful AI call", s1.body().contains("AI: test problem") && ok.code == 200 && !s2.body().contains("AI: "));
             Anthropic.AI_PROBLEM = null;
+        }
+        {
+            // A slow Yahoo crumb fetch must not stall other requests: one fetch for many waiters, and /api/health answers meanwhile
+            Yahoo.CRUMB = null; Yahoo.CRUMB_FAIL_UNTIL = 0; CRUMB_DELAY_MS.set(2500);
+            int before = crumbs.get();
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
+            List<java.util.concurrent.Future<String>> waiters = new ArrayList<>();
+            for (int i = 0; i < 12; i++) waiters.add(pool.submit(() -> { try { return Yahoo.crumb(false); } catch (RuntimeException e) { return "err"; } }));
+            Thread.sleep(300);
+            long h0 = System.currentTimeMillis();
+            int hc = get(p, "/api/health").code;
+            long healthMs = System.currentTimeMillis() - h0;
+            Set<String> got = new HashSet<>();
+            for (var f : waiters) got.add(f.get(20, java.util.concurrent.TimeUnit.SECONDS));
+            pool.shutdown(); CRUMB_DELAY_MS.set(0);
+            t("yahoo crumb: 12 requests during a slow fetch share one fetch, and /api/health still answers at once", hc == 200 && healthMs < 1500
+                    && crumbs.get() - before <= 2 && got.size() == 1 && !got.contains("err"));
         }
         System.out.println("\n" + pass + " passed, " + fail + " failed");
         app.stop(0); fake.stop(0);
