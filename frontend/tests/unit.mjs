@@ -78,3 +78,11 @@ test('Ratios: no number where it would mislead (losses, negative equity, missing
   assert.equal(ratio('Gross margin').v({ grossProfit: 5, revenue: 0 }), null);
   assert.equal(ratio('Gross margin').v({ grossProfit: null, revenue: 10 }), null);
 });
+
+import { readFileSync as readText } from 'node:fs';
+test('Privacy page: lists feedback, and no longer says statistics are totals or that Settings cannot remove waitlist entries', () => {
+  const html = readText(new URL('../public/privacy.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('<td>Feedback</td>'), 'no Feedback row');
+  assert.ok(!html.includes('only as totals'), 'still says "only as totals"');
+  assert.ok(!/Settings can.t remove/.test(html), 'still says Settings can\'t remove them');
+});
