@@ -3,6 +3,150 @@
   "categories": ["Earnings analysis", "Market-event investigation", "Company investigation", "Industry research", "Financial statement analysis", "Comparative analysis"],
   "articles": [
     {
+      "slug": "nvidia-chip-diversion-huang-testimony-december-2026",
+      "title": "Nvidia chips and China: what Jensen Huang acknowledged to Congress",
+      "dek": "After a closed-door interview on December 1, lawmakers say Nvidia's CEO accepted that chip diversion to China has happened. What each account says, how it differs from his 2025 position, and what is still not established.",
+      "date": "2026-12-02",
+      "updated": "2026-12-02",
+      "updates": [],
+      "category": "Company investigation",
+      "classification": "Historical analysis",
+      "industry": "Semiconductors",
+      "tickers": [
+        "NVDA"
+      ],
+      "readMinutes": 4,
+      "question": "What did Jensen Huang acknowledge about Nvidia chips reaching China in his December 1, 2026 congressional interview, and what remains unproven?",
+      "summary": [
+        "On December 1, 2026, Huang gave a closed-door, transcribed interview to the House Foreign Affairs Committee and the House Select Committee on China that lasted nearly 12 hours [3].",
+        "Representative Gregory Meeks, the Foreign Affairs Committee's top Democrat, said Huang admitted under oath that he now agrees some Nvidia chips had been diverted to China [1]. The committee's Republican majority said Huang stated that he had seen reports of chip smuggling and did not deny it [2].",
+        "These are lawmakers' accounts of a closed session. As of December 2, this study had not seen a transcript. The accounts cited here do not say Huang admitted that Nvidia itself smuggled chips or knowingly sold them to smugglers."
+      ],
+      "findings": [
+        "Meeks: Huang now agrees some Nvidia chips had been diverted to China, which was not the case in his earlier statements [1].",
+        "Committee majority: Huang had seen reports of smuggling, did not deny it and called it a “complex problem” [2].",
+        "In May 2025, not under oath, Huang said there was “no evidence of any AI chip diversion” [4].",
+        "In prepared remarks, Huang said that to the best of his knowledge Megaspeed, a Singapore-based Nvidia customer, did not divert chips to China [3][5].",
+        "The accounts cited here give no number of diverted chips."
+      ],
+      "sections": [
+        {
+          "h": "What each account says",
+          "table": {
+            "head": [
+              "Who",
+              "Account"
+            ],
+            "rows": [
+              [
+                "Rep. Gregory Meeks (D), ranking member",
+                "Huang admitted under oath that he now agrees some Nvidia chips had been diverted to China [1]."
+              ],
+              [
+                "House Foreign Affairs Committee majority",
+                "Huang stated he had seen reports that smuggling had occurred and did not deny it. Asked numerous times whether he stood by his earlier remarks, he did not answer, pointing to Nvidia's export compliance procedures [2]."
+              ],
+              [
+                "Rep. John Moolenaar (R), China committee chair",
+                "Huang had dropped his argument that chip smuggling was “fake news”, as reported by the press [5]."
+              ],
+              [
+                "Huang's prepared remarks",
+                "Megaspeed did not divert chips to China, to the best of his knowledge [3][5]."
+              ]
+            ]
+          }
+        },
+        {
+          "h": "How this differs from 2025",
+          "p": [
+            "Speaking to Bloomberg News in Taipei in May 2025, Huang said there was no evidence of any AI chip diversion. He argued that systems such as Grace Blackwell, at nearly two tons, were hard to smuggle and that customers monitored themselves carefully [4].",
+            "The committee majority described the December 1 testimony as a shift from that position [2]."
+          ]
+        },
+        {
+          "h": "Megaspeed",
+          "p": [
+            "Megaspeed is a Singapore-based data center company at the center of the congressional inquiry. The US is investigating claims that it smuggled Nvidia chips into China; Megaspeed has denied them [5].",
+            "According to the committee majority, Huang said he did not recall or know how many AI chips Nvidia sold to Megaspeed, why Nvidia stopped selling to it or how much revenue the sales produced [2]. Not recalling a fact is not evidence of wrongdoing."
+          ]
+        },
+        {
+          "h": "What is not established",
+          "list": [
+            "How many chips were diverted, which models, or by what routes.",
+            "That Nvidia knowingly took part. In prepared remarks Huang said the company had not sold advanced chips to companies it believed were diverting them [3].",
+            "That Megaspeed diverted chips. This is under investigation and denied [5].",
+            "That Huang said chips are being diverted now. Meeks said Huang did not specifically say he believed Nvidia chips were being diverted [3]."
+          ]
+        },
+        {
+          "h": "Interpretation",
+          "label": "Interpretation",
+          "p": [
+            "The change that matters is from saying there was no evidence of diversion to not disputing that it has happened. That could add to pressure for tighter checks on where chips end up. Whether it leads to new rules, penalties or lost sales is not known."
+          ]
+        },
+        {
+          "h": "What to watch",
+          "list": [
+            "Release of the interview transcript.",
+            "Nvidia General Counsel Tim Teter's interview with the same committees, scheduled for December 2 [2][3].",
+            "Huang's scheduled appearance before the Senate Banking Committee on Thursday, December 3 [3]."
+          ]
+        },
+        {
+          "h": "Method",
+          "p": [
+            "Statements from the committee side come from the two official releases [1][2]. Other details come from news reports [3][5] and a May 2025 interview report [4]. This study separates what a lawmaker or committee says Huang said from Huang's prepared remarks, and does not use “smuggled by Nvidia” because no source cited here establishes that."
+          ]
+        }
+      ],
+      "limitations": [
+        "The interview was closed. No transcript was reviewed.",
+        "Both committee releases are written by participants with their own political positions.",
+        "The story is one day old and may change; later statements or the transcript could alter this account.",
+        "The sources reviewed contain no Nvidia statement that directly answers the lawmakers' accounts of the diversion testimony."
+      ],
+      "sources": [
+        {
+          "label": "Meeks statement on transcribed interview with Nvidia CEO Jensen Huang, House Foreign Affairs Committee Democrats, Dec 1, 2026",
+          "url": "https://democrats-foreignaffairs.house.gov/2026/12/meeks-issues-statement-on-transcribed-interview-with-nvidia-ceo-jensen-huang/",
+          "kind": "Primary"
+        },
+        {
+          "label": "Top five takeaways from Jensen Huang's transcribed interview, House Foreign Affairs Committee, Dec 1, 2026",
+          "url": "https://foreignaffairs.house.gov/news/press-releases/top-five-takeaways-from-jensen-huang-s-transcribed-interview-with-the-house-foreign-affairs-committee",
+          "kind": "Primary"
+        },
+        {
+          "label": "OPB: Lawmakers describe ‘willful blindness’ by Nvidia's Huang about national security, Dec 2, 2026",
+          "url": "https://www.opb.org/article/2026/12/02/nvidia-ceo-tells-congress-he-didn-t-compromise-national-security/",
+          "kind": "Secondary"
+        },
+        {
+          "label": "Fortune / Bloomberg: Nvidia CEO sees no evidence of AI chip diversion into China, May 17, 2025",
+          "url": "https://fortune.com/article/nvidia-ceo-jensen-huang-ai-chip-diversion-china-blackwell-diffusion-rule",
+          "kind": "Secondary"
+        },
+        {
+          "label": "The Irish Times: Jensen Huang admits Nvidia chips were smuggled into China, Dec 2, 2026",
+          "url": "https://www.irishtimes.com/business/2026/12/02/jensen-huang-admits-nvidia-chips-were-smuggled-into-china/",
+          "kind": "Secondary"
+        }
+      ],
+      "explore": [
+        {
+          "label": "Our study: Nvidia's CEO exit and return, record results and China",
+          "href": "/research/nvidia-ceo-exit-and-return-november-2026"
+        },
+        {
+          "label": "Nvidia's financial statements from SEC filings",
+          "href": "/stock/NVDA"
+        }
+      ]
+    },
+    {
       "slug": "palantir-q3-2026-growth-and-valuation",
       "title": "Palantir's Q3 2026: revenue up 96%, and a price that expects much more",
       "dek": "Palantir nearly doubled its quarterly revenue and, for the first time, sold more to U.S. businesses than to the U.S. government. At its November 27 close the stock traded at about 120 times trailing earnings. What the filings show, and what the price assumes.",
