@@ -55,7 +55,7 @@ const CSS = `
 #qra .qri{display:flex;flex-direction:column;gap:10px}
 #qra .qri label{display:grid;grid-template-columns:1fr 150px;gap:2px 10px;align-items:center;font-size:13.5px}
 #qra .qri label small{grid-column:1/-1;font-size:11.5px;color:var(--mu)}#qra .qri label small i{font-style:normal}
-#qra .qri label small i.yh{color:#c9a7ff}#qra .qri label small i.sec{color:#4fd1a5}#qra .qri label small i.mkt{color:#8fb4ff}#qra .qri label small i.you{color:#e8c77a}
+#qra .qri label small i.yh{color:#c9a7ff}#qra .qri label small i.sec{color:#22c55e}#qra .qri label small i.mkt{color:#8fb4ff}#qra .qri label small i.you{color:#e8c77a}
 #qra .qri input{font:inherit;font-size:14px;padding:7px 9px!important;text-align:right;font-variant-numeric:tabular-nums;width:100%;box-sizing:border-box}
 #qra .unit{font-size:12px;color:var(--mu);margin:-4px 0 4px}
 #qra .grp h3{margin:4px 0 8px;font-size:16px}

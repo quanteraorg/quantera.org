@@ -35,7 +35,7 @@ const NEW: { les: [string, string, string, string, string, string, string, strin
     after: 'stock', path: 'Start here',
   },
   {
-    les: ['markets', 'How stock markets work', 'Markets', 'Beginner', '#7aa6e8', '#22304a', 'Who buys and sells, how a price is set, and what the bid, the ask and an index are.', '#/markets',
+    les: ['markets', 'How stock markets work', 'Markets', 'Beginner', '#4c8dff', '#22304a', 'Who buys and sells, how a price is set, and what the bid, the ask and an index are.', '#/markets',
       ['A stock’s price changes when…', ['Buyers and sellers agree trades at a different price', 'The company decides a new price', 'The exchange sets it each morning'], 0],
       'US stock exchanges are open from 9:30 a.m. to 4 p.m. New York time on weekdays. News that comes out after 4 p.m. shows up in the next day’s price.'],
     x: {
@@ -56,7 +56,7 @@ const NEW: { les: [string, string, string, string, string, string, string, strin
     after: 'stock', path: 'Start here',
   },
   {
-    les: ['earnings', 'Reading an earnings report', 'Equity research', 'Intermediate', '#4fd1a5', '#173a33', 'What a quarterly report contains, how to compare it with expectations, and why guidance often matters most.', '#/calendar',
+    les: ['earnings', 'Reading an earnings report', 'Equity research', 'Intermediate', '#22c55e', '#173a33', 'What a quarterly report contains, how to compare it with expectations, and why guidance often matters most.', '#/calendar',
       ['When a company “beats estimates”, it means…', ['Its results came in above analysts’ average forecast', 'Its profit doubled', 'Its share price rose'], 0],
       'US public companies report every quarter. Results usually come in a press release, often filed with the SEC on Form 8-K, followed by a conference call with analysts.'],
     x: {

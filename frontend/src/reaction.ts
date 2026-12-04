@@ -25,13 +25,13 @@ const CSS = `
 .qrx-trk{position:relative;height:30px;border-radius:8px;background:rgba(var(--fgc),.04);overflow:hidden}
 .qrx-zero{position:absolute;top:0;bottom:0;width:1px;background:rgba(var(--fgc),.35)}
 .qrx-band{position:absolute;top:0;bottom:0;background:rgba(var(--fgc),.07);border-left:1px dashed rgba(var(--fgc),.25);border-right:1px dashed rgba(var(--fgc),.25)}
-.qrx-seg{position:absolute;top:7px;height:16px}.qrx-seg.m{background:rgba(142,151,168,.75)}.qrx-seg.up{background:#4fd1a5}.qrx-seg.dn{background:#e86a6a}
+.qrx-seg{position:absolute;top:7px;height:16px}.qrx-seg.m{background:rgba(142,151,168,.75)}.qrx-seg.up{background:#22c55e}.qrx-seg.dn{background:#e86a6a}
 .qrx-b .val{text-align:right;font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}.qrx-b .val small{display:block;font-size:11.5px;color:var(--mu);font-weight:400}
 .qrx-key{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mu);margin:-6px 0 16px}.qrx-key i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .qrx-why{display:grid;gap:10px;margin:8px 0 18px}.qrx-r{border:1px solid var(--ln);border-radius:12px;padding:12px 14px;background:var(--s1)}
 .qrx-r b{font-size:14.5px}.qrx-r p{margin:5px 0 0;font-size:14px;line-height:1.55}
 .qrx-tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:1px;border:1px solid var(--ln);color:var(--mu)}
-.qrx-tag.measured{color:#4fd1a5;border-color:rgba(79,209,165,.35)}.qrx-tag.pattern{color:#e8c77a;border-color:rgba(232,199,122,.35)}
+.qrx-tag.measured{color:#22c55e;border-color:rgba(34,197,94,.35)}.qrx-tag.pattern{color:#e8c77a;border-color:rgba(232,199,122,.35)}
 .qrx-note{font-size:12.5px;color:var(--mu);line-height:1.55;margin:10px 0 0}
 .qrx h4{margin:18px 0 8px;font-size:15px}
 .qrx .ov{overflow-x:auto}
@@ -78,7 +78,7 @@ function bars(r: Res): string {
         <div class="qrx-band" style="left:${X(-c.typicalDay)}%;width:${X(c.typicalDay) - X(-c.typicalDay)}%"></div><div class="qrx-zero" style="left:50%"></div>${segs.join('')}</div>
       <div class="val ${c.move >= 0 ? 'up' : 'dn'}">${sgn(c.move)}<small>${fmt(Math.abs(c.sigmas), 1)}× normal</small></div></div>`;
   }).join('')}</div>
-  <div class="qrx-key"><span><i style="background:rgba(142,151,168,.75)"></i>Whole-market part</span><span><i style="background:#4fd1a5"></i><i style="background:#e86a6a;margin-left:-3px"></i>Company-specific part</span><span><i style="background:rgba(var(--fgc),.12);border:1px dashed rgba(var(--fgc),.35)"></i>A normal day's range</span></div>`;
+  <div class="qrx-key"><span><i style="background:rgba(142,151,168,.75)"></i>Whole-market part</span><span><i style="background:#22c55e"></i><i style="background:#e86a6a;margin-left:-3px"></i>Company-specific part</span><span><i style="background:rgba(var(--fgc),.12);border:1px dashed rgba(var(--fgc),.35)"></i>A normal day's range</span></div>`;
 }
 
 function table(r: Res): string {
@@ -120,7 +120,7 @@ function scatter(): string {
   const X = (v: number) => L + (v - x0) / (x1 - x0) * (W - L - 40), Y = (z: number) => H - B - Math.abs(z) / zmax * (H - B - 12);
   const ticks: string[] = []; for (let e = x0; e <= x1; e++) ticks.push(`<line x1="${X(e)}" x2="${X(e)}" y1="12" y2="${H - B}" stroke="rgba(142,151,168,.15)"/><text x="${X(e)}" y="${H - B + 16}" text-anchor="middle">${cap(10 ** e)}</text>`);
   for (let z = 0; z <= zmax; z += zmax > 8 ? 2 : 1) ticks.push(`<line x1="${L}" x2="${W - 12}" y1="${Y(z)}" y2="${Y(z)}" stroke="rgba(142,151,168,.12)"/><text x="${L - 6}" y="${Y(z) + 4}" text-anchor="end">${z}×</text>`);
-  const dots = pts.map(p => `<circle cx="${X(Math.log10(p.cap)).toFixed(1)}" cy="${Y(p.z).toFixed(1)}" r="5" fill="${p.abn >= 0 ? '#4fd1a5' : '#e86a6a'}" fill-opacity=".8"><title>${esc(p.s)} on ${esc(p.d)}: company-specific ${sgn(p.abn)}, ${fmt(Math.abs(p.z), 1)}× its normal day, size ${cap(p.cap)}</title></circle>`).join('');
+  const dots = pts.map(p => `<circle cx="${X(Math.log10(p.cap)).toFixed(1)}" cy="${Y(p.z).toFixed(1)}" r="5" fill="${p.abn >= 0 ? '#22c55e' : '#e86a6a'}" fill-opacity=".8"><title>${esc(p.s)} on ${esc(p.d)}: company-specific ${sgn(p.abn)}, ${fmt(Math.abs(p.z), 1)}× its normal day, size ${cap(p.cap)}</title></circle>`).join('');
   // rank correlation only once there is enough to say anything, and always with its limits
   let corr = '';
   if (pts.length >= 10) {

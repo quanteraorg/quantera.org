@@ -7,7 +7,7 @@ export type Source = { label: string; url: string };
 const CSS = `
 .qgr{margin-top:8px;font-size:12.5px;line-height:1.5}
 .qgr-ck{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border-radius:999px;border:1px solid var(--ln);color:var(--mu)}
-.qgr-ck.ok{color:#4fd1a5;border-color:rgba(79,209,165,.35)}
+.qgr-ck.ok{color:#22c55e;border-color:rgba(34,197,94,.35)}
 .qgr-ck.part{color:#e8c77a;border-color:rgba(232,199,122,.35)}
 .qgr-um{color:var(--mu);margin:6px 0 0}
 .qgr ol{margin:6px 0 0;padding-left:18px;color:var(--mu)}.qgr li{margin:2px 0}.qgr li a{color:var(--tx);text-decoration:underline;text-underline-offset:2px;word-break:break-word}

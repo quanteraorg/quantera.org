@@ -44,7 +44,7 @@ const CSS = `
 function burst(from: Element): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const r = from.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const colors = ['var(--ac)', 'var(--up)', '#7aa6e8', '#f5e6c4'];
+  const colors = ['var(--ac)', 'var(--up)', '#4c8dff', '#f5e6c4'];
   for (let i = 0; i < 26; i++) {
     const p = document.createElement('i');
     p.className = 'qd-burst';

@@ -69,7 +69,7 @@ export function initChartTable(): void {
   document.head.insertAdjacentHTML(
     'beforeend',
     `<style id="qct-css">.qctd{margin:10px 0 4px}.qctd>summary{cursor:pointer;color:var(--sap,var(--ac));font-size:13px;width:max-content}
-.qctw{overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--ln);border-radius:10px;margin-top:8px}
+.qctw{position:relative;overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--ln);border-radius:10px;margin-top:8px}
 .qct{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .qct caption{text-align:left;padding:8px 10px;color:var(--mu);font-size:12px}
 .qct th,.qct td{padding:6px 10px;text-align:right;border-top:1px solid var(--ln);white-space:nowrap}

@@ -26,7 +26,7 @@ const CSS = `
 #qst .qg-l{font-size:12.5px;color:var(--mu)}#qst .qg-v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}#qst .qg-s{font-size:12.5px;color:var(--mu)}
 #qst .qg-m{margin-top:auto;padding-top:6px;font-size:11px;color:var(--mu)}
 #qst .qg-tag{display:inline-block;font-size:10px;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:1px 7px;margin-right:4px;border:1px solid var(--ln)}
-#qst .qg-tag.r{color:#4fd1a5;border-color:rgba(79,209,165,.4)}#qst .qg-tag.c{color:#e8c77a;border-color:rgba(232,199,122,.4)}
+#qst .qg-tag.r{color:#22c55e;border-color:rgba(34,197,94,.4)}#qst .qg-tag.c{color:#e8c77a;border-color:rgba(232,199,122,.4)}
 #qst .qg-rep{margin-top:12px;font-size:13.5px;line-height:1.55;color:var(--mu)}#qst .qg-rep b{color:var(--tx);font-weight:600}
 #m.asp:not([data-tab=fin]) #qst{display:none}#fin.qsec>.pre,#fin.qsec>.ov{display:none}
 #qst{margin-top:16px}#qst .qst-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}#qst h3{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
