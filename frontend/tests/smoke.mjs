@@ -91,11 +91,19 @@ try {
     const idx = readFileSync(join(root, 'research/index.html'), 'utf8');
     for (const m of idx.matchAll(/href="\/research\/([a-z0-9-]+)"/g)) { try { statSync(join(root, 'research', m[1] + '.html')); } catch { failures.push(`research index links to a missing report: ${m[1]}`); } }
   }
-  // First visit: the Student / Professional chooser opens as an accessible dialog, takes focus, closes with Escape and stays closed.
+  // First visit to the homepage: no pop-up; the two inline Student / Professional cards offer the choice instead
+  // (the cards need market data, so interact.mjs checks them on recorded data).
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(BASE + '/'); await page.waitForTimeout(2500);
+    if (await page.locator('.qx-ov').count()) failures.push('first visit: the chooser pop-up opened on the homepage (the inline cards replace it)');
+    await page.close();
+  }
+  // First visit to the dashboard: the Student / Professional chooser opens as an accessible dialog, takes focus, closes with Escape and stays closed.
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.goto(BASE + '/'); await page.waitForTimeout(2500);
+    await page.goto(BASE + '/#/dashboard'); await page.waitForTimeout(2500);
     const dlg = await page.evaluate(() => { const d = document.querySelector('.qx-ov [role=dialog]'); return d ? { modal: d.getAttribute('aria-modal'), label: !!document.getElementById(d.getAttribute('aria-labelledby') || ''), focus: !!d.contains(document.activeElement) } : null; });
     if (!dlg) failures.push('first visit: the Student / Professional chooser did not open');
     else if (dlg.modal !== 'true' || !dlg.label || !dlg.focus) failures.push(`first visit: chooser dialog is not accessible (${JSON.stringify(dlg)})`);

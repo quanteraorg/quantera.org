@@ -49,6 +49,9 @@ const go = async (page, route) => { await page.evaluate(r => { location.hash = '
 async function clickEverything(browser, size) {
   const { ctx, page, errors } = await newPage(browser, size);
   await page.goto(BASE + '/'); await page.waitForTimeout(2000);
+  // Homepage: the two inline Student / Professional cards (they replaced the first-visit pop-up in Dec 2026)
+  if (!(await page.waitForSelector('.qx-paths .qx-card.st', { timeout: 8000 }).catch(() => null)) || !(await page.locator('.qx-paths .qx-card.pr').count()))
+    fail(`${size} homepage`, 'the Student / Professional cards are missing');
   let clicked = 0;
   for (const route of ROUTES) {
     await go(page, route);

@@ -1783,7 +1783,7 @@ SYNC.push('q_theme','q_cc','q_dr','q_tvs','q_tvp','q_tpl');
 const TPREF=()=>{const v=LS('q_theme','dark');return ['light','dark','system'].includes(v)?v:'dark'},THQ=matchMedia('(prefers-color-scheme: light)'),THEME=()=>{const p=TPREF();return p=='system'?(THQ.matches?'light':'dark'):p};
 try{THQ.addEventListener('change',()=>{if(TPREF()=='system'){applyTheme();route()}})}catch(e){}
 const TH_I={sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>'};
-const applyTheme=()=>{const t=THEME(),D=document.documentElement;if(D.dataset.theme!=t){D.dataset.theme=t;D.style.colorScheme=t}const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=t=='light'?'#f4f5f7':'#06080c';let b=document.getElementById('thm');if(!b){const sw=document.getElementById('modet')||document.querySelector('header .sw');if(!sw)return;sw.insertAdjacentHTML('afterend','<button class="thm" id="thm" type="button"></button>');b=document.getElementById('thm');b.onclick=()=>setTheme_(THEME()=='light'?'dark':'light')}const nx=t=='light'?'dark':'light';b.innerHTML=TH_I[t=='light'?'moon':'sun'];b.title='Switch to '+nx+' mode';b.setAttribute('aria-label',b.title)};
+const applyTheme=()=>{const t=THEME(),D=document.documentElement;if(D.dataset.theme!=t){D.dataset.theme=t;D.style.colorScheme=t}const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=t=='light'?'#f7f5f0':'#06080c';let b=document.getElementById('thm');if(!b){const sw=document.getElementById('modet')||document.querySelector('header .sw');if(!sw)return;sw.insertAdjacentHTML('afterend','<button class="thm" id="thm" type="button"></button>');b=document.getElementById('thm');b.onclick=()=>setTheme_(THEME()=='light'?'dark':'light')}const nx=t=='light'?'dark':'light';b.innerHTML=TH_I[t=='light'?'moon':'sun'];b.title='Switch to '+nx+' mode';b.setAttribute('aria-label',b.title)};
 const setTheme_=t=>{SS('q_theme',t);applyTheme();track('theme_'+t);try{if(QAUTH.user)cloudPush().catch(()=>{})}catch(e){}route()};
 const rt27=route;route=function(){applyTheme();rt27()};
 setTimeout(applyTheme,0);
@@ -2227,9 +2227,9 @@ const tapeItems=b=>{const X=[],add=(sym,nm,pc,px)=>{if(px!=null&&pc!=null&&isFin
  return X};
 const tapeLink=x=>`<a href="#/asset/${encodeURIComponent(x.sym)}" data-s="${esc(x.sym)}" tabindex="-1"><span>${esc(x.nm)}</span><b>${fmt(x.px)}</b><span class="${x.pc>=0?'up':'dn'}">${x.pc>=0?'▲':'▼'} ${fmt(Math.abs(x.pc))}%</span></a>`;
 const TPSET=()=>{const t=document.getElementById('tape'),b=document.getElementById('tpb');if(!t)return;const p=!!LS('q_tp',0);t.classList.toggle('paused',p);b.textContent=p?'▶':'❚❚';b.title=p?'Play the ticker':'Pause the ticker';b.setAttribute('aria-label',b.title)};window.TPP_=()=>{SS('q_tp',LS('q_tp',0)?0:1);TPSET()};const tapeLoad=()=>{if(!QLIVE.market||document.hidden)return;jf('/api/markets').then(({ok,b})=>{if(!ok){if(!document.getElementById('tape'))setTimeout(tapeLoad,5000);return}const I=tapeItems(b);if(!I.length)return;let t=document.getElementById('tape');
-  if(!t){document.querySelector('header').insertAdjacentHTML('beforeend','<div id="tape" aria-label="Live market prices"><div class="tt"></div><button id="tpb" onclick="TPP_()"></button></div>');t=document.getElementById('tape');TPSET()}
+  if(!t){document.querySelector('header').insertAdjacentHTML('beforeend','<div id="tape" role="region" tabindex="0" aria-label="Market prices"><div class="tt"></div><button id="tpb" onclick="TPP_()"></button></div>');t=document.getElementById('tape');TPSET()}
   const sig=I.map(x=>x.sym).join();if(sig==TPSIG){I.forEach(x=>t.querySelectorAll(`a[data-s="${CSS.escape(x.sym)}"]`).forEach(a=>{const c=a.children;c[1].textContent=fmt(x.px);c[2].className=x.pc>=0?'up':'dn';c[2].textContent=(x.pc>=0?'▲ ':'▼ ')+fmt(Math.abs(x.pc))+'%'}));return}
-  TPSIG=sig;const h=I.map(tapeLink).join('');const tt=t.querySelector('.tt');tt.innerHTML=h+h;tt.style.setProperty('--tp',Math.max(40,I.length*3.4)+'s')}).catch(()=>{if(!document.getElementById('tape'))setTimeout(tapeLoad,5000)})};
+  TPSIG=sig;const h=I.map(tapeLink).join('');const tt=t.querySelector('.tt');tt.innerHTML=h}).catch(()=>{if(!document.getElementById('tape'))setTimeout(tapeLoad,5000)})};
 (function tw(n){if(QLIVE.ok){tapeLoad();setInterval(tapeLoad,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.getElementById('tape'))tapeLoad()});return}if(n<400)setTimeout(()=>tw(n+1),250)})(0);
 /* ---------- research scorecard: plain rules anyone can check ---------- */
 const CLOSES=s=>(QLIVE.ohlc[s]||[]).map(x=>x.c).filter(v=>v!=null);
@@ -2861,7 +2861,7 @@ document.head.insertAdjacentHTML('beforeend','<style id="v44">'+
 'input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{background:rgba(var(--fgc),.06)!important;border:1px solid transparent!important;border-radius:10px!important}'+
 'input:focus,select:focus,textarea:focus{outline:none!important;border-color:rgba(var(--acc),.7)!important;box-shadow:0 0 0 3px rgba(var(--acc),.22)!important}'+
 'td,th{border-bottom-color:rgba(var(--fgc),.07)!important}#res{border-radius:14px!important;box-shadow:0 18px 50px rgba(0,0,0,.35)!important}'+
-'a:focus-visible,button:focus-visible{outline:2px solid rgba(var(--acc),.8);outline-offset:2px}'+
+'a:focus-visible,button:focus-visible{outline:2px solid var(--focus,#7aa6e8);outline-offset:2px}'+
 '</style>');
 
 /* ===== v45: live Compare, saved live Portfolio, planner fix, friendly AI errors, and the opening page's missing links ===== */
@@ -3006,7 +3006,7 @@ document.head.insertAdjacentHTML('beforeend','<style id="ds">'+
 '@keyframes qpage{from{opacity:0;transform:translateY(8px)}}@keyframes qdrop{from{opacity:0;transform:translateY(-6px) scale(.98)}}@keyframes qpop{from{opacity:0;transform:translateY(10px) scale(.97)}}@keyframes qfade{from{opacity:0}}'+
 '@media(prefers-reduced-motion:reduce){#m.qpg>*,.mm.on,#res,.qm,.qm .box,.qcp,.qcp-box{animation:none!important}.btn:active,.chip:active,.hm-do a:hover,.hm-do2 a:hover,.hm-news a:hover,.pan.card:hover{transform:none}}'+
 /* focus that is always visible on keyboard use */
-':focus-visible{outline:2px solid rgba(var(--acc),.9)!important;outline-offset:2px!important;border-radius:var(--r-xs)}'+
+':focus-visible{outline:2px solid var(--focus,#7aa6e8)!important;outline-offset:2px!important;border-radius:var(--r-xs)}'+
 'p a,.lead a,.mu a,.cmps a,.sub a,.hl-f a,#nl a.up,#nl a.dn{text-decoration:underline;text-decoration-color:rgba(var(--acc),.45);text-underline-offset:3px}'+
 /* command palette */
 '.qcp{position:fixed;inset:0;z-index:200;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;background:rgba(var(--shc),calc(.38*var(--sha)));animation:qfade var(--dur-2) var(--ease-out)}'+
