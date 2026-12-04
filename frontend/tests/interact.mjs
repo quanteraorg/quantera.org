@@ -136,6 +136,13 @@ async function flows(browser, size) {
   // stock tabs and watchlist
   await step('stock tabs', async () => {
     await go(page, 'asset/AAPL'); await page.waitForTimeout(1500);
+    // chart table view: real daily bars in an accessible table
+    const ct = page.locator('#m details.qctd > summary').first();
+    if (!(await ct.count())) fail(W('chart table'), 'no "View prices as a table" option under the chart');
+    else { await ct.click(); await page.waitForTimeout(300);
+      const r = await page.evaluate(() => ({ rows: document.querySelectorAll('.qct tbody tr').length, cap: !!document.querySelector('.qct caption'), sc: document.querySelectorAll('.qct th[scope]').length }));
+      if (r.rows < 5 || !r.cap || r.sc < 7) fail(W('chart table'), `table has ${r.rows} rows, caption ${r.cap}, ${r.sc} headers`);
+      await ct.click(); }
     for (const tab of ['Financials', 'Analysts & earnings', 'Research', 'My notes', 'Overview']) {
       const t = page.locator('#m button', { hasText: tab }).first();
       if (!(await t.count())) { fail(W('stock tabs'), `no "${tab}" tab`); continue; }
