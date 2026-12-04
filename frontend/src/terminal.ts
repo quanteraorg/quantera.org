@@ -57,12 +57,35 @@ const ago = (t: unknown) => {
   const m = Math.round((Date.now() - +d) / 60000);
   return m < 60 ? `${Math.max(1, m)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
 };
-function spark(v: number[], label: string): string {
+function spark(v: number[], label: string, dates?: string[]): string {
   const p = v.filter(x => typeof x === 'number' && isFinite(x));
   if (p.length < 2) return '';
+  if (dates && dates.length === p.length) return linked(p, dates, label);
   const lo = Math.min(...p), hi = Math.max(...p), W = 240, H = 48;
   const pts = p.map((x, i) => `${((i / (p.length - 1)) * W).toFixed(1)},${(H - 2 - ((x - lo) / (hi - lo || 1)) * (H - 4)).toFixed(1)}`).join(' ');
   return `<svg class="qtm-sp ${p[p.length - 1] >= p[0] ? 'u' : 'd'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}"><polyline points="${pts}" fill="none" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+// A price line that shares a crosshair with every other linked line in the Terminal: point at (or arrow through) a
+// date on one, and each shows its own close for that date. Dates and closes come from the panel's own daily history.
+function linked(p: number[], d: string[], label: string): string {
+  const lo = Math.min(...p), hi = Math.max(...p), W = 240, H = 48;
+  const pts = p.map((x, i) => `${((i / (p.length - 1)) * W).toFixed(1)},${(H - 2 - ((x - lo) / (hi - lo || 1)) * (H - 4)).toFixed(1)}`).join(' ');
+  return `<div class="qtm-spw"><svg class="qtm-sp qtm-lk ${p[p.length - 1] >= p[0] ? 'u' : 'd'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" tabindex="0" aria-label="${esc(label)}. Use left and right arrows to read closes by date; other price lines follow." data-d="${esc(d.join(','))}" data-v="${esc(p.join(','))}"><polyline points="${pts}" fill="none" stroke-width="1.6" vector-effect="non-scaling-stroke"/><line class="qtm-x" x1="0" x2="0" y1="0" y2="${H}" vector-effect="non-scaling-stroke" visibility="hidden"/></svg><div class="qtm-xr" aria-live="polite"></div></div>`;
+}
+let xIdx: string | null = null;
+function cross(date: string | null): void {
+  xIdx = date;
+  document.querySelectorAll<SVGSVGElement>('#m .qtm .qtm-lk').forEach(svg => {
+    const d = (svg.dataset.d || '').split(','), v = (svg.dataset.v || '').split(',').map(Number), ln = svg.querySelector('.qtm-x'), out = svg.parentElement?.querySelector('.qtm-xr');
+    let i = -1;
+    if (date) for (let k = d.length - 1; k >= 0; k--) if (d[k] <= date) { i = k; break; }
+    if (!ln || !out) return;
+    if (i < 0) { ln.setAttribute('visibility', 'hidden'); out.textContent = date ? 'No close on or before ' + date : ''; return; }
+    const x = ((i / (d.length - 1)) * 240).toFixed(1);
+    ln.setAttribute('x1', x); ln.setAttribute('x2', x); ln.setAttribute('visibility', 'visible');
+    out.textContent = `${d[i]} close ${num(v[i])}${d[i] !== date ? ' (last before ' + date + ')' : ''}`;
+  });
 }
 
 // ----- modules: each returns HTML for the panel body
@@ -88,13 +111,13 @@ ${src(`${ix[0]?.source || 'market-data provider'}, as of ${ix[0]?.asOf || b.upda
     ]);
     if (!q.ok) throw 0;
     const Q = q.b, O = o.ok ? o.b : {}, bars = h.ok && Array.isArray(h.b.bars) ? h.b.bars : [];
-    const c = bars.slice(-126).map((x: any) => x.c);
+    const last = bars.slice(-126), c = last.map((x: any) => x.c), cd = last.map((x: any) => String(x.t || '').slice(0, 10));
     const kv: [string, string][] = [
       ['Market cap', big(O.marketCap)], ['P/E (trailing)', num(O.pe, 1)], ['Beta', num(O.beta, 2)], ['Dividend yield', ratio(O.dividendYield)],
       ['52-week high', num(O.high52)], ['52-week low', num(O.low52)], ['Revenue growth (yr)', ratio(O.revenueGrowthYoY)], ['Profit margin', ratio(O.profitMargin)],
     ];
     return `<div class="qtm-hd"><div><b>${esc(O.name || s)}</b><small>${esc([s, O.exchange, O.sector].filter(Boolean).join(' · '))}</small></div><div class="qtm-px">${num(Q.price)} ${pct(Q.changePct)}</div></div>
-${spark(c, `${s} daily closes, last ${c.length} trading days`)}
+${spark(c, `${s} daily closes, last ${c.length} trading days`, cd.every((x: string) => /^\d{4}-\d\d-\d\d$/.test(x)) ? cd : undefined)}
 <dl class="qtm-kv">${kv.map(k => `<div><dt>${k[0]}</dt><dd>${k[1]}</dd></div>`).join('')}</dl>
 <p><a href="#/asset/${encodeURIComponent(s)}">Open full page with chart, financials and filings →</a></p>
 ${src(`price ${Q.source || '—'} (${Q.asOf || 'latest'}); profile ${O.source || 'company data provider'}; chart ${h.ok ? h.b.source || '—' : 'unavailable'}`)}`;
@@ -227,6 +250,25 @@ function wire(): void {
     fill(i);
     (document.querySelector(`.qtm-c[data-i="${i}"] select`) as HTMLElement | null)?.focus();
   }));
+  const at = (svg: SVGSVGElement, i: number) => { const d = (svg.dataset.d || '').split(','); return d[Math.max(0, Math.min(d.length - 1, i))]; };
+  const idxOf = (svg: SVGSVGElement) => { const d = (svg.dataset.d || '').split(','); if (!xIdx) return d.length - 1; let i = d.length - 1; while (i > 0 && d[i] > xIdx) i--; return i; };
+  m.addEventListener('pointermove', on(e => {
+    const svg = (e.target as Element).closest?.('.qtm-lk') as SVGSVGElement | null;
+    if (!svg) return;
+    const r = svg.getBoundingClientRect(), n = (svg.dataset.d || '').split(',').length, pe = e as PointerEvent;
+    cross(at(svg, Math.round(((pe.clientX - r.left) / r.width) * (n - 1))));
+  }));
+  m.addEventListener('pointerout', on(e => { if ((e.target as Element).closest?.('.qtm-lk') && !((e as PointerEvent).relatedTarget as Element | null)?.closest?.('.qtm-lk') && !document.activeElement?.matches('.qtm-lk')) cross(null); }));
+  m.addEventListener('keydown', on(e => {
+    const svg = (e.target as Element).closest?.('.qtm-lk') as SVGSVGElement | null, k = (e as KeyboardEvent).key;
+    if (!svg) return;
+    const n = (svg.dataset.d || '').split(',').length;
+    const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, PageUp: -21, PageDown: 21, Home: -n, End: n };
+    if (k === 'Escape') { cross(null); return; }
+    if (!(k in step)) return;
+    e.preventDefault(); cross(at(svg, idxOf(svg) + step[k]));
+  }));
+  m.addEventListener('focusout', on(e => { if ((e.target as Element).closest?.('.qtm-lk') && !(e as FocusEvent).relatedTarget) cross(null); }));
   m.addEventListener('click', on(e => {
     const t = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
     if (!t) return;
@@ -266,7 +308,7 @@ const CSS = `.qtm-pv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padd
 .qtm-src{font-size:11px;color:var(--mu);margin:8px 0 0}
 .qtm-ix{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 8px}.qtm-ix>div{display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--ln);border-radius:8px}
 .qtm-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.qtm-sp{width:100%;height:48px;display:block;margin:4px 0}.qtm-sp.u{stroke:var(--up)}.qtm-sp.d{stroke:var(--dn)}
+.qtm-sp{width:100%;height:48px;display:block;margin:4px 0}.qtm-lk{cursor:crosshair;touch-action:pan-y}.qtm-lk:focus-visible{outline:2px solid var(--ac);outline-offset:2px}.qtm-x{stroke:var(--mu);stroke-width:1;stroke-dasharray:3 3}.qtm-xr{font-size:12px;color:var(--mu);min-height:16px;font-variant-numeric:tabular-nums}.qtm-sp.u{stroke:var(--up)}.qtm-sp.d{stroke:var(--dn)}
 .qtm-hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.qtm-hd small{display:block;color:var(--mu)}.qtm-px{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .qtm-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 12px;margin:8px 0}.qtm-kv dt{color:var(--mu);font-size:11px}.qtm-kv dd{margin:0;font-variant-numeric:tabular-nums}
 .qtm-news{list-style:none;margin:0;padding:0}.qtm-news li{padding:6px 0;border-top:1px solid var(--ln)}.qtm-news li:first-child{border-top:0}.qtm-news small{display:block;color:var(--mu)}

@@ -151,6 +151,14 @@ async function flows(browser, size) {
     if (!t.note || t.p < 2 || t.s < t.p || t.bad) fail(W('terminal'), `terminal: ${t.p} panels, ${t.s} sources, ${t.bad} failed, preview note ${t.note}`);
     await page.fill('#qtm-in0', 'equity msft'); await page.press('#qtm-in0', 'Enter'); await page.waitForTimeout(1500);
     if (!/EQUITY MSFT/.test(await page.locator('#qtm-h0').textContent() || '')) fail(W('terminal'), 'the command EQUITY MSFT did not change the panel');
+    // linked crosshair: arrowing through one equity line moves every linked line to the same date
+    const lk = page.locator('.qtm-lk');
+    if (await lk.count()) {
+      await lk.first().focus(); await page.keyboard.press('End'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(100);
+      const xr = await page.locator('.qtm-xr').allInnerTexts();
+      if (!xr.length || xr.some(t => !/^\d{4}-\d\d-\d\d close /.test(t))) fail(W('terminal'), `linked crosshair readouts: ${JSON.stringify(xr)}`);
+      await page.keyboard.press('Escape');
+    }
     await page.locator('[data-a="off"]').click(); await page.waitForTimeout(600);
   });
   // compare: one batched /api/compare request instead of five per stock, and the page still fills in
