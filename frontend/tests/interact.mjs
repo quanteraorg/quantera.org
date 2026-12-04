@@ -114,11 +114,13 @@ async function flows(browser, size) {
     if (size === 'desktop') {
       await go(page, 'markets');
       await page.keyboard.press('Control+k'); await page.waitForTimeout(400);
-      const open = await page.evaluate(() => !!document.querySelector('.cp input, #cpq'));
+      // the command menu is QCP (.qcp, role=dialog); Ctrl+K used to open the old palette (.cp) behind it as well
+      const open = await page.evaluate(() => !!document.querySelector('.qcp input'));
+      await ok(page.evaluate(() => !document.querySelector('.cp')), W('command menu'), 'Ctrl+K opened a second, old command palette (.cp) behind the menu');
       await ok(Promise.resolve(open), W('command menu'), 'Ctrl+K did not open the command menu');
       if (open) { await page.keyboard.type('news'); await page.waitForTimeout(300); await page.keyboard.press('Enter'); await page.waitForTimeout(1000);
         await ok(page.evaluate(() => /#\/news/.test(location.hash)), W('command menu'), 'choosing "news" in the command menu did not open News');
-        if (await page.evaluate(() => { const c = document.querySelector('.cp'); return !!c && c.offsetParent !== null && getComputedStyle(c).display !== 'none'; })) fail(W('command menu'), 'the command menu stayed open after choosing a page');
+        if (await page.evaluate(() => [...document.querySelectorAll('.cp, .qcp')].some(c => c.offsetParent !== null && getComputedStyle(c).display !== 'none'))) fail(W('command menu'), 'the command menu stayed open after choosing a page');
         await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
     }
   });
