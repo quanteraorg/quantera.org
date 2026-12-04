@@ -203,7 +203,7 @@ function parse(cmd: string, cur: Panel): Panel | null {
 function panelHtml(i: number): string {
   const p = st.panels[i];
   return `<section class="qtm-p" aria-labelledby="qtm-h${i}">
-<form class="qtm-c" data-i="${i}"><h3 id="qtm-h${i}"><span>${MODS[p.m][0]}</span>${p.s ? ' ' + esc(p.s) : ''}</h3>
+<form class="qtm-c" data-i="${i}"><h3 id="qtm-h${i}"><span${p.m === 'equity' && p.s ? ' class="vh"' : ''}>${MODS[p.m][0]}</span>${p.s ? ' ' + esc(p.s) : ''}</h3>
 <label class="vh" for="qtm-in${i}">Command for panel ${i + 1}</label><input id="qtm-in${i}" type="text" autocomplete="off" spellcheck="false" placeholder="Command, e.g. ${p.m === 'compare' ? 'COMPARE KO PEP' : p.m === 'home' ? 'NEWS' : `${MODS[p.m][0]} MSFT`}" aria-describedby="qtm-help">
 <select data-i="${i}" aria-label="Module for panel ${i + 1}">${(Object.keys(MODS) as Mod[]).map(k => `<option value="${k}" ${k === p.m ? 'selected' : ''}>${MODS[k][0]}</option>`).join('')}</select></form>
 <div class="qtm-b" id="qtm-b${i}" aria-live="polite"></div></section>`;
