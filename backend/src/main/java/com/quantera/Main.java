@@ -20,7 +20,9 @@ public final class Main {
         List<String> bad = new ArrayList<>();
         String k = Store.keyProblem(); if (k != null && Store.on()) bad.add(k);
         String p = Store.pingProblem(); if (p != null) bad.add(p);
-        if (Anthropic.AI_PROBLEM != null) bad.add("AI: " + Anthropic.AI_PROBLEM); // cleared by the next successful AI call
+        // cleared by the next successful AI call. The public text names the part only; the provider's own message (which key,
+        // which setting) is on the admin-only /api/health/detail as aiProblem.
+        if (Anthropic.AI_PROBLEM != null) bad.add("AI: the AI provider is refusing requests (configuration)");
         if (Push.on() && System.currentTimeMillis() - Push.STARTED > 5 * 60_000 && System.currentTimeMillis() - Push.LAST_OK > 5 * 60_000) bad.add("price alerts have not run successfully in the last 5 minutes" + (Push.LAST_ERR == null ? "" : " (" + Push.LAST_ERR.replaceAll("^[0-9T:\\-]+ ", "") + ")"));
         if (!bad.isEmpty()) throw new UpstreamException("Degraded: " + String.join("; ", bad), 503);
         return Json.obj("ok", true, "storage", Store.on(), "ai", Providers.aiOn(), "alerts", Push.on());
@@ -36,7 +38,7 @@ public final class Main {
 
     /** Everything /api/health used to show, including which providers are in use and their last errors: /api/health/detail, admin only. */
     static Map<String, Object> healthDetail() {
-        return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(), "quotes", Providers.finnhubOn() ? "finnhub" : "alphavantage", "charts", Providers.twelveOn() ? "twelvedata" : "alphavantage", "aiProvider", Anthropic.provider(), "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(), "economyKey", cfg("FRED_API_KEY", null) != null, "lastPushError", Push.LAST_ERR, "lastProviderError", Providers.LAST_ERR, "lastGlobalError", Yahoo.LAST_ERR, "aiUsedToday", AiBudget.usedToday(), "aiDailyLimit", AiBudget.limit(),
+        return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(), "quotes", Providers.finnhubOn() ? "finnhub" : "alphavantage", "charts", Providers.twelveOn() ? "twelvedata" : "alphavantage", "aiProvider", Anthropic.provider(), "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(), "economyKey", cfg("FRED_API_KEY", null) != null, "lastPushError", Push.LAST_ERR, "lastProviderError", Providers.LAST_ERR, "lastGlobalError", Yahoo.LAST_ERR, "aiUsedToday", AiBudget.usedToday(), "aiProblem", Anthropic.AI_PROBLEM, "aiDailyLimit", AiBudget.limit(),
                 "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED, "retention", Retention.health(), "load", load());
     }
 

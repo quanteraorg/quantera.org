@@ -811,6 +811,26 @@ final class Yahoo {
     }
 
     /** One private company: profile, every funding round with post-money valuation, mutual-fund marks (with SEC filing links) and price history. Cached 6 hours. */
+    /** Forge sometimes lists one raise under each share class issued with it: Perplexity's Series F-1 and F-2 both show
+     *  $3.0B on 2026-11-02 at $106.90, and adding them doubled its funding. A later round with the same base name, date,
+     *  price per share and amount keeps its row (so the share class still shows) but its amount is blanked, so the money
+     *  is counted once. Rounds arrive newest first. Pure: unit-tested. */
+    static List<Object> dedupeRaises(List<Object> rounds) {
+        Set<String> seen = new HashSet<>();
+        List<Object> out = new ArrayList<>();
+        for (Object o : rounds) {
+            Map<String, Object> r = map(o);
+            Double raised = num(r.get("raised")), price = num(r.get("issuePrice"));
+            String label = String.valueOf(r.get("round")), base = label.replaceAll("-[0-9A-Z]{1,3}$", "");
+            if (raised != null && raised > 0 && price != null && price > 0) {
+                String key = base + "|" + r.get("date") + "|" + Math.round(price * 100) + "|" + Math.round(raised / 1e5);
+                if (!seen.add(key)) { Map<String, Object> copy = new LinkedHashMap<>(r); copy.put("raised", null); copy.put("raisedNote", "same raise as another share class, counted once"); out.add(copy); continue; }
+            }
+            out.add(r);
+        }
+        return out;
+    }
+
     static Map<String, Object> privateCompany(String s) {
         return CACHE.get("pvc" + s, 6 * 3600_000L, () -> {
             Map<String, Object> r = map(list(map(call("/v10/finance/quoteSummary/" + enc(s) + "?modules=price,assetProfile,fundingRounds,marks,summaryDetail", null, true).get("quoteSummary")).get("result")).stream().findFirst().orElse(null));
@@ -844,7 +864,7 @@ final class Yahoo {
                     "high52", hi, "low52", lo,
                     "summary", summary, "sector", str(ap.get("sectorDisp")) != null ? str(ap.get("sectorDisp")) : str(ap.get("sector")), "industry", str(ap.get("industryDisp")),
                     "city", str(ap.get("city")), "state", str(ap.get("state")), "country", str(ap.get("country")), "website", safeUrl(ap.get("website")), "employees", num(ap.get("fullTimeEmployees")),
-                    "description", str(ap.get("longBusinessSummary")), "rounds", rounds, "marks", marks, "history", pts, "source", "Yahoo Finance (Forge Global)");
+                    "description", str(ap.get("longBusinessSummary")), "rounds", dedupeRaises(rounds), "marks", marks, "history", pts, "source", "Yahoo Finance (Forge Global)");
         });
     }
 }
