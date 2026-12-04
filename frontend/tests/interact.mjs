@@ -49,6 +49,15 @@ const go = async (page, route) => { await page.evaluate(r => { location.hash = '
 async function clickEverything(browser, size) {
   const { ctx, page, errors } = await newPage(browser, size);
   await page.goto(BASE + '/'); await page.waitForTimeout(2000);
+  // Homepage: the two inline Student / Professional cards (they replaced the first-visit pop-up in Dec 2026)
+  if (!(await page.waitForSelector('.qx-paths .qx-card.st', { timeout: 8000 }).catch(() => null)) || !(await page.locator('.qx-paths .qx-card.pr').count()))
+    fail(`${size} homepage`, 'the Student / Professional cards are missing');
+  // Visual Learning Lab: lesson calculators draw a labelled picture and link to a real company's sourced figures
+  await go(page, 'lesson/pe');
+  const lab = await page.evaluate(() => ({ svg: document.querySelector('#wo .qlab svg[role=img]')?.getAttribute('aria-label') || '', real: !!document.querySelector('.qcase a[href^="#/"]') }));
+  if (!lab.svg) fail(`${size} #/lesson/pe`, 'the visual lab picture (with a text alternative) is missing');
+  if (!lab.real) fail(`${size} #/lesson/pe`, 'the "Try it on a real company" link is missing');
+  await checks(page, errors, `${size} #/lesson/pe`);
   let clicked = 0;
   for (const route of ROUTES) {
     await go(page, route);

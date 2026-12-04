@@ -48,6 +48,9 @@ jobs:
       - name: Unit tests for the money maths (DCF, reverse DCF, ratios)
         working-directory: frontend/tests
         run: npm run unit
+      - name: No new hard-coded colours (use the colour tokens)
+        working-directory: frontend/tests
+        run: npm run colours
       - name: Install Chromium
         working-directory: frontend/tests
         run: npx playwright install --with-deps chromium

@@ -19,12 +19,18 @@ const CSS = `
 :root[data-theme="light"] img[src="/logo-mark.png"]{filter:brightness(.28) sepia(.35) saturate(1.4)}
 /* Compare: the period and source under each company figure */
 .cmpt small.cmsrc{display:block;font-size:11px;line-height:1.3;color:var(--mu);margin-top:2px;font-weight:400;white-space:normal}
-#tpb{display:none!important}#tape .tt,#tape.paused .tt,#tape:hover .tt,#tape:focus-within .tt{animation-play-state:running!important}
+/* Market strip (Dec 2026 redesign): static, not a moving ticker. Moving text with no pause control fails WCAG 2.2.2,
+   and a still strip is calmer. Prices update in place; scroll sideways (or Tab to it and use the arrow keys) for more. */
+#tpb{display:none!important}
+#tape{display:flex!important;overflow-x:auto!important;overscroll-behavior-x:contain;scrollbar-width:none}#tape::-webkit-scrollbar{display:none}
+#tape:before,#tape:after{display:none!important}
+#tape .tt{flex:none;animation:none!important;transform:none!important;will-change:auto}
+#tape .qfresh{position:sticky;right:0;margin-left:auto;background:var(--bg);z-index:1}
 /* buttons: one height per size, never wrapping onto two lines */
 #m .btn{min-height:var(--q-ctl);padding:0 15px;font-size:var(--q-fs-ctl);line-height:1.2;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;vertical-align:middle;box-sizing:border-box}
 #m .sc.hx .cta .btn,#m .hm .cta .btn,#m .btn.lg{min-height:var(--q-ctl-lg);padding:0 22px;font-size:15px}
 #m .chip{min-height:var(--q-ctl-sm);padding:0 13px;font-size:13px;line-height:1.2;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;vertical-align:middle;box-sizing:border-box;align-self:center}
-#m .btn:focus-visible,#m .chip:focus-visible{outline:2px solid var(--ac,#c8a96a);outline-offset:2px}
+#m .btn:focus-visible,#m .chip:focus-visible{outline:2px solid var(--focus,#7aa6e8);outline-offset:2px}
 @media (max-width:640px){#m .btn{min-height:40px}#m .chip{min-height:36px}}
 /* tables: one header and cell style; numbers line up */
 #m table:not(.tvt) th{font-size:var(--q-fs-th);font-weight:600;letter-spacing:.03em;color:var(--mu);padding:8px 10px;text-align:left;white-space:nowrap}

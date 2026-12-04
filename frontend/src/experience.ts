@@ -45,7 +45,8 @@ html[data-theme=light] .qx-ov{background:rgba(240,242,246,.8)}
 .qx-card ul{margin:2px 0 6px;padding-left:18px;color:var(--mu);font-size:13.5px;line-height:1.65}
 .qx-card .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
 .qx-card .act .btn{margin:0}
-.qx-card.st{border-color:rgba(var(--acc),.35)}.qx-card.pr{border-color:rgba(122,166,232,.35)}
+.qx-card.st{border-color:rgba(var(--acc),.28);border-top:3px solid var(--ambf,#c9922e)}.qx-card.pr{border-color:rgba(var(--acc),.28);border-top:3px solid var(--amef,#5b3fbf)}
+.qx-card.st small{color:var(--amb,#e8c77a)}.qx-card.pr small{color:var(--ame,#b79ae8)}
 .qx-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px;font-size:13px;color:var(--mu)}
 .qx-foot button{background:none;border:0;color:var(--mu);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 .qx-dash{max-width:1180px}
@@ -486,10 +487,11 @@ export function initExperience(): void {
     if (r === 'insights') [300, 1200, 3000].forEach(t => setTimeout(insightsIntro, t));
   };
   addEventListener('hashchange', () => setTimeout(after, 30)); setTimeout(after, 300);
-  // First visit: the chooser, once, unless the visitor (or a test) has already dismissed the mode prompt.
-  // Only on the homepage or dashboard: a visitor who arrives on a deep link (a stock page from search, a study from
+  // First visit to the dashboard: the chooser, once, unless the visitor (or a test) has already dismissed the mode prompt.
+  // Not on the homepage (Dec 2026 redesign): there the two inline cards (homePaths) offer the same choice without a
+  // pop-up covering the first screen. A visitor who arrives on a deep link (a stock page from search, a study from
   // Instagram) sees what they came for, with the small inline "How do you want to use Quantera?" strip instead.
   const landing = location.hash.split('/')[1] || '';
-  if (landing === '' || landing === 'dashboard')
+  if (landing === 'dashboard')
     setTimeout(() => { if (!saved() && LS<number>('q_mnd', 0) < 1 && !document.querySelector('.qm,.qx-ov')) chooser(); }, 1200);
 }

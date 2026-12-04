@@ -34,6 +34,7 @@ import { initLessonsExtra } from './lessons-extra';
 import { initListed } from './listed';
 import { initExperience } from './experience';
 import { initLearning } from './learning';
+import { initLabs } from './labs';
 import { initEngage } from './engage';
 
 initStates();
@@ -70,4 +71,5 @@ initListed();
 initUi();
 initExperience();
 initLearning();
+initLabs();
 initEngage();
