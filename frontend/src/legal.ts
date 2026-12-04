@@ -3,7 +3,7 @@
 // - a "Skip to content" link, keyboard access for click-only links, and text labels for charts drawn on <canvas>
 // The choice itself is read in index.html (window.QPRIV / QSTATS) before analytics or error reporting load.
 
-declare global { interface Window { QPRIV?: () => 'all' | 'essential'; QSTATS?: () => boolean; Sentry?: any; va?: any } }
+declare global { interface Window { QPRIV?: () => 'all' | 'essential'; QSTATS?: () => boolean; QSIG?: () => boolean; QLOADSENTRY?: () => void; QLOADVA?: () => void; QSENTRYLOADED?: number; QVALOADED?: number; Sentry?: any; va?: any } }
 
 const CSS = `
 .qskip{position:fixed;left:-9999px;top:12px;z-index:200;padding:10px 14px;border-radius:10px;background:var(--ac);color:#111;font-weight:600;text-decoration:none}
@@ -15,14 +15,21 @@ const CSS = `
 .qpv .links{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13.5px}`;
 
 const get = (): 'all' | 'essential' => (window.QPRIV ? window.QPRIV() : 'all');
-const gpc = () => (navigator as any).globalPrivacyControl === true || navigator.doNotTrack === '1';
+const gpc = () => (window.QSIG ? window.QSIG() : (navigator as any).globalPrivacyControl === true || navigator.doNotTrack === '1');
+let stoppedThisVisit = false; // turned off after the trackers had loaded: they can only restart on the next page load
 
-function choose(v: 'all' | 'essential'): void {
+/** Saves the choice and applies it now. Returns the message to show, which says plainly when a reload is needed. */
+function choose(v: 'all' | 'essential'): string {
   SS('q_priv', v);
   if (v === 'essential') {
+    if (window.QSENTRYLOADED || window.QVALOADED) stoppedThisVisit = true;
     try { window.Sentry?.close?.(); } catch { /* not loaded */ }
     window.va = () => {}; // Vercel Web Analytics: drop anything queued from now on
+    return 'Anonymous statistics and error reports are off.';
   }
+  if (stoppedThisVisit) return 'Anonymous statistics and error reports will be back on from the next time a page loads.';
+  try { window.QLOADSENTRY?.(); window.QLOADVA?.(); } catch { /* loaders missing on old pages */ }
+  return 'Anonymous statistics and error reports are on.';
 }
 
 function settingsPanel(): void {
@@ -32,10 +39,10 @@ function settingsPanel(): void {
   const v = get();
   p.innerHTML = `<h3 style="margin:0 0 4px">Privacy</h3>
     <p class="mu" style="margin:0 0 6px;font-size:13.5px">Quantera sets no cookies and shows no ads. Your watchlist, paper trades and settings stay in this browser unless you create an account.</p>
-    <label class="opt"><input type="checkbox" id="qpvs" ${v === 'all' ? 'checked' : ''}><span><b>Anonymous statistics and error reports</b><br><span class="mu" style="font-size:13px">Page-view counts (Vercel Web Analytics, no cookies), which features are used (no name or email attached), and reports when a page breaks (Sentry). ${gpc() ? 'Your browser asks sites not to track you, so these start off.' : ''}</span></span></label>
+    <label class="opt"><input type="checkbox" id="qpvs" ${v === 'all' ? 'checked' : ''} ${gpc() ? 'disabled aria-describedby="qpvsig"' : ''}><span><b>Anonymous statistics and error reports</b><br><span class="mu" style="font-size:13px">Page-view counts (Vercel Web Analytics, no cookies), which features are used (no name or email attached), and reports when a page breaks (Sentry). ${gpc() ? '<span id="qpvsig">Your browser sends a privacy signal (Global Privacy Control or Do Not Track), so these are off and stay off while it is on. To change this, turn the signal off in your browser settings.</span>' : ''}</span></span></label>
     <div class="links"><a href="/privacy">Privacy policy</a><a href="/cookies">Cookies and storage</a><a href="/terms">Terms of use</a><a href="/accessibility">Accessibility</a></div>`;
   m.appendChild(p);
-  (p.querySelector('#qpvs') as HTMLInputElement).onchange = e => { choose((e.target as HTMLInputElement).checked ? 'all' : 'essential'); qtoast((e.target as HTMLInputElement).checked ? 'Anonymous statistics and error reports are on.' : 'Anonymous statistics and error reports are off.'); };
+  (p.querySelector('#qpvs') as HTMLInputElement).onchange = e => { qtoast(choose((e.target as HTMLInputElement).checked ? 'all' : 'essential')); };
 }
 
 function a11y(root: ParentNode): void {

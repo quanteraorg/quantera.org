@@ -326,9 +326,9 @@ public class TestMain {
         int ne = upstreamCalls.size(); call(p, "POST", "/api/explain", "{\"lens\":\"five_w\",\"title\":\"Apple rises\",\"summary\":\"Shares rose.\",\"symbols\":[\"AAPL\"]}", ip());
         t("explain: repeat answer served from cache", upstreamCalls.size() == ne);
         r = call(p, "POST", "/api/explain", "{\"lens\":\"tldr\",\"title\":\"AUTHFAIL\"}", ip());
-        t("AI invalid key -> clear 503 message", r.code == 503 && r.raw.contains("key is invalid"));
+        t("AI invalid key -> plain 503 for visitors; the detail is kept for the owner", r.code == 503 && r.raw.contains("AI assistant is unavailable") && Anthropic.AI_PROBLEM != null && Anthropic.AI_PROBLEM.contains("key is invalid"));
         r = call(p, "POST", "/api/explain", "{\"lens\":\"tldr\",\"title\":\"NOCREDIT\"}", ip());
-        t("AI out of credits -> clear 503 message", r.code == 503 && r.raw.contains("out of credits"));
+        t("AI out of credits -> plain 503 for visitors; the detail is kept for the owner", r.code == 503 && r.raw.contains("AI assistant is unavailable") && !r.raw.contains("credits") && Anthropic.AI_PROBLEM != null && Anthropic.AI_PROBLEM.contains("out of credits"));
         double[] sm = Research.sma(new double[]{1, 2, 3, 4, 5}, 2);
         t("technicals: moving average and RSI maths", sm[4] == 4.5 && Double.isNaN(sm[0]) && Research.rsi(new double[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}, 14) == 100
                 && Math.abs(Research.ema(new double[]{2, 4, 6}, 2)[2] - 5) < 1e-9);
@@ -362,10 +362,10 @@ public class TestMain {
         r = call(p, "POST", "/api/explain", "{\"lens\":\"portfolio\",\"title\":\"Chips rally\",\"summary\":\"Shares rose.\",\"holdings\":[\"bad\"]}", ip());
         t("portfolio lens: no valid holdings is a 400", r.code == 400);
         r = call(p, "POST", "/api/explain", "{\"lens\":\"eli5\",\"title\":\"BADKEY\"}", ip());
-        t("Gemini invalid key -> clear 503 message", r.code == 503 && r.raw.contains("GEMINI_API_KEY"));
+        t("Gemini invalid key -> plain 503 for visitors; the setting name stays server-side", r.code == 503 && !r.raw.contains("GEMINI_API_KEY") && Anthropic.AI_PROBLEM != null && Anthropic.AI_PROBLEM.contains("GEMINI_API_KEY"));
         Anthropic.AI_PROBLEM = null;
         r = call(p, "POST", "/api/explain", "{\"lens\":\"eli5\",\"title\":\"DENIEDKEY\"}", ip());
-        t("Gemini permission denied -> says how to fix it and shows on /api/status", r.code == 503 && r.raw.contains("aistudio.google.com") && Anthropic.AI_PROBLEM != null && Anthropic.AI_PROBLEM.contains("permission denied"));
+        t("Gemini permission denied -> visitors get a plain message; how to fix it is kept for the owner", r.code == 503 && !r.raw.contains("aistudio.google.com") && Anthropic.AI_PROBLEM != null && Anthropic.AI_PROBLEM.contains("aistudio.google.com"));
         Anthropic.AI_PROBLEM = null;
         System.setProperty("AI_PROVIDER", "anthropic");
         t("AI_PROVIDER=anthropic switches back to Claude", "anthropic".equals(m(adminGet(p, "/api/health/detail", "adm-test").body).get("aiProvider")));

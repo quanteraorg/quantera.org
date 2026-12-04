@@ -111,7 +111,10 @@ final class Anthropic {
     /** Last configuration problem with the AI provider (bad key, no credits, wrong model) and when it happened, for /api/status. */
     static volatile String AI_PROBLEM = null;
     static volatile long AI_PROBLEM_AT = 0;
-    static UpstreamException aiProblem(UpstreamException e) { AI_PROBLEM = e.getMessage(); AI_PROBLEM_AT = System.currentTimeMillis(); return e; }
+    /** Records the provider's own message for the owner (admin-only /api/health/detail, aiProblem) and gives visitors a plain
+     *  one: which key or setting is wrong, and where to fix it, is configuration detail they don't need to see. */
+    static final String AI_UNAVAILABLE = "The AI assistant is unavailable right now. Market data, research and the rest of the site still work.";
+    static UpstreamException aiProblem(UpstreamException e) { AI_PROBLEM = e.getMessage(); AI_PROBLEM_AT = System.currentTimeMillis(); return new UpstreamException(AI_UNAVAILABLE, e.code); }
     /** False for 30 minutes after a configuration problem (bad key, no credits, wrong model), so /api/health stops saying the AI
      *  works while it doesn't. After that it reads true again until the next AI call confirms or re-reports the problem, so a
      *  fix that needs no restart (credits added) is picked up. A successful call clears the problem at once. */

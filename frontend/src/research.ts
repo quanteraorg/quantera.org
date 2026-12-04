@@ -74,7 +74,7 @@ const CSS = `
 #qres .qr-kv span{display:block;font-size:12px;color:var(--mu)}#qres .qr-kv b{font-variant-numeric:tabular-nums}
 #qres .qr-note{font-size:12.5px;color:var(--mu);line-height:1.55;margin-top:10px}
 #qres .qr-load{height:120px;border-radius:12px;background:linear-gradient(90deg,var(--s1),rgba(var(--fgc),.05),var(--s1));background-size:200% 100%;animation:sktm 1.3s linear infinite}
-html[data-theme=light] .ntag{color:color-mix(in srgb,var(--c) 55%,#000)} /* topic tags: the pale tag colors need darker text on light backgrounds */
+html[data-theme=light] .ntag{color:color-mix(in srgb,var(--c) 48%,#000)} /* topic tags: the pale tag colors need darker text on light backgrounds */
 @media(prefers-reduced-motion:reduce){#qres .qr-load{animation:none}.qmeth{animation:none}}`;
 
 // ---------- formatting ----------
