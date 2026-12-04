@@ -89,6 +89,18 @@ public final class Main {
         jobs.put("fundamentals", () -> Yahoo.fundamentals(s));
         jobs.put("statements", () -> Statements.of(s));
         jobs.put("filings", () -> Sec.filings(s));
+        Map<String, Object> b = bundle(jobs);
+        @SuppressWarnings("unchecked") Map<String, Object> parts = (Map<String, Object>) b.get("parts"), errors = (Map<String, Object>) b.get("errors"), codes = (Map<String, Object>) b.get("codes");
+        if (parts.get("quote") == null && parts.get("history") == null) {
+            int code = (int) codes.getOrDefault("history", codes.getOrDefault("quote", 502));
+            if (Integer.valueOf(404).equals(codes.get("quote")) || Integer.valueOf(404).equals(codes.get("history"))) code = 404;
+            throw new UpstreamException(String.valueOf(errors.getOrDefault("history", errors.getOrDefault("quote", "Couldn't load " + s))), code);
+        }
+        return Json.obj("symbol", s, "parts", parts, "errors", errors, "codes", codes);
+    }
+
+    /** Runs named provider calls in parallel. A failing part is null, with its message in errors and its status in codes. */
+    static Map<String, Object> bundle(Map<String, Callable<Object>> jobs) {
         Map<String, CompletableFuture<Object>> f = new LinkedHashMap<>();
         for (var e : jobs.entrySet()) f.put(e.getKey(), CompletableFuture.supplyAsync(() -> { try { return e.getValue().call(); } catch (Exception x) { throw new CompletionException(x); } }));
         Map<String, Object> parts = new LinkedHashMap<>(), errors = new LinkedHashMap<>(), codes = new LinkedHashMap<>();
@@ -102,17 +114,36 @@ public final class Main {
                 parts.put(e.getKey(), null); errors.put(e.getKey(), msg); codes.put(e.getKey(), code);
             }
         }
-        if (parts.get("quote") == null && parts.get("history") == null) {
-            int code = (int) codes.getOrDefault("history", codes.getOrDefault("quote", 502));
-            if (Integer.valueOf(404).equals(codes.get("quote")) || Integer.valueOf(404).equals(codes.get("history"))) code = 404;
-            throw new UpstreamException(String.valueOf(errors.getOrDefault("history", errors.getOrDefault("quote", "Couldn't load " + s))), code);
+        return Json.obj("parts", parts, "errors", errors, "codes", codes);
+    }
+
+    /**
+     * What the Compare page needs for up to five symbols in one request: quote, overview, full price history, key figures and
+     * SEC statements for each, fetched in parallel. A symbol that fails keeps its slot with null parts and its errors.
+     */
+    static Map<String, Object> compare(String raw) {
+        Set<String> list = new LinkedHashSet<>();
+        for (String x : raw.toUpperCase().split(",")) if (!x.isBlank()) list.add(x.trim());
+        if (list.isEmpty() || list.size() > 5 || list.stream().anyMatch(x -> !SYM.matcher(x).matches())) throw new UpstreamException("Provide 1 to 5 valid symbols", 400);
+        Map<String, CompletableFuture<Map<String, Object>>> f = new LinkedHashMap<>();
+        for (String s : list) {
+            Map<String, Callable<Object>> jobs = new LinkedHashMap<>();
+            jobs.put("quote", () -> Providers.quote(s, 60_000));
+            jobs.put("overview", () -> Providers.overview(s));
+            jobs.put("history", () -> Providers.history(s, true));
+            jobs.put("fundamentals", () -> Yahoo.fundamentals(s));
+            if (s.matches("[A-Z]{1,5}")) jobs.put("statements", () -> Statements.of(s)); // SEC filers only, as the page asks
+            f.put(s, CompletableFuture.supplyAsync(() -> bundle(jobs)));
         }
-        return Json.obj("symbol", s, "parts", parts, "errors", errors, "codes", codes);
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (var e : f.entrySet()) out.put(e.getKey(), e.getValue().join());
+        return Json.obj("symbols", new ArrayList<>(list), "items", out);
     }
 
     static void routes() {
         ROUTES.put("/api/health", new Route(r -> health(), 30, 120));
         ROUTES.put("/api/asset", new Route(r -> asset(symbol(r)), 60, 60));
+        ROUTES.put("/api/compare", new Route(r -> compare(r.query().getOrDefault("symbols", "")), 60, 30));
         ROUTES.put("/api/quote", new Route(r -> Providers.quote(symbol(r), 60_000), 60, 60));
         ROUTES.put("/api/history", new Route(r -> Providers.history(symbol(r), "1".equals(r.query().get("full"))), 3600, 60));
         ROUTES.put("/api/intraday", new Route(r -> Providers.intraday(symbol(r), r.query().getOrDefault("interval", "5min")), 60, 30));
@@ -421,7 +452,7 @@ public final class Main {
      */
     static final int SEO_MAX_BUILDS = 2; // was 4: on 0.15 CPU, 4 heavy builds plus start-up work still starved the 5 s health check (restart 30 Nov 06:49)
     static final java.util.concurrent.Semaphore SEO_BUILDS = new java.util.concurrent.Semaphore(SEO_MAX_BUILDS);
-    static final Set<String> HEAVY = Set.of("/api/asset", "/api/statements", "/api/screen", "/api/world/country", "/api/peers", "/api/reaction", "/api/research");
+    static final Set<String> HEAVY = Set.of("/api/asset", "/api/compare", "/api/statements", "/api/screen", "/api/world/country", "/api/peers", "/api/reaction", "/api/research");
     static final java.util.concurrent.atomic.AtomicLong HEAVY_REJECTED = new java.util.concurrent.atomic.AtomicLong();
     static volatile long HEAVY_LAST_REJECT = 0, HEAVY_LAST_REJECT_HEAP = 0;
     static boolean heavySlot() {

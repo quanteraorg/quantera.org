@@ -9,7 +9,7 @@
 //   4. Failed API: pages show a message instead of breaking
 //   5. Phone: the bottom navigation and key buttons work with taps
 import { chromium } from 'playwright';
-import { useFixtures, STORIES } from './fixtures.mjs';
+import { useFixtures, STORIES, answer } from './fixtures.mjs';
 import { readFileSync } from 'node:fs';
 
 const BASE = process.env.BASE || 'http://localhost:8124';
@@ -152,6 +152,26 @@ async function flows(browser, size) {
     await page.fill('#qtm-in0', 'equity msft'); await page.press('#qtm-in0', 'Enter'); await page.waitForTimeout(1500);
     if (!/EQUITY MSFT/.test(await page.locator('#qtm-h0').textContent() || '')) fail(W('terminal'), 'the command EQUITY MSFT did not change the panel');
     await page.locator('[data-a="off"]').click(); await page.waitForTimeout(600);
+  });
+  // compare: one batched /api/compare request instead of five per stock, and the page still fills in
+  await step('compare batch', async () => {
+    const part = (u, s) => { const r = answer('http://x' + u, 'GET'); return r.status === 200 ? JSON.parse(r.body) : null; };
+    const H = async r => {
+      const syms = new URL(r.request().url()).searchParams.get('symbols').split(','), items = {};
+      for (const s of syms) items[s] = { parts: { quote: part('/api/quote?symbol=' + s), overview: part('/api/overview?symbol=' + s), history: part('/api/history?symbol=' + s + '&full=1'), fundamentals: part('/api/fundamentals?symbol=' + s), statements: part('/api/statements?symbol=' + s) }, errors: {}, codes: {} };
+      await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ symbols: syms, items }) });
+    };
+    await page.route('**/api/compare?*', H);
+    await page.evaluate(() => { for (const k of ['NVDA', 'AMD', 'AVGO']) { delete QLIVE.ohlc[k]; } });
+    const reqs = []; const on = r => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) reqs.push(u.pathname + u.search); };
+    page.on('request', on);
+    await page.evaluate(() => localStorage.setItem('q_cmp', JSON.stringify(['NVDA', 'AMD', 'AVGO'])));
+    await go(page, 'compare'); await page.waitForTimeout(3000);
+    page.off('request', on); await page.unroute('**/api/compare?*', H);
+    const batch = reqs.filter(u => u.startsWith('/api/compare')).length, single = reqs.filter(u => /^\/api\/(quote|overview|fundamentals|statements|history)\?symbol=(NVDA|AMD|AVGO)/.test(u));
+    const ok = await page.evaluate(() => ({ svg: !!document.querySelector('#cmc svg'), rows: document.querySelectorAll('#cmt tr').length }));
+    if (batch > 1 || single.length) fail(W('compare'), `${batch} /api/compare requests and ${single.length} per-stock requests: ${single.slice(0, 5).join(', ')}`);
+    if (!ok.svg || ok.rows < 5) fail(W('compare'), `compare page did not fill in from the batch: chart ${ok.svg}, ${ok.rows} table rows`);
   });
   // earnings calendar: each row links to the company, and the table names its source
   await step('calendar sources', async () => {
