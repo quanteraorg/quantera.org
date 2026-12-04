@@ -43,27 +43,50 @@ const TOOLS: [string, string, string][] = [
 ];
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9%&/ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const hit = (q: string, ...fields: (string | undefined)[]) => { const n = norm(q), compact = n.replace(/[^a-z0-9]/g, ''); if (n.length < 2) return 0;
-  let best = 0; for (const f of fields) { if (!f) continue; const t = norm(f); if (t.startsWith(n)) best = Math.max(best, 3); else if (t.includes(' ' + n) || t.includes(n)) best = Math.max(best, 2); else if (compact.length >= 2 && t.replace(/[^a-z0-9]/g, '').includes(compact)) best = Math.max(best, 1); } return best; };
+  let best = 0; for (const f of fields) { if (!f) continue; const t = norm(f); if (t.startsWith(n)) best = Math.max(best, 3); else if (t.includes(' ' + n) || t.includes(n)) best = Math.max(best, 2); else if (compact.length >= 4 && t.replace(/[^a-z0-9]/g, '').includes(compact)) best = Math.max(best, 1); } return best; };
+// Short queries such as "p/e" or "dcf" only match whole words or word starts, never letters buried inside other words ("expected")
 let LIBCACHE: Awaited<ReturnType<typeof library>> | null = null;
 
 function extra(q: string): string {
   const sec = (title: string, items: string[]) => items.length ? `<div class="qs-x"><h6 class="qs-h">${title}</h6>${items.join('')}</div>` : '';
-  const rs = (LIBCACHE?.articles || []).map(a => ({ a, s: hit(q, a.title, (a.tickers || []).join(' '), a.category, (a as { industry?: string }).industry, a.dek) })).filter(x => x.s).sort((x, y) => y.s - x.s).slice(0, 3)
-    .map(({ a }) => `<a class="qs-a" href="#/research/${esc(a.slug)}"><span>${esc(a.title)}</span><small>${esc((a as { classification?: string }).classification || 'Research')} · ${esc(when(a.date))}</small></a>`);
-  const ls = lessons().map(l => ({ l, s: hit(q, l.title, l.id, l.cat) * 2 + (hit(q, l.desc) ? 1 : 0) })).filter(x => x.s).sort((x, y) => y.s - x.s).slice(0, 3)
-    .map(({ l }) => `<a class="qs-a" href="#/lesson/${esc(l.id)}"><span>${esc(l.title)}</span><small>Lesson · ${esc(l.level)} · ${esc(l.cat)}</small></a>`);
-  const gs = (typeof GL !== 'undefined' ? GL : []).map(g => ({ g, s: hit(q, g[0]) * 2 + (hit(q, g[1]) ? 1 : 0) })).filter(x => x.s >= 2).sort((x, y) => y.s - x.s).slice(0, 2)
-    .map(({ g }) => `<a class="qs-a" href="#/glossary"><span>${esc(g[0])}</span><small>${esc(g[1].length > 90 ? g[1].slice(0, 88) + '…' : g[1])}</small></a>`);
-  const ts = TOOLS.map(t => ({ t, s: hit(q, t[1], t[2]) })).filter(x => x.s >= 2).slice(0, 2).map(({ t }) => `<a class="qs-a" href="${t[0]}"><span>${esc(t[1])}</span><small>${esc(t[2])}</small></a>`);
+  const rsX = (LIBCACHE?.articles || []).map(a => ({ a, s: hit(q, a.title, (a.tickers || []).join(' '), a.category, (a as { industry?: string }).industry, a.dek) })).filter(x => x.s).sort((x, y) => y.s - x.s).slice(0, 3);
+  const rsS = rsX.map(x => x.s);
+  const rs = rsX.map(({ a }) => `<a class="qs-a" href="#/research/${esc(a.slug)}"><span>${esc(a.title)}</span><small>${esc((a as { classification?: string }).classification || 'Research')} · ${esc(when(a.date))}</small></a>`);
+  const lsX = lessons().map(l => ({ l, s: hit(q, l.title, l.id, l.cat) * 2 + (hit(q, l.desc) ? 1 : 0) })).filter(x => x.s).sort((x, y) => y.s - x.s).slice(0, 3);
+  const lsS = lsX.map(x => x.s);
+  const ls = lsX.map(({ l }) => `<a class="qs-a" href="#/lesson/${esc(l.id)}"><span>${esc(l.title)}</span><small>Lesson · ${esc(l.level)} · ${esc(l.cat)}</small></a>`);
+  const gsX = (typeof GL !== 'undefined' ? GL : []).map(g => ({ g, s: hit(q, g[0]) * 2 + (hit(q, g[1]) ? 1 : 0) })).filter(x => x.s >= 2).sort((x, y) => y.s - x.s).slice(0, 2);
+  const gsS = gsX.map(x => x.s);
+  const gs = gsX.map(({ g }) => `<a class="qs-a" href="#/glossary"><span>${esc(g[0])}</span><small>${esc(g[1].length > 90 ? g[1].slice(0, 88) + '…' : g[1])}</small></a>`);
+  const tsX = TOOLS.map(t => ({ t, s: hit(q, t[1], t[2]) })).filter(x => x.s >= 2).slice(0, 2);
+  const tsS = tsX.map(x => x.s);
+  const ts = tsX.map(({ t }) => `<a class="qs-a" href="${t[0]}"><span>${esc(t[1])}</span><small>${esc(t[2])}</small></a>`);
   const news = norm(q).length >= 3 ? `<a class="qs-a" href="#/news" data-news="${esc(q)}"><span>Search the news for “${esc(q)}”</span><small>Market events and company news</small></a>` : '';
-  return sec('Research', rs) + sec('Lessons', ls) + sec('Concepts', gs) + sec('Tools', ts) + (news ? sec('Market events', [news]) : '');
+  // Best-matching group first: a query for a concept should lead with the lesson, not unrelated research
+  const top = (xs: number[]) => (xs.length ? Math.max(...xs) : 0);
+  const groups: [number, string][] = [
+    [top(rsS), sec('Research', rs)], [top(lsS) / 2, sec('Lessons', ls)], [top(gsS) / 2, sec('Concepts', gs)], [top(tsS), sec('Tools', ts)],
+  ];
+  return groups.filter(g => g[1]).sort((x, y) => y[0] - x[0]).map(g => g[1]).join('') + (news ? sec('Market events', [news]) : '');
+}
+
+// The Ctrl/Cmd+K menu searches the same lessons, published research and tools as the header search
+declare const QCP_PAGES: [string, string, string, string][] | undefined;
+function palette(lib: Awaited<ReturnType<typeof library>> | null): void {
+  if (typeof QCP_PAGES === 'undefined' || !Array.isArray(QCP_PAGES)) return;
+  const has = new Set(QCP_PAGES.map(p => p[0]));
+  const add = (r: string, t: string, d: string, ic: string) => { if (!has.has(r)) { QCP_PAGES.push([r, t, d, ic]); has.add(r); } };
+  for (const l of lessons()) add('lesson/' + l.id, l.title, `Lesson · ${l.level} · ${l.cat}`, '◆');
+  for (const t of TOOLS) add(t[0].replace(/^#\//, ''), t[1], t[2], '›');
+  for (const a of lib?.articles || []) add('research/' + a.slug, a.title, `Research · ${when(a.date)}${(a.tickers || []).length ? ' · ' + (a.tickers || []).join(', ') : ''}`, '✎');
 }
 
 function search(): void {
   const q = document.getElementById('q') as HTMLInputElement | null, res = document.getElementById('res'); if (!q || !res) return;
   q.setAttribute('aria-controls', 'res'); res.setAttribute('aria-label', 'Search results');
   q.placeholder = 'Search companies, research, lessons and concepts…';
-  library().then(l => LIBCACHE = l).catch(() => { /* search still works for companies */ });
+  palette(null);
+  library().then(l => { LIBCACHE = l; palette(l); }).catch(() => { /* search still works for companies */ });
   let busy = false, last = '';
   const apply = () => {
     if (busy) return; const v = q.value.trim(); if (!v || norm(v).length < 2) { res.querySelectorAll('.qs-x').forEach(x => x.remove()); return; }

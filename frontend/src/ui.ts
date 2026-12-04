@@ -19,10 +19,10 @@ const CSS = `
 :root[data-theme="light"] img[src="/logo-mark.png"]{filter:brightness(.28) sepia(.35) saturate(1.4)}
 /* Compare: the period and source under each company figure */
 .cmpt small.cmsrc{display:block;font-size:11px;line-height:1.3;color:var(--mu);margin-top:2px;font-weight:400;white-space:normal}
-/* Market strip (Dec 2026 redesign): static, not a moving ticker. Moving text with no pause control fails WCAG 2.2.2,
-   and a still strip is calmer. Prices update in place; scroll sideways (or Tab to it and use the arrow keys) for more. */
 /* Sub-navigation tabs: one line, and they scroll inside their own row instead of widening the page (tablets, small laptops) */
 #sub{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100vw;box-sizing:border-box}#sub::-webkit-scrollbar{display:none}#sub a{white-space:nowrap;flex-shrink:0}
+/* Market strip (Dec 2026 redesign): static, not a moving ticker. Moving text with no pause control fails WCAG 2.2.2,
+   and a still strip is calmer. Prices update in place; scroll sideways (or Tab to it and use the arrow keys) for more. */
 #tpb{display:none!important}
 #tape{display:flex!important;overflow-x:auto!important;overscroll-behavior-x:contain;scrollbar-width:none}#tape::-webkit-scrollbar{display:none}
 #tape:before,#tape:after{display:none!important}
