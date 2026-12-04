@@ -776,6 +776,16 @@ public class TestMain {
                     zz.code == 200 && zp.get("quote") == null && ze.get("quote") != null && d(m(m(zz.body).get("codes")).get("quote")) == 404 && get(p, "/api/asset?symbol=a%3Bb").code == 400);
         }
         {
+            R cm = get(p, "/api/compare?symbols=FNDX,ZZZ");
+            Map<String, Object> items = cm.code == 200 ? m(m(cm.body).get("items")) : Map.of();
+            Map<String, Object> f = items.containsKey("FNDX") ? m(m(items.get("FNDX")).get("parts")) : Map.of(), z = items.containsKey("ZZZ") ? m(items.get("ZZZ")) : Map.of();
+            t("compare: one request returns quote, history, key figures and statements for each symbol; a failing symbol keeps its slot with errors",
+                    cm.code == 200 && items.keySet().equals(new LinkedHashSet<>(List.of("FNDX", "ZZZ"))) && f.keySet().equals(Set.of("quote", "overview", "history", "fundamentals", "statements"))
+                    && f.get("quote") != null && m(z.get("parts")).get("quote") == null && m(z.get("errors")).get("quote") != null);
+            t("compare: rejects no symbols, more than five, and bad symbols", get(p, "/api/compare?symbols=").code == 400
+                    && get(p, "/api/compare?symbols=A,B,C,D,E,F").code == 400 && get(p, "/api/compare?symbols=AAPL,a%3Bb").code == 400);
+        }
+        {
             Main.SEO_BUILDS.acquire(Main.SEO_MAX_BUILDS);
             long t0 = System.currentTimeMillis();
             HttpResponse<String> busyPg;

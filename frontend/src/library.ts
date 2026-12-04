@@ -11,7 +11,7 @@ interface Lib { categories: string[]; articles: Item[] }
 const CSS = `
 .qrl-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}.qrl-top input{flex:1;min-width:220px;font:inherit;font-size:14px;padding:10px 12px!important}
 .qrl-cats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
-.qrl-list{display:grid;gap:14px}
+.qrl-list{display:grid;gap:14px}.qrl-n{display:flex;align-items:center;gap:10px;font-size:13px;margin:-4px 0 12px}
 .qrl-card{display:block;border:1px solid var(--ln);border-radius:16px;padding:18px 20px;background:var(--s1);color:inherit;text-decoration:none;transition:border-color .15s}
 .qrl-card:hover{border-color:rgba(var(--acc),.55)}.qrl-card small{color:var(--mu);font-size:12.5px;letter-spacing:.02em}
 .qrl-card b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(19px,2vw,24px);line-height:1.28;margin:6px 0}
@@ -63,7 +63,11 @@ async function libPage(): Promise<void> {
       .sort((x, y) => sort === 'updated' ? (y.updated || y.date).localeCompare(x.updated || x.date) : y.date.localeCompare(x.date));
     (box.querySelector('.qrl-list') as HTMLElement).innerHTML = list.map(a => `<a class="qrl-card" href="#/research/${encodeURIComponent(a.slug)}"><small><span class="qrl-k">${esc(a.classification || 'Research')}</span> ${esc(a.category)}${a.industry ? ' · ' + esc(a.industry) : ''} · Published ${esc(nice(a.date))}${a.updated ? ' · Updated ' + esc(nice(a.updated)) : ''} · ${a.readMinutes || 5} min read${a.sources ? ` · ${a.sources} sources${a.primarySources ? ` (${a.primarySources} primary)` : ''}` : ''}${a.tickers?.length ? ' · ' + a.tickers.map(esc).join(' ') : ''}</small><b>${esc(a.title)}</b><p>${esc(a.dek)}</p>${a.findings?.length ? `<ul>${a.findings.slice(0, 3).map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</a>`).join('')
       || (cat === '★' ? '<p class="mu">No saved studies yet. Use “☆ Save” on any study to keep it here (on this device).</p>' : `<p class="mu">No study matches${q ? ` “${esc(query)}”` : ''}${cat ? ` in ${esc(cat)}` : ''} yet.</p>`);
-    box.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === cat));
+    box.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => { const on = b.dataset.c === cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const any = !!(q || cat || kind || industry || company);
+    (box.querySelector('#qrln') as HTMLElement).innerHTML = `${list.length} of ${lib.articles.length} ${lib.articles.length === 1 ? 'study' : 'studies'}${any ? ' <button type="button" class="chip" id="qrlx">Clear filters</button>' : ''}`;
+    const x = box.querySelector<HTMLButtonElement>('#qrlx');
+    if (x) x.onclick = () => { query = cat = kind = industry = company = ''; inp.value = ''; box.querySelectorAll<HTMLSelectElement>('.qrl-f select').forEach(e => { if (e.id !== 'qrls') e.value = ''; }); draw(); inp.focus(); };
   };
   const used = new Set(lib.articles.map(a => a.category));
   const kinds = KINDS.filter(k => lib.articles.some(a => a.classification === k[0]));
@@ -73,6 +77,7 @@ async function libPage(): Promise<void> {
   box.innerHTML = `<div class="qrl-top"><input type="search" id="qrlq" placeholder="Search studies: a company, ticker or topic" aria-label="Search the research library" value="${esc(query)}"></div>
     <div class="qrl-cats"><button class="chip" data-c="">All</button><button class="chip" data-c="★">★ Saved</button>${lib.categories.map(c => `<button class="chip" data-c="${esc(c)}"${used.has(c) ? '' : ' title="No studies in this category yet"'}>${esc(c)}</button>`).join('')}</div>
     <div class="qrl-f"><label>Type <select id="qrlk"><option value="">All types</option>${kinds.map(k => opt(k[0], kind)).join('')}</select></label><label>Industry <select id="qrli"><option value="">All industries</option>${inds.map(i => opt(i, industry)).join('')}</select></label><label>Company <select id="qrlco"><option value="">All companies</option>${cos.map(c => opt(c, company)).join('')}</select></label><label>Sort <select id="qrls">${opt('published', sort, 'Newest first')}${opt('updated', sort, 'Recently updated')}</select></label></div>
+    <p class="mu qrl-n" id="qrln" role="status" aria-live="polite"></p>
     <div class="qrl-list"></div>
     <details class="qrl-kd"><summary>What the research types mean</summary><dl>${KINDS.map(k => `<dt>${esc(k[0])}</dt><dd>${esc(k[1])}</dd>`).join('')}</dl></details>
     <div class="pan" style="margin-top:22px"><h3 style="margin-top:0">How we research</h3><ul style="margin:0;padding-left:20px;line-height:1.7"><li>Primary sources first: company filings with the SEC, official releases and exchange data.</li><li>No source, no number: if a figure can’t be verified, we say it wasn’t found.</li><li>Facts and interpretation are labeled separately; a coincidence in time is never presented as a cause.</li><li>Every calculation is re-run independently before publication.</li></ul>

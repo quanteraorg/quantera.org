@@ -16,7 +16,7 @@ const DEFAULTS = {
   '/api/directory': json(200, { total: 1, listed: 11131, page: 1, perPage: 25, items: [{ symbol: 'AAPL', name: 'Apple Inc.', type: 'Common Stock' }] }),
 };
 
-function answer(url, method) {
+export function answer(url, method) {
   const u = new URL(url);
   if (method !== 'GET') {
     if (u.pathname === '/api/events') return json(200, { ok: true });

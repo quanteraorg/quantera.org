@@ -19,6 +19,18 @@ const CSS = `
 :root[data-theme="light"] img[src="/logo-mark.png"]{filter:brightness(.28) sepia(.35) saturate(1.4)}
 /* Compare: the period and source under each company figure */
 .cmpt small.cmsrc{display:block;font-size:11px;line-height:1.3;color:var(--mu);margin-top:2px;font-weight:400;white-space:normal}
+/* Solid surfaces (Dec 2026 audit): no frosted-glass blur, glow or pointer shine. Menus, dialogs, the header and the
+   sub-navigation sit on the page color with a 1px line, the look that was only used for reduced transparency before. */
+header::before,nav#nav,.mm,#res,.qcp-box,.qm .box,.qsheet,.qf-pop,#sub{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+header::before,nav#nav,.mm,#res,.qcp-box,.qm .box,.qsheet,.qf-pop{background:rgb(var(--bgc))!important}
+#sub{background:rgb(var(--bgc))!important}
+.mm,#res,.qcp-box,.qm .box,.qsheet,.qf-pop{box-shadow:0 0 0 1px var(--ln),0 8px 24px -12px rgba(0,0,0,.35)!important}
+.qpill{box-shadow:none!important}#sub.qpill-host .qpill{box-shadow:none!important}
+.qglint::before{display:none!important}
+/* backdrop-filter made each panel a containing block and stacking context; keep both so hidden labels and layered children stay put */
+.pan{position:relative;isolation:isolate;background:var(--s1)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.body{isolation:isolate;background:rgb(var(--bgc))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.fst{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--s1)!important}
 /* The animated background chart is made-up decoration, not data: show it only behind the homepage hero, never behind research, data or reading pages */
 body:not(.hm-bg) #tr{display:none!important}
 /* Touch targets (WCAG 2.2 2.5.8, at least 24 x 24 px): small icon buttons keep their look but get a larger invisible hit area */
