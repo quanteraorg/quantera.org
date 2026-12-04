@@ -19,6 +19,8 @@ const CSS = `
 :root[data-theme="light"] img[src="/logo-mark.png"]{filter:brightness(.28) sepia(.35) saturate(1.4)}
 /* Compare: the period and source under each company figure */
 .cmpt small.cmsrc{display:block;font-size:11px;line-height:1.3;color:var(--mu);margin-top:2px;font-weight:400;white-space:normal}
+/* The animated background chart is made-up decoration, not data: show it only behind the homepage hero, never behind research, data or reading pages */
+body:not(.hm-bg) #tr{display:none!important}
 /* Touch targets (WCAG 2.2 2.5.8, at least 24 x 24 px): small icon buttons keep their look but get a larger invisible hit area */
 .qinfo{position:relative}.qinfo::after{content:'';position:absolute;inset:-4px}
 button[aria-label^="Remove"],button[aria-label^="Close"],button[aria-label^="Dismiss"],button.x{min-width:24px;min-height:24px}
