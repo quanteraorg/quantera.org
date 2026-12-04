@@ -450,7 +450,8 @@ public class TestMain {
         System.setProperty("SUPABASE_URL", base + "/sb/"); Store.resetPing();
         Anthropic.AI_PROBLEM = "The AI service key is invalid."; Anthropic.AI_PROBLEM_AT = System.currentTimeMillis();
         r = get(p, "/api/status");
-        t("status: rejected AI key -> 503 naming it", r.code == 503 && r.raw.contains("AI: The AI service key is invalid"));
+        t("status: rejected AI key -> 503 naming the part, without the provider's setup details", r.code == 503 && r.raw.contains("AI: the AI provider is refusing requests") && !r.raw.contains("key is invalid"));
+        t("health detail (admin): the full AI problem is there for the owner", "The AI service key is invalid.".equals(m(adminGet(p, "/api/health/detail", "adm-test").body).get("aiProblem")));
         t("health: a recently rejected AI key reads ai=false, not just 'a key is set'", Boolean.FALSE.equals(m(get(p, "/api/health").body).get("ai")));
         Anthropic.AI_PROBLEM_AT = System.currentTimeMillis() - 31 * 60_000L;
         t("health: 30 minutes after the problem, ai reads true again so the next call can re-check", Boolean.TRUE.equals(m(get(p, "/api/health").body).get("ai")));
@@ -624,6 +625,15 @@ public class TestMain {
             List<Map<String, Object>> h = Seo.groupRounds(List.of(
                     Json.obj("date", "2026-05-28", "round", "Series H-2", "raised", 18.2e9, "issuePrice", 589.0095, "valuation", 965e9),
                     Json.obj("date", "2026-05-28", "round", "Series H-3", "raised", 1.9e9, "issuePrice", 20.928, "valuation", 965e9)));
+            List<Object> perplexity = Yahoo.dedupeRaises(List.of(
+                    Json.obj("date", "2026-11-02", "round", "Series F-2", "raised", 2999999744.0, "issuePrice", 106.9023, "valuation", 30e9),
+                    Json.obj("date", "2026-11-02", "round", "Series F-1", "raised", 2999999744.0, "issuePrice", 106.9023, "valuation", 30e9),
+                    Json.obj("date", "2026-11-02", "round", "Series F-3", "raised", 1e9, "issuePrice", 106.9023, "valuation", 30e9),
+                    Json.obj("date", "2025-09-26", "round", "Series E-6", "raised", 224999920.0, "issuePrice", 69.5444, "valuation", 20.5e9)));
+            double sum = 0; for (Object o : perplexity) { Double v = Support.num(Support.map(o).get("raised")); if (v != null) sum += v; }
+            t("private rounds: one raise listed under two share classes (same date, price, amount) is counted once; other classes and rounds still add",
+                    perplexity.size() == 4 && Support.map(perplexity.get(1)).get("raised") == null && Math.abs(sum - (2999999744.0 + 1e9 + 224999920.0)) < 1
+                    && "Series F (3 share classes)".equals(Seo.groupRounds(perplexity).get(0).get("round")));
             t("private rounds: share classes issued together become one row; differing prices are flagged", h.size() == 1 && "Series H (2 share classes)".equals(h.get(0).get("round")) && Boolean.TRUE.equals(h.get(0).get("priceVaries")));
         }
         {
@@ -1077,7 +1087,7 @@ public class TestMain {
             HttpResponse<String> s1 = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/status")).build(), HttpResponse.BodyHandlers.ofString());
             R ok = call(p, "POST", "/api/explain", "{\"lens\":\"tldr\",\"title\":\"Status clears after success\",\"summary\":\"Shares rose.\"}", ip());
             HttpResponse<String> s2 = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/status")).build(), HttpResponse.BodyHandlers.ofString());
-            t("status: an AI problem stays reported after an hour, and clears after a successful AI call", s1.body().contains("AI: test problem") && ok.code == 200 && !s2.body().contains("AI: "));
+            t("status: an AI problem stays reported after an hour, and clears after a successful AI call", s1.body().contains("AI: the AI provider is refusing requests") && ok.code == 200 && !s2.body().contains("AI: "));
             Anthropic.AI_PROBLEM = null;
         }
         {
