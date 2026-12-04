@@ -133,6 +133,15 @@ async function flows(browser, size) {
         await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
     }
   });
+  // filings browser: SEC filings across companies, filtered by kind, each linking to sec.gov
+  await step('filings browser', async () => {
+    await go(page, 'filings'); await page.waitForTimeout(1500);
+    const f = await page.evaluate(() => ({ rows: document.querySelectorAll('.qfl tbody tr').length, sec: document.querySelectorAll('.qfl tbody a[href^="https://www.sec.gov/"]').length, src: /SEC EDGAR/.test(document.querySelector('.qfl')?.textContent || '') }));
+    if (f.rows < 5 || f.sec < 5 || !f.src) fail(W('filings'), `filings browser: ${f.rows} rows, ${f.sec} sec.gov links, source shown ${f.src}`);
+    await page.locator('#qfl-kinds [data-k="annual"]').click(); await page.waitForTimeout(200);
+    const bad = await page.evaluate(() => [...document.querySelectorAll('.qfl tbody .fm')].filter(e => !/^(10-K|20-F|40-F)/.test(e.textContent || '')).length);
+    if (bad) fail(W('filings'), `the Annual reports filter shows ${bad} other forms`);
+  });
   // earnings calendar: each row links to the company, and the table names its source
   await step('calendar sources', async () => {
     await go(page, 'calendar'); await page.waitForTimeout(1500);
