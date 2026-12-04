@@ -190,7 +190,7 @@ function paint(): void {
   const m = document.getElementById('m');
   if (!m) return;
   m.innerHTML = `<div class="qtm">
-<div class="qtm-pv" role="note"><b>Preview.</b> The Terminal is not public yet: market-data licences are under review. Data is delayed and for learning only, not advice. <button type="button" class="chip" data-a="off">Turn preview off</button></div>
+<div class="qtm-pv" role="note"><b>Preview.</b> The Terminal is not public yet: market-data licenses are under review. Data is delayed and for learning only, not advice. <button type="button" class="chip" data-a="off">Turn preview off</button></div>
 <div class="qtm-bar"><div role="group" aria-label="Layout">${([1, 2, 4] as const).map(n => `<button type="button" class="chip ${st.layout === n ? 'on' : ''}" data-l="${n}" aria-pressed="${st.layout === n}">${n === 1 ? 'One panel' : n === 2 ? 'Two panels' : 'Four panels'}</button>`).join('')}</div>
 <div role="group" aria-label="Presets"><button type="button" class="chip" data-p="student">Student preset</button><button type="button" class="chip" data-p="pro">Pro preset</button></div></div>
 <p class="vh" id="qtm-help">Type a module and ticker, like EQUITY MSFT, NEWS, COMPARE AAPL MSFT, CALENDAR or FILINGS KO. A ticker alone keeps the module. Press Enter to run.</p>
@@ -255,10 +255,10 @@ const CSS = `.qtm-pv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padd
 @media (max-width:860px){.qtm-g.l2,.qtm-g.l4{grid-template-columns:minmax(0,1fr)}}
 .qtm-p{border:1px solid var(--ln);border-radius:12px;background:var(--s1);display:flex;flex-direction:column;min-height:240px;min-width:0}
 .qtm-c{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--ln)}
-.qtm-c h3{margin:0 6px 0 0;font-size:13px;font-weight:600;letter-spacing:.04em;white-space:nowrap}.qtm-c h3 span{color:var(--ame,var(--ac))}
+.qtm-c h3{margin:0 6px 0 0;font-size:13px;font-weight:600;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:45%}.qtm-c{min-width:0}.qtm-c h3 span{color:var(--ame,var(--ac))}
 .qtm-c input{flex:1;min-width:0;font-size:13px;padding:6px 8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase}
 .qtm-c select{font-size:12px;padding:5px 6px}
-.qtm-b{padding:10px 12px;overflow:auto;max-height:460px;font-size:13px}
+.qtm-b{position:relative;padding:10px 12px;overflow:auto;max-height:460px;font-size:13px}
 .qtm table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.qtm caption{text-align:left;color:var(--mu);font-size:12px;padding:0 0 4px}
 .qtm th,.qtm td{padding:5px 6px;border-top:1px solid var(--ln);text-align:right;font-weight:400}.qtm th[scope=row],.qtm thead th:first-child{text-align:left}
 .qtm thead th{color:var(--mu);font-size:12px;border-top:0}
@@ -270,7 +270,7 @@ const CSS = `.qtm-pv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padd
 .qtm-hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.qtm-hd small{display:block;color:var(--mu)}.qtm-px{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .qtm-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 12px;margin:8px 0}.qtm-kv dt{color:var(--mu);font-size:11px}.qtm-kv dd{margin:0;font-variant-numeric:tabular-nums}
 .qtm-news{list-style:none;margin:0;padding:0}.qtm-news li{padding:6px 0;border-top:1px solid var(--ln)}.qtm-news li:first-child{border-top:0}.qtm-news small{display:block;color:var(--mu)}
-.qtm-tw{overflow-x:auto}.qtm-tip{font-size:12px;margin:12px 0 0}.qtm a{color:var(--sap,var(--ac))}`;
+.qtm-tw{position:relative;overflow-x:auto}.qtm-tip{font-size:12px;margin:12px 0 0}.qtm a{color:var(--sap,var(--ac))}`;
 
 export function initTerminal(): void {
   document.head.insertAdjacentHTML('beforeend', `<style id="qtm-css">${CSS}</style>`);

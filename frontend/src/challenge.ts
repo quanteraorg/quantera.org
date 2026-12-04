@@ -14,7 +14,7 @@ const CSS = `
 .qch .ev b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(20px,2vw,25px);line-height:1.3;margin:6px 0}
 .qch .ev p{margin:0;color:var(--mu);line-height:1.6}
 .qch .q{margin:18px 0}.qch .q h4{margin:0 0 8px;font-size:16px}.qch .opts{display:flex;flex-wrap:wrap;gap:8px}
-.qch .opts .chip.ok{border-color:#4fd1a5;color:#4fd1a5}.qch .opts .chip.no{border-color:#e86a6a;color:#e86a6a}
+.qch .opts .chip.ok{border-color:#22c55e;color:#22c55e}.qch .opts .chip.no{border-color:#e86a6a;color:#e86a6a}
 .qch textarea{width:100%;box-sizing:border-box;min-height:84px;font:inherit;font-size:14.5px;padding:10px 12px!important;resize:vertical}
 .qch .fb{margin:8px 0 0;font-size:14.5px;line-height:1.55}.qch .score{font-size:15px;margin:14px 0}
 .qch-card{display:flex;gap:16px;align-items:center;border:1px solid var(--ln);border-radius:16px;padding:16px 18px;background:var(--s1);margin:0 0 18px}

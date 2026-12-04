@@ -29,7 +29,7 @@ const CSS = `.qfl h2{margin:0 0 4px}.qfl .sub{margin:0 0 14px}
 .qfl-sym{display:inline-flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;border:1px solid var(--ln);border-radius:999px;font-size:13px}
 .qfl-sym button{background:none;border:0;color:var(--mu);cursor:pointer;font-size:14px;line-height:1;padding:2px 4px;border-radius:6px}
 .qfl-add{display:flex;gap:6px}.qfl-add input#qfl-in{width:170px}
-.qfl-tw{overflow-x:auto;border:1px solid var(--ln);border-radius:12px}
+.qfl-tw{position:relative;overflow-x:auto;border:1px solid var(--ln);border-radius:12px}
 .qfl table{width:100%;border-collapse:collapse;font-size:13px}
 .qfl th,.qfl td{padding:8px 10px;border-top:1px solid var(--ln);text-align:left;vertical-align:top}
 .qfl thead th{border-top:0;color:var(--mu);font-weight:600;background:var(--s1)}

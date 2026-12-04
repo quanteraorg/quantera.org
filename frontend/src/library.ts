@@ -26,16 +26,16 @@ const CSS = `
 .qra ol.srcs li{font-size:14px;margin:6px 0}.qra ol.srcs small{color:var(--mu)}.qra .lib a.card{display:block;border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin:10px 0;color:inherit;text-decoration:none}
 .qra .lib .card b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:19px}.qra .lib .card small{color:var(--mu)}
 @media (max-width:640px){.qra table{display:block;overflow-x:auto}}
-.qrl-k{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 6px;margin-right:4px;background:rgba(122,166,232,.16);color:#9cbcf0}
+.qrl-k{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 6px;margin-right:4px;background:rgba(76,141,255,.16);color:#9cbcf0}
 .qrl-f{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}.qrl-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}.qrl-f select{font:inherit;font-size:13.5px;padding:7px 10px!important;min-width:150px}
 .qrl-kd{margin:16px 0 0;font-size:14px}.qrl-kd summary{cursor:pointer;color:var(--mu)}.qrl-kd dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:10px 0 0}.qrl-kd dt{font-weight:600}.qrl-kd dd{margin:0;color:var(--mu)}
-.qra .cls{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 7px;margin-right:6px;background:rgba(122,166,232,.16);color:#9cbcf0}
+.qra .cls{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 7px;margin-right:6px;background:rgba(76,141,255,.16);color:#9cbcf0}
 .qra .depthbar{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ln);border-radius:99px;overflow:hidden;margin:0 0 12px}.qra .depthbar button{font:inherit;font-size:13.5px;background:none;border:0;color:var(--mu);padding:8px 14px;cursor:pointer}.qra .depthbar button.on{color:var(--tx);background:rgba(var(--acc),.16)}
 .qra.depth-overview .dz[data-depth=detail],.qra.depth-overview .dz[data-depth=method],.qra.depth-overview .toc{display:none}.qra.depth-method .dz[data-depth=overview],.qra.depth-method .dz[data-depth=detail],.qra.depth-method .toc{display:none}
 .qra .toc{border-left:2px solid rgba(var(--acc),.5);padding:4px 0 4px 14px;margin:18px 0}.qra .toc ol{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.75}
 .qra .terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:6px 0}.qra .terms dt{font-weight:600}.qra .terms dd{margin:0}@media(max-width:560px){.qra .terms dl{grid-template-columns:1fr}}
 .qra-dn{font-size:13.5px;color:var(--mu);margin:0 0 14px}
-html[data-theme=light] .qrl-k,html[data-theme=light] .qra .cls{color:#1f4f93;background:rgba(122,166,232,.2)}`;
+html[data-theme=light] .qrl-k,html[data-theme=light] .qra .cls{color:#1f4f93;background:rgba(76,141,255,.2)}`;
 
 const nice = (d: string) => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch { return d; } };
 let LIB: Lib | null = null;

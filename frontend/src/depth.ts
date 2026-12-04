@@ -28,7 +28,7 @@ const CSS = `
 .qdp .vrow b{font-size:15px}.qdp .vrow small{display:block;color:var(--mu);font-size:12px;line-height:1.45}
 .qdp .rg{position:relative;height:34px}.qdp .rg .tr{position:absolute;left:0;right:0;top:15px;height:4px;border-radius:99px;background:var(--s2)}
 .qdp .rg .mk{position:absolute;top:8px;width:2px;height:18px;transform:translateX(-1px)}.qdp .rg .mk.me{width:12px;height:12px;top:11px;border-radius:50%;transform:translateX(-6px);background:var(--ac);border:2px solid var(--bg)}
-.qdp .rg .mk.md{background:var(--mu)}.qdp .rg .mk.pr{background:#7aa6e8}.qdp .rg .lo,.qdp .rg .hi{position:absolute;top:22px;font-size:11px;color:var(--mu)}.qdp .rg .hi{right:0}
+.qdp .rg .mk.md{background:var(--mu)}.qdp .rg .mk.pr{background:#4c8dff}.qdp .rg .lo,.qdp .rg .hi{position:absolute;top:22px;font-size:11px;color:var(--mu)}.qdp .rg .hi{right:0}
 .qdp .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:6px}.qdp .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .qdp .tl svg{width:100%;height:auto;display:block}.qdp .tl .f{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .qdp .ev{display:grid;grid-template-columns:96px 22px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--ln);font-size:13.5px;line-height:1.45}
@@ -165,14 +165,14 @@ function valuationHtml(s: string, ms: Metric[], peerCount: number): string {
       <div style="text-align:right"><b style="font-size:20px">${xx(m.now)}</b><small>now · ${esc(m.nowSrc)}</small><small>${m.hist.length ? `${m.hist.map(h => `${esc(h.t)} ${xx(h.v)}`).join(' · ')}` : ''}</small></div></div>`;
   }).join('');
   return `<h3>Valuation in context</h3><p class="sub">Is ${esc(s)} expensive? Today’s multiples next to its own history (price at each fiscal year end ÷ that year’s results from its 10-K) and the median of ${peerCount ? peerCount + ' competitors' : 'its competitors'}.</p>
-    ${rowsHtml}<div class="lg"><span><i style="background:var(--ac)"></i>Now</span><span><i style="background:rgba(var(--acc),.35)"></i>Own range</span><span><i style="background:var(--mu)"></i>Own typical (median)</span><span><i style="background:#7aa6e8"></i>Competitors’ median</span></div>
+    ${rowsHtml}<div class="lg"><span><i style="background:var(--ac)"></i>Now</span><span><i style="background:rgba(var(--acc),.35)"></i>Own range</span><span><i style="background:var(--mu)"></i>Own typical (median)</span><span><i style="background:#4c8dff"></i>Competitors’ median</span></div>
     <p class="nt">A high multiple isn’t “bad”: it usually means investors expect faster growth. Compare with the company’s growth in the earnings table above and its competitors in the table above that. Price history covers about five years, so older years aren’t shown. <a href="#/valuation/${enc(s)}">Build your own valuation (DCF) →</a></p>`;
 }
 
 // ---------- 3. Timeline ----------
 type EvT = 'earn' | 'file' | 'move' | 'news';
 interface Ev { t: number; type: EvT; title: string; detail?: string; url?: string; v?: number }
-const EVC: Record<EvT, [string, string, string]> = { earn: ['Earnings', '◆', 'var(--ac)'], file: ['Filings', '▤', '#7aa6e8'], move: ['Big moves', '▲', '#b79ae8'], news: ['News', '●', '#4fd1a5'] };
+const EVC: Record<EvT, [string, string, string]> = { earn: ['Earnings', '◆', 'var(--ac)'], file: ['Filings', '▤', '#4c8dff'], move: ['Big moves', '▲', '#a47bff'], news: ['News', '●', '#22c55e'] };
 
 function timeline(rows: Row[], filings: Filing[], bars: Bar[], news: any[]): { evs: Ev[]; pts: Bar[] } {
   const from = Date.now() - 730 * DAY;

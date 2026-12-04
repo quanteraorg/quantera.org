@@ -49,7 +49,7 @@ function sparks(n: number, r: DOMRect | null): void {
   const x = r ? r.left + r.width / 2 : innerWidth / 2, y = r ? r.top + r.height / 2 : innerHeight / 2;
   for (let i = 0; i < n; i++) {
     const s = document.createElement('span'); s.className = 'q-spark'; s.textContent = ['✦', '★', '✧', '•'][i % 4];
-    s.style.left = `${x}px`; s.style.top = `${y}px`; s.style.color = ['#c8a96a', '#e8c77a', '#4fd1a5'][i % 3];
+    s.style.left = `${x}px`; s.style.top = `${y}px`; s.style.color = ['#c8a96a', '#e8c77a', '#22c55e'][i % 3];
     const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * (n > 10 ? 120 : 60);
     s.style.setProperty('--dx', `${Math.round(Math.cos(a) * d)}px`); s.style.setProperty('--dy', `${Math.round(Math.sin(a) * d - 30)}px`); s.style.setProperty('--r', `${Math.round(Math.random() * 200)}deg`);
     document.body.appendChild(s); setTimeout(() => s.remove(), 1100);
