@@ -35,6 +35,9 @@ import { initListed } from './listed';
 import { initExperience } from './experience';
 import { initLearning } from './learning';
 import { initLabs } from './labs';
+import { initChartTable } from './charttable';
+import { initFilings } from './filings';
+import { initTerminal } from './terminal';
 import { initEngage } from './engage';
 
 initStates();
@@ -72,4 +75,7 @@ initUi();
 initExperience();
 initLearning();
 initLabs();
+initChartTable();
+initFilings();
+initTerminal();
 initEngage();

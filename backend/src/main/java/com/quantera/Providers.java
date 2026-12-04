@@ -634,7 +634,10 @@ final class Providers {
     static List<Object> calendar(String kind) {
         return CACHE.get("c" + kind, 12 * 3600_000L, () -> {
             boolean ipo = kind.equals("ipo");
-            if (ipo && Yahoo.on()) try { List<Object> y = Yahoo.ipos(); if (!y.isEmpty()) return y; } catch (RuntimeException ignored) {}
+            if (ipo && Yahoo.on()) try {
+                List<Object> y = Yahoo.ipos();
+                if (!y.isEmpty()) { for (Object o : y) map(o).putIfAbsent("source", "Yahoo Finance"); return y; }
+            } catch (RuntimeException ignored) {}
             if (finnhubOn()) {
                 java.time.LocalDate d0 = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
                 List<Object> raw = new ArrayList<>();
@@ -651,8 +654,8 @@ final class Providers {
                     if (sym == null || sym.isBlank() || date == null || (!ipo && !US_TICKER.matcher(sym).matches()) || !seen.add(sym + date)) continue;
                     if (ipo) {
                         String[] pr = String.valueOf(m.getOrDefault("price", "")).split("-");
-                        items.add(Json.obj("symbol", sym, "name", str(m.get("name")), "date", date, "low", num(pr[0]), "high", num(pr[pr.length - 1]), "exchange", str(m.get("exchange"))));
-                    } else items.add(Json.obj("symbol", sym, "name", names.get(sym), "date", date, "estimate", num(m.get("epsEstimate")), "currency", "USD"));
+                        items.add(Json.obj("symbol", sym, "name", str(m.get("name")), "date", date, "low", num(pr[0]), "high", num(pr[pr.length - 1]), "exchange", str(m.get("exchange")), "source", "Finnhub"));
+                    } else items.add(Json.obj("symbol", sym, "name", names.get(sym), "date", date, "estimate", num(m.get("epsEstimate")), "currency", "USD", "source", "Finnhub"));
                 }
                 // By date; within a day, well-known large companies first
                 items.sort(Comparator.comparing((Map<String, Object> m) -> (String) m.get("date")).thenComparing(m -> m.get("name") == null ? 1 : 0).thenComparing(m -> (String) m.get("symbol")));
@@ -670,8 +673,8 @@ final class Providers {
             for (List<String> r : rows.subList(1, rows.size())) {
                 String sym = cell(r, h, "symbol"), date = cell(r, h, ipo ? "ipoDate" : "reportDate");
                 if (sym == null || date == null) continue;
-                items.add(ipo ? Json.obj("symbol", sym, "name", cell(r, h, "name"), "date", date, "low", num(cell(r, h, "priceRangeLow")), "high", num(cell(r, h, "priceRangeHigh")), "exchange", cell(r, h, "exchange"))
-                        : Json.obj("symbol", sym, "name", cell(r, h, "name"), "date", date, "estimate", num(cell(r, h, "estimate")), "currency", cell(r, h, "currency")));
+                items.add(ipo ? Json.obj("symbol", sym, "name", cell(r, h, "name"), "date", date, "low", num(cell(r, h, "priceRangeLow")), "high", num(cell(r, h, "priceRangeHigh")), "exchange", cell(r, h, "exchange"), "source", "Alpha Vantage")
+                        : Json.obj("symbol", sym, "name", cell(r, h, "name"), "date", date, "estimate", num(cell(r, h, "estimate")), "currency", cell(r, h, "currency"), "source", "Alpha Vantage"));
             }
             items.sort(Comparator.comparing(m -> (String) m.get("date")));
             return new ArrayList<Object>(items.subList(0, Math.min(1500, items.size())));

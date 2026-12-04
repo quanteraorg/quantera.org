@@ -153,7 +153,10 @@ public final class Main {
             String type = r.query().getOrDefault("type", "earnings");
             if (type.equals("economic")) return Json.obj("type", type, "items", Macro.releases());
             if (!type.equals("earnings") && !type.equals("ipo")) throw new UpstreamException("type must be earnings, ipo or economic", 400);
-            return Json.obj("type", type, "items", Providers.calendar(type));
+            List<Object> items = Providers.calendar(type);
+            Set<String> src = new LinkedHashSet<>();
+            for (Object o : items) if (o instanceof Map<?, ?> m && m.get("source") != null) src.add(String.valueOf(m.get("source")));
+            return Json.obj("type", type, "items", items, "source", src.isEmpty() ? null : String.join(", ", src));
         }, 3600, 60));
         ROUTES.put("/api/markets", new Route(r -> {
             Map<String, Object> warm = MARKETS;

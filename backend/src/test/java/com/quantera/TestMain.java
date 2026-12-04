@@ -298,6 +298,7 @@ public class TestMain {
         t("Finnhub search keeps US listings only", r.code == 200 && l(m(r.body).get("results")).size() == 1 && "Equity".equals(m(l(m(r.body).get("results")).get(0)).get("type")));
         r = get(p, "/api/calendar?type=earnings");
         t("Finnhub earnings calendar sorted, US tickers only", r.code == 200 && l(m(r.body).get("items")).size() == 2 && "MSFT".equals(m(l(m(r.body).get("items")).get(0)).get("symbol")));
+        t("earnings calendar names its source", "Finnhub".equals(m(r.body).get("source")) && "Finnhub".equals(m(l(m(r.body).get("items")).get(0)).get("source")));
         r = get(p, "/api/calendar?type=ipo");
         t("Finnhub IPO price range parsed", r.code == 200 && d(m(l(m(r.body).get("items")).get(0)).get("high")) == 12);
         t("crypto from Finnhub", d(Providers.fx("BTC", "USD").get("rate")) == 226.6);
@@ -380,6 +381,7 @@ public class TestMain {
         t("quotes rejects more than 25 symbols", get(p, "/api/quotes?symbols=A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z").code == 400);
         r = get(p, "/api/calendar?type=earnings");
         t("calendar parses CSV incl. quoted commas and blank estimates", r.code == 200 && "Microsoft".equals(m(l(m(r.body).get("items")).get(0)).get("name")) && "Apple, Inc.".equals(m(l(m(r.body).get("items")).get(1)).get("name")) && m(l(m(r.body).get("items")).get(0)).get("estimate") == null);
+        t("Alpha Vantage calendar names its source", "Alpha Vantage".equals(m(r.body).get("source")));
         r = get(p, "/api/calendar?type=ipo");
         t("ipo calendar parsed", "NEW".equals(m(l(m(r.body).get("items")).get(0)).get("symbol")) && d(m(l(m(r.body).get("items")).get(0)).get("high")) == 12);
         t("calendar bad type -> 400", get(p, "/api/calendar?type=x").code == 400);

@@ -133,9 +133,43 @@ async function flows(browser, size) {
         await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
     }
   });
+  // filings browser: SEC filings across companies, filtered by kind, each linking to sec.gov
+  await step('filings browser', async () => {
+    await go(page, 'filings'); await page.waitForTimeout(1500);
+    const f = await page.evaluate(() => ({ rows: document.querySelectorAll('.qfl tbody tr').length, sec: document.querySelectorAll('.qfl tbody a[href^="https://www.sec.gov/"]').length, src: /SEC EDGAR/.test(document.querySelector('.qfl')?.textContent || '') }));
+    if (f.rows < 5 || f.sec < 5 || !f.src) fail(W('filings'), `filings browser: ${f.rows} rows, ${f.sec} sec.gov links, source shown ${f.src}`);
+    await page.locator('#qfl-kinds [data-k="annual"]').click(); await page.waitForTimeout(200);
+    const bad = await page.evaluate(() => [...document.querySelectorAll('.qfl tbody .fm')].filter(e => !/^(10-K|20-F|40-F)/.test(e.textContent || '')).length);
+    if (bad) fail(W('filings'), `the Annual reports filter shows ${bad} other forms`);
+  });
+  // terminal preview: hidden until turned on; presets, layouts and commands work, every panel names its source
+  await step('terminal preview', async () => {
+    await go(page, 'terminal'); await page.waitForTimeout(600);
+    if (await page.locator('.qtm').count()) fail(W('terminal'), 'the Terminal opened without the preview being turned on');
+    await go(page, 'terminal/preview'); await page.waitForTimeout(2500);
+    const t = await page.evaluate(() => ({ p: document.querySelectorAll('.qtm-p').length, s: document.querySelectorAll('.qtm-src').length, bad: [...document.querySelectorAll('.qtm-b')].filter(b => /Could not load/.test(b.textContent || '')).length, note: !!document.querySelector('.qtm-pv') }));
+    if (!t.note || t.p < 2 || t.s < t.p || t.bad) fail(W('terminal'), `terminal: ${t.p} panels, ${t.s} sources, ${t.bad} failed, preview note ${t.note}`);
+    await page.fill('#qtm-in0', 'equity msft'); await page.press('#qtm-in0', 'Enter'); await page.waitForTimeout(1500);
+    if (!/EQUITY MSFT/.test(await page.locator('#qtm-h0').textContent() || '')) fail(W('terminal'), 'the command EQUITY MSFT did not change the panel');
+    await page.locator('[data-a="off"]').click(); await page.waitForTimeout(600);
+  });
+  // earnings calendar: each row links to the company, and the table names its source
+  await step('calendar sources', async () => {
+    await go(page, 'calendar'); await page.waitForTimeout(1500);
+    const c = await page.evaluate(() => ({ links: document.querySelectorAll('#cb tr.l a[href^="#/asset/"]').length, cap: document.querySelector('#cb caption')?.textContent || '' }));
+    if (c.links < 5) fail(W('calendar'), `only ${c.links} company links in the earnings calendar`);
+    if (!/Source:/.test(c.cap) || !/forecast/.test(c.cap)) fail(W('calendar'), 'the earnings calendar does not name its source or say estimates are forecasts');
+  });
   // stock tabs and watchlist
   await step('stock tabs', async () => {
     await go(page, 'asset/AAPL'); await page.waitForTimeout(1500);
+    // chart table view: real daily bars in an accessible table
+    const ct = page.locator('#m details.qctd > summary').first();
+    if (!(await ct.count())) fail(W('chart table'), 'no "View prices as a table" option under the chart');
+    else { await ct.click(); await page.waitForTimeout(300);
+      const r = await page.evaluate(() => ({ rows: document.querySelectorAll('.qct tbody tr').length, cap: !!document.querySelector('.qct caption'), sc: document.querySelectorAll('.qct th[scope]').length }));
+      if (r.rows < 5 || !r.cap || r.sc < 7) fail(W('chart table'), `table has ${r.rows} rows, caption ${r.cap}, ${r.sc} headers`);
+      await ct.click(); }
     for (const tab of ['Financials', 'Analysts & earnings', 'Research', 'My notes', 'Overview']) {
       const t = page.locator('#m button', { hasText: tab }).first();
       if (!(await t.count())) { fail(W('stock tabs'), `no "${tab}" tab`); continue; }
