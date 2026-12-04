@@ -133,6 +133,13 @@ async function flows(browser, size) {
         await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
     }
   });
+  // earnings calendar: each row links to the company, and the table names its source
+  await step('calendar sources', async () => {
+    await go(page, 'calendar'); await page.waitForTimeout(1500);
+    const c = await page.evaluate(() => ({ links: document.querySelectorAll('#cb tr.l a[href^="#/asset/"]').length, cap: document.querySelector('#cb caption')?.textContent || '' }));
+    if (c.links < 5) fail(W('calendar'), `only ${c.links} company links in the earnings calendar`);
+    if (!/Source:/.test(c.cap) || !/forecast/.test(c.cap)) fail(W('calendar'), 'the earnings calendar does not name its source or say estimates are forecasts');
+  });
   // stock tabs and watchlist
   await step('stock tabs', async () => {
     await go(page, 'asset/AAPL'); await page.waitForTimeout(1500);
