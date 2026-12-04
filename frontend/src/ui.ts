@@ -19,6 +19,10 @@ const CSS = `
 :root[data-theme="light"] img[src="/logo-mark.png"]{filter:brightness(.28) sepia(.35) saturate(1.4)}
 /* Compare: the period and source under each company figure */
 .cmpt small.cmsrc{display:block;font-size:11px;line-height:1.3;color:var(--mu);margin-top:2px;font-weight:400;white-space:normal}
+/* Touch targets (WCAG 2.2 2.5.8, at least 24 x 24 px): small icon buttons keep their look but get a larger invisible hit area */
+.qinfo{position:relative}.qinfo::after{content:'';position:absolute;inset:-4px}
+button[aria-label^="Remove"],button[aria-label^="Close"],button[aria-label^="Dismiss"],button.x{min-width:24px;min-height:24px}
+.qctd>summary{padding:4px 0}
 /* Sub-navigation tabs: one line, and they scroll inside their own row instead of widening the page (tablets, small laptops) */
 #sub{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100vw;box-sizing:border-box}#sub::-webkit-scrollbar{display:none}#sub a{white-space:nowrap;flex-shrink:0}
 /* Market strip (Dec 2026 redesign): static, not a moving ticker. Moving text with no pause control fails WCAG 2.2.2,
