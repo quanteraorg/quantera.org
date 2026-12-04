@@ -142,6 +142,17 @@ async function flows(browser, size) {
     const bad = await page.evaluate(() => [...document.querySelectorAll('.qfl tbody .fm')].filter(e => !/^(10-K|20-F|40-F)/.test(e.textContent || '')).length);
     if (bad) fail(W('filings'), `the Annual reports filter shows ${bad} other forms`);
   });
+  // terminal preview: hidden until turned on; presets, layouts and commands work, every panel names its source
+  await step('terminal preview', async () => {
+    await go(page, 'terminal'); await page.waitForTimeout(600);
+    if (await page.locator('.qtm').count()) fail(W('terminal'), 'the Terminal opened without the preview being turned on');
+    await go(page, 'terminal/preview'); await page.waitForTimeout(2500);
+    const t = await page.evaluate(() => ({ p: document.querySelectorAll('.qtm-p').length, s: document.querySelectorAll('.qtm-src').length, bad: [...document.querySelectorAll('.qtm-b')].filter(b => /Could not load/.test(b.textContent || '')).length, note: !!document.querySelector('.qtm-pv') }));
+    if (!t.note || t.p < 2 || t.s < t.p || t.bad) fail(W('terminal'), `terminal: ${t.p} panels, ${t.s} sources, ${t.bad} failed, preview note ${t.note}`);
+    await page.fill('#qtm-in0', 'equity msft'); await page.press('#qtm-in0', 'Enter'); await page.waitForTimeout(1500);
+    if (!/EQUITY MSFT/.test(await page.locator('#qtm-h0').textContent() || '')) fail(W('terminal'), 'the command EQUITY MSFT did not change the panel');
+    await page.locator('[data-a="off"]').click(); await page.waitForTimeout(600);
+  });
   // earnings calendar: each row links to the company, and the table names its source
   await step('calendar sources', async () => {
     await go(page, 'calendar'); await page.waitForTimeout(1500);

@@ -37,6 +37,7 @@ import { initLearning } from './learning';
 import { initLabs } from './labs';
 import { initChartTable } from './charttable';
 import { initFilings } from './filings';
+import { initTerminal } from './terminal';
 import { initEngage } from './engage';
 
 initStates();
@@ -76,4 +77,5 @@ initLearning();
 initLabs();
 initChartTable();
 initFilings();
+initTerminal();
 initEngage();

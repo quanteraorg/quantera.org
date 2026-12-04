@@ -862,7 +862,7 @@ PAGES.trade=arg=>{track('view_trade');let sym=String(arg&&arg!='trade'?arg:LS('q
  if(QLIVE.market&&!QLIVE.ohlc[sym]){all();load(sym)}else{TV($('#wsc'),sym);all()}refresh();tick=setInterval(refresh,QLIVE.marketOpen?20000:60000);const oh=stopHero;stopHero=()=>{oh();clearInterval(tick)}};
 let rz_=0;const confirmReset_=()=>{if(Date.now()-rz_<4000){SS('q_pt',PT0);rz_=0;qtoast('Paper account reset to $100,000.');route();return 1}rz_=Date.now();qtoast('Click Reset again within 4 seconds to clear all paper positions and orders.');return 0};
 addEventListener('keydown',e=>{if(!/^#\/trade/.test(location.hash)||e.ctrlKey||e.metaKey||e.altKey||e.key.length!=1||!/[a-z]/i.test(e.key)||/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||'')))return;const i=document.querySelector('#wsq input');if(i){i.focus();i.value='';}});
-PAGES.terminal=()=>go('#/trade');
+PAGES.terminal=a=>{let f=a=='preview';try{f=f||localStorage.getItem('q_term_preview')=='1'}catch(e){}if(!f){go('#/trade');return}const me=PAGES.terminal,w=n=>{if(PAGES.terminal!==me)route();else if(n<60)setTimeout(()=>w(n+1),50);else go('#/trade')};w(0)};
 Object.assign(HUB,{trade:'trade'});Object.assign(TT,{trade:null});
 (()=>{const n=$('#nav');if(n&&!n.querySelector('[data-r=trade]')){const mk=n.querySelector('[data-r=markets]');const a=document.createElement('a');a.href='#/trade';a.dataset.r='trade';a.textContent='Trade';mk?mk.after(a):n.appendChild(a)}})();
 /* Portfolio: connect a brokerage (read-only sync) — live once a connection provider is configured; until then people can ask to be notified */
