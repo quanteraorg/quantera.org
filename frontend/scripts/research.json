@@ -3,6 +3,284 @@
   "categories": ["Earnings analysis", "Market-event investigation", "Company investigation", "Industry research", "Financial statement analysis", "Comparative analysis"],
   "articles": [
     {
+      "slug": "tesla-q3-2026-cars-ai-and-valuation",
+      "title": "Tesla in late 2026: still mostly a car company, priced for much more",
+      "dek": "Quarterly revenue was flat and operating profit fell by more than half as research spending rose. At its December 8 close the stock traded at about 401 times trailing earnings. What the filings show, and what the price assumes.",
+      "date": "2026-12-08",
+      "updated": "2026-12-08",
+      "updates": [],
+      "category": "Earnings analysis",
+      "classification": "Historical analysis",
+      "industry": "Automobiles",
+      "tickers": [
+        "TSLA"
+      ],
+      "readMinutes": 5,
+      "question": "Where did Tesla's money come from in the third quarter of 2026, how did profit and spending change, and how does its share price on December 8, 2026 compare with its earnings and revenue?",
+      "summary": [
+        "Tesla reported revenue of $28.05 billion for the quarter ended September 30, 2026, almost unchanged from $28.10 billion a year earlier. Automotive revenue was still about 73% of the total [1].",
+        "Gross margin rose to 19.6% from 18.0%, but income from operations fell 56% to $718 million as operating expenses grew. Research and development rose 69% to $2.76 billion [1].",
+        "At the December 8 close of $364.70, Tesla was valued at about $1.44 trillion: roughly 401 times its last 12 months of earnings and 14 times its last 12 months of revenue [1][3][4]. That is a description of the price, not a view on whether it is right."
+      ],
+      "findings": [
+        "Q3 2026 revenue $28.05B, flat year on year; automotive $20.56B (-3%), services and other $4.61B (+33%), energy $2.88B (-16%) [1].",
+        "Income from operations $718M (Q3 2025: $1.62B); net income $787M (Q3 2025: $1.37B) [1].",
+        "486,532 vehicles delivered, 2% fewer than a year earlier [1].",
+        "On December 7 Tesla said talks on a business combination with SpaceX had ended; the shares fell 10.4% that day [2][3].",
+        "December 8 close $364.70; about 401x trailing earnings and 14x trailing revenue [1][3][4]."
+      ],
+      "sections": [
+        {
+          "h": "Where the revenue comes from",
+          "p": [
+            "All figures compare the three months ended September 30, 2026 with the same quarter of 2025 [1]."
+          ],
+          "table": {
+            "head": [
+              "Revenue line",
+              "Q3 2026",
+              "Q3 2025",
+              "Change"
+            ],
+            "rows": [
+              [
+                "Automotive",
+                "$20.56B",
+                "$21.21B",
+                "-3%"
+              ],
+              [
+                "Services and other",
+                "$4.61B",
+                "$3.48B",
+                "+33%"
+              ],
+              [
+                "Energy generation and storage",
+                "$2.88B",
+                "$3.42B",
+                "-16%"
+              ],
+              [
+                "Total",
+                "$28.05B",
+                "$28.10B",
+                "flat"
+              ]
+            ]
+          }
+        },
+        {
+          "h": "Profit and spending",
+          "p": [
+            "Tesla kept more of each sales dollar after production costs, but operating expenses grew faster. Operating margins below are Quantera's calculation: income from operations divided by revenue [1]."
+          ],
+          "table": {
+            "head": [
+              "Measure",
+              "Q3 2026",
+              "Q3 2025"
+            ],
+            "rows": [
+              [
+                "Gross margin",
+                "19.6%",
+                "18.0%"
+              ],
+              [
+                "Operating margin",
+                "2.6%",
+                "5.8%"
+              ],
+              [
+                "Income from operations",
+                "$718M",
+                "$1,624M"
+              ],
+              [
+                "Net income to common stockholders",
+                "$787M",
+                "$1,373M"
+              ],
+              [
+                "Research and development",
+                "$2.76B",
+                "$1.63B"
+              ],
+              [
+                "Capital expenditures",
+                "$4.73B",
+                "$2.25B"
+              ],
+              [
+                "Free cash flow",
+                "$1.53B",
+                "$3.99B"
+              ],
+              [
+                "Cash and short-term investments",
+                "$45.45B",
+                "$41.65B"
+              ]
+            ]
+          },
+          "chart": {
+            "title": "Operating margin by quarter (%)",
+            "labels": [
+              "Q3 25",
+              "Q4 25",
+              "Q1 26",
+              "Q2 26",
+              "Q3 26"
+            ],
+            "series": [
+              {
+                "name": "Operating margin",
+                "values": [
+                  5.8,
+                  5.7,
+                  4.2,
+                  1.4,
+                  2.6
+                ]
+              }
+            ],
+            "unit": "%",
+            "plain": true,
+            "step": 2,
+            "source": "Quantera calculation from Tesla's reported figures [1]."
+          }
+        },
+        {
+          "h": "Cars, competition and China",
+          "p": [
+            "Tesla delivered 486,532 vehicles in the quarter, 478,237 of them Model 3 or Model Y. That was up from 358,023 in the first quarter of 2026 but below the 497,099 of a year earlier [1].",
+            "In calendar 2025 Tesla delivered 1,636,129 vehicles, while China's BYD sold about 2.25 million all-electric cars and moved ahead of it [5].",
+            "In November 2026, wholesale sales from Tesla's Shanghai factory were 85,729, down 1.1% from a year earlier. Sales inside China fell 25.4% to 54,591 while exports rose 129.7% to 31,138 [6][7]."
+          ]
+        },
+        {
+          "h": "Self-driving, robots and energy",
+          "p": [
+            "Tesla started Robotaxi rides using Cybercabs in Austin on September 3. Active FSD subscriptions rose to 1.74 million from 1.04 million. FSD (Supervised) requires active driver supervision and does not make the vehicle autonomous [1].",
+            "The filing lists Optimus production in California as in early ramp. Energy storage deployments rose to 13.7 GWh from 12.5 GWh, even though energy revenue fell [1]."
+          ]
+        },
+        {
+          "h": "The week's news",
+          "p": [
+            "On December 7 Tesla reported that special committees of Tesla and SpaceX could not agree on terms, including valuation, and had ended talks on a possible business combination [2]. The shares closed at $368.12 that day, down 10.4% from $410.65 [3]. The timing does not prove that the news explains the whole move.",
+            "On December 8 BNP Paribas Exane downgraded the stock to Underperform with a $268 price target. That is one firm's opinion [8]."
+          ]
+        },
+        {
+          "h": "What the share price implies",
+          "p": [
+            "Multiples this high mean the price depends heavily on profits that have not arrived yet. This study does not say whether the price is too high or too low."
+          ],
+          "table": {
+            "head": [
+              "Measure (Dec 8, 2026 close)",
+              "Value"
+            ],
+            "rows": [
+              [
+                "Share price",
+                "$364.70"
+              ],
+              [
+                "Market value",
+                "about $1.44T"
+              ],
+              [
+                "Price / trailing-12-month diluted EPS ($0.91)",
+                "about 401x"
+              ],
+              [
+                "Market value / trailing-12-month revenue ($103.57B)",
+                "about 14x"
+              ]
+            ]
+          }
+        },
+        {
+          "h": "Two ways to read it",
+          "list": [
+            "Supporting the optimistic case: higher gross margin, services revenue up 33%, more FSD subscriptions and $45.45 billion in cash and short-term investments [1].",
+            "Supporting the cautious case: flat revenue, a 2.6% operating margin, rising spending and a valuation that leaves little room for delays [1]."
+          ]
+        },
+        {
+          "h": "Method",
+          "p": [
+            "Company figures come from Tesla's Q3 2026 update [1]. Trailing revenue and diluted GAAP earnings per share add the four quarters from Q4 2025 to Q3 2026 [1]. Market value multiplies the December 8 close by 3,952,757,946 shares outstanding at October 15, 2026 [3][4]. Percentages are rounded."
+          ]
+        }
+      ],
+      "limitations": [
+        "The share price is from one data provider (StockAnalysis). Nasdaq's quote page showed $364.57 when checked on December 8; the difference does not change the rounded multiples.",
+        "Prices are historical, not live, and valuation multiples change every trading day.",
+        "China and BYD figures come from secondary reporting.",
+        "This is education, not investment advice. It contains no recommendation to buy, sell or hold."
+      ],
+      "sources": [
+        {
+          "label": "Tesla Q3 2026 update, SEC Exhibit 99.1",
+          "url": "https://www.sec.gov/Archives/edgar/data/0001318605/000162828026066738/exhibit9914.htm",
+          "kind": "Primary"
+        },
+        {
+          "label": "Tesla Form 8-K, December 7, 2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/0001318605/000162828026077532/tsla-20261207.htm",
+          "kind": "Primary"
+        },
+        {
+          "label": "StockAnalysis: TSLA daily closing prices",
+          "url": "https://stockanalysis.com/stocks/tsla/history/",
+          "kind": "Data"
+        },
+        {
+          "label": "Tesla Form 10-Q for the quarter ended September 30, 2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/0001318605/000162828026066775/tsla-20260930.htm",
+          "kind": "Primary"
+        },
+        {
+          "label": "Carscoops: Tesla loses EV sales crown to BYD, January 2026",
+          "url": "https://www.carscoops.com/2026/01/tesla-loses-ev-sales-crown-to-byd-and-its-not-even-close/",
+          "kind": "Secondary"
+        },
+        {
+          "label": "CnEVPost: Tesla China November 2026 wholesale sales",
+          "url": "https://cnevpost.com/2026/12/02/tesla-china-nov-2026-wholesale-sales/",
+          "kind": "Secondary"
+        },
+        {
+          "label": "Drive Tesla Canada: Tesla China November 2026 retail sales and exports",
+          "url": "https://driveteslacanada.ca/news/tesla-china-november-2026-retail-exports/",
+          "kind": "Secondary"
+        },
+        {
+          "label": "Investing.com: BNP Paribas Exane downgrades Tesla",
+          "url": "https://ca.investing.com/news/stock-market-news/tesla-stock-rating-downgraded-by-bnp-paribas-exane-on-spacex-merger-end-93CH-5001373",
+          "kind": "Secondary"
+        }
+      ],
+      "explore": [
+        {
+          "label": "Tesla's financial statements from SEC filings",
+          "href": "/stock/TSLA"
+        },
+        {
+          "label": "Lesson: reading an earnings report",
+          "href": "/learn/earnings"
+        },
+        {
+          "label": "Lesson: the price-to-earnings ratio",
+          "href": "/learn/pe"
+        }
+      ]
+    },
+    {
       "slug": "nvidia-chip-diversion-huang-testimony-december-2026",
       "title": "Nvidia chips and China: what Jensen Huang acknowledged to Congress",
       "dek": "After a closed-door interview on December 1, lawmakers say Nvidia's CEO accepted that chip diversion to China has happened. What each account says, how it differs from his 2025 position, and what is still not established.",
