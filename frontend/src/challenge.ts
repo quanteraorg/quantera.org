@@ -54,6 +54,8 @@ async function play(m: HTMLElement, ev: Ev): Promise<void> {
     const q = `/api/reaction?symbols=${encodeURIComponent(ev.ask.symbols.join(','))}&at=${encodeURIComponent(ev.ask.at)}${ev.ask.headline ? `&headline=${encodeURIComponent(ev.ask.headline)}` : ''}`;
     const res = await fetch(q); r = await res.json();
     if (!res.ok || !r.companies || r.companies.length < 2) throw new Error((r as any)?.error || 'no data');
+    const nm = r.companies.find(c => c.abnormal == null || c.sigmas == null || c.market == null); // the quiz needs every move split into its parts
+    if (nm) throw new Error((nm as any).abnormalReason || 'a company-specific move could not be measured');
   } catch (e) { box.innerHTML = `<p class="mu">This event can’t be measured right now (${esc((e as Error).message)}). <a href="#/challenge">Try another event</a>.</p>`; return; }
   const cos = r.companies, syms = cos.map(c => c.symbol).sort(); // alphabetical, so the order gives nothing away
   const most = [...cos].sort((a, b) => Math.abs(b.move) - Math.abs(a.move))[0], unusual = [...cos].sort((a, b) => Math.abs(b.sigmas) - Math.abs(a.sigmas))[0];

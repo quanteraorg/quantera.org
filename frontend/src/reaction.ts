@@ -6,7 +6,9 @@
 
 interface Row {
   symbol: string; name: string; sector?: string; marketCap?: number; pe?: number; day0: string; prevClose: number; close: number;
-  move: number; market: number; abnormal: number; typicalDay: number; sigmas: number; beta: number; estimationDays: number; benchmarkMove?: number;
+  move: number; estimationDays: number; benchmarkMove?: number;
+  // null when the market's move that day or the beta can't be measured; abnormalReason says why (no fallbacks)
+  market: number | null; abnormal: number | null; typicalDay: number | null; sigmas: number | null; beta: number | null; abnormalReason?: string | null;
   threeDay?: { move: number; market: number; abnormal: number } | null; recovery?: { sessionsChecked: number; recoveredAfter: number | null; nowVsBefore: number } | null;
   volumeVsAverage?: number | null; runUp20d?: number | null; namedInHeadline: boolean;
 }
@@ -60,15 +62,21 @@ const HIST = 'q_rxh';
 type Pt = { s: string; d: string; cap: number; abn: number; z: number };
 function remember(r: Res): void {
   const pts = LS<Pt[]>(HIST, []).filter(p => p.d !== r.day0 || !r.companies.some(c => c.symbol === p.s));
-  for (const c of r.companies) if (c.marketCap) pts.push({ s: c.symbol, d: c.day0, cap: c.marketCap, abn: c.abnormal, z: c.sigmas });
+  for (const c of r.companies) if (c.marketCap && c.abnormal != null && c.sigmas != null) pts.push({ s: c.symbol, d: c.day0, cap: c.marketCap, abn: c.abnormal, z: c.sigmas });
   SS(HIST, pts.slice(-120));
 }
 
 function bars(r: Res): string {
-  const span = Math.max(2, ...r.companies.map(c => Math.max(Math.abs(c.move), Math.abs(c.market) + Math.abs(c.abnormal), c.typicalDay))) * 1.08;
+  const span = Math.max(2, ...r.companies.map(c => Math.max(Math.abs(c.move), Math.abs(c.market ?? 0) + Math.abs(c.abnormal ?? 0), c.typicalDay ?? 0))) * 1.08;
   const X = (v: number) => 50 + (v / span) * 50; // percent across the track, zero in the middle
   return `<div class="qrx-bars">${r.companies.map(c => {
     const segs: string[] = [];
+    if (c.market == null || c.abnormal == null || c.typicalDay == null || c.sigmas == null) { // the move can't be split: show it whole, and say why
+      const a = X(0), b = X(c.move);
+      return `<div class="qrx-b"><div class="nm"><b><a href="#/asset/${enc(c.symbol)}">${esc(c.symbol)}</a></b><small title="${esc(c.name)}">${esc(c.name)} · ${cap(c.marketCap)}</small></div>
+      <div class="qrx-trk" role="img" aria-label="${esc(c.symbol)}: moved ${sgn(c.move)}; not split into market and company-specific parts"><div class="qrx-zero" style="left:50%"></div><div class="qrx-seg m" style="left:${Math.min(a, b)}%;width:${Math.max(0.4, Math.abs(b - a))}%" title="Total move ${sgn(c.move)}"></div></div>
+      <div class="val ${c.move >= 0 ? 'up' : 'dn'}">${sgn(c.move)}<small>not split: ${esc(c.abnormalReason || 'not measurable')}</small></div></div>`;
+    }
     // market part first from zero, then the company-specific part continues from where it ends
     const m0 = X(0), m1 = X(c.market), a1 = X(c.market + c.abnormal);
     if (Math.abs(c.market) > 0.01) segs.push(`<div class="qrx-seg m" style="left:${Math.min(m0, m1)}%;width:${Math.abs(m1 - m0)}%" title="Market part ${sgn(c.market)}"></div>`);
@@ -85,8 +93,8 @@ function table(r: Res): string {
   const rec = (c: Row) => !c.recovery ? '—' : c.recovery.recoveredAfter != null ? `Back after ${c.recovery.recoveredAfter} day${c.recovery.recoveredAfter > 1 ? 's' : ''}` : `Not within ${c.recovery.sessionsChecked} days (${sgn(c.recovery.nowVsBefore)})`;
   return `<div class="ov"><table><tr><th>Company</th><th class="r">Move</th><th class="r">Market part</th><th class="r">Company-specific</th><th class="r">Normal day</th><th class="r">× normal</th><th class="r">Beta</th><th class="r">Days 0–2</th><th>Back to pre-news price</th><th class="r">Volume vs usual</th><th class="r">Month before</th><th class="r">Size (today)</th><th class="r">P/E (today)</th><th>In headline</th></tr>
   ${r.companies.map(c => `<tr><td><a href="#/asset/${enc(c.symbol)}"><b>${esc(c.symbol)}</b></a><br><small class="mu">${esc(c.sector || '')}</small></td>
-    <td class="r ${c.move >= 0 ? 'up' : 'dn'}">${sgn(c.move)}</td><td class="r">${sgn(c.market)}</td><td class="r"><b>${sgn(c.abnormal)}</b></td><td class="r">±${fmt(c.typicalDay, 1)}%</td><td class="r">${fmt(Math.abs(c.sigmas), 1)}×</td>
-    <td class="r">${fmt(c.beta, 2)}</td><td class="r">${c.threeDay ? sgn(c.threeDay.move) : '—'}</td><td>${rec(c)}</td><td class="r">${c.volumeVsAverage != null ? fmt(c.volumeVsAverage, 1) + '×' : '—'}</td>
+    <td class="r ${c.move >= 0 ? 'up' : 'dn'}">${sgn(c.move)}</td><td class="r">${sgn(c.market)}</td><td class="r"${c.abnormalReason ? ` title="${esc(c.abnormalReason)}"` : ''}><b>${sgn(c.abnormal)}</b></td><td class="r">${c.typicalDay == null ? '—' : '±' + fmt(c.typicalDay, 1) + '%'}</td><td class="r">${c.sigmas == null ? '—' : fmt(Math.abs(c.sigmas), 1) + '×'}</td>
+    <td class="r">${c.beta == null ? '—' : fmt(c.beta, 2)}</td><td class="r">${c.threeDay ? sgn(c.threeDay.move) : '—'}</td><td>${rec(c)}</td><td class="r">${c.volumeVsAverage != null ? fmt(c.volumeVsAverage, 1) + '×' : '—'}</td>
     <td class="r">${sgn(c.runUp20d)}</td><td class="r">${cap(c.marketCap)}</td><td class="r">${c.pe ? fmt(c.pe, 0) : '—'}</td><td>${c.namedInHeadline ? 'Yes' : 'No'}</td></tr>`).join('')}</table></div>`;
 }
 

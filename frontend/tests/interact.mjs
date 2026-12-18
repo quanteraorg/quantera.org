@@ -596,6 +596,51 @@ async function loadFlows(browser) {
   }
 }
 
+// DCF rules (Dec 2026 audit D1–D4, F6) on the real page: missing debt -> no value until entered; negative FCF -> refused;
+// the share count is labelled with its year.
+async function dcfRules(browser) {
+  const { ctx, page, errors } = await newPage(browser, 'desktop');
+  const W = w => 'dcf · ' + w;
+  const P = ['FY2023', 'FY2024', 'FY2025'].map((label, i) => ({ label, end: `202${3 + i}-12-31` }));
+  const st = (sym, over) => ({ symbol: sym, name: sym + ' Corp', financial: false, annual: { periods: P,
+    income: [{ key: 'revenue', values: [100e9, 110e9, 121e9] }, { key: 'shares', values: [2e9, 1.9e9, 1.8e9] }],
+    balance: [{ key: 'cash', values: [10e9, 11e9, 12e9] }, { key: 'shortTermInvestments', values: [1e9, 2e9, 3e9] }, { key: 'totalDebt', values: [5e9, 6e9, 7e9] }],
+    cashflow: [{ key: 'freeCashFlow', values: [20e9, 22e9, 24e9] }], ...over } });
+  const F = {
+    DOK: st('DOK', {}),
+    DNODEBT: st('DNODEBT', { balance: [{ key: 'cash', values: [10e9, 11e9, 12e9] }, { key: 'shortTermInvestments', values: [1e9, 2e9, 3e9] }] }),
+    DNEG: st('DNEG', { cashflow: [{ key: 'freeCashFlow', values: [20e9, 22e9, -4e9] }] }),
+  };
+  await page.route('**/api/statements*', r => { const s = new URL(r.request().url()).searchParams.get('symbol'); return F[s] ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(F[s]) }) : r.fallback(); });
+  await page.route('**/api/quote*', r => { const s = new URL(r.request().url()).searchParams.get('symbol'); return F[s] ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ symbol: s, price: 100 }) }) : r.fallback(); });
+  await page.goto(BASE + '/'); await page.waitForTimeout(1200);
+  const go = async s => { await page.evaluate(x => { location.hash = '#/valuation/' + x; }, s); await page.waitForTimeout(1500); };
+  const txt = () => page.evaluate(() => document.getElementById('m').innerText);
+  const big = () => page.evaluate(() => document.querySelector('.qv-big')?.textContent || '');
+
+  await go('DOK');
+  if (!/Average diluted shares, FY2025 \(billions\)/.test(await txt())) fail(W('labels'), 'shares are not labelled "Average diluted shares, FY2025"');
+  if (!/\$\d/.test(await big())) fail(W('value'), 'no value for a company with every figure filed');
+
+  await go('DNODEBT');
+  let t = await txt();
+  if (!/Debt not found in the filings/i.test(t)) fail(W('missing debt'), 'does not say debt was not found in the filings');
+  if (/\$\d/.test(await big())) fail(W('missing debt'), 'shows a value although debt is missing (treated as zero)');
+  if (!/No value yet/.test(t)) fail(W('missing debt'), 'does not say there is no value until it is entered');
+  const net = page.locator('#qv-net');
+  if (await net.inputValue() !== '') fail(W('missing debt'), 'net cash is pre-filled although debt is missing');
+  await net.fill('5'); await net.dispatchEvent('change'); await page.waitForTimeout(500);
+  if (!/\$\d/.test(await big())) fail(W('missing debt'), 'no value after net cash was entered');
+
+  await go('DNEG');
+  t = await txt();
+  if (!/free cash flow was −\$4\.0B in FY2025/.test(t) || !/doesn’t run on negative cash flow/.test(t)) fail(W('negative FCF'), 'is not refused with the year, amount and reason');
+  if (await page.evaluate(() => !!document.querySelector('.qv-big'))) fail(W('negative FCF'), 'still shows a model value');
+
+  await checks(page, errors, W('page'));
+  await ctx.close();
+}
+
 // Honest content (Dec 2026 audit, batch 1): no invented pricing or social pages, no link to a page that doesn't exist,
 // news credits only the publishers shown, and private-company figures say whose estimate they are and when.
 async function honestContent(browser) {
@@ -676,6 +721,7 @@ try {
   if (!ONLY || ONLY === 'maths') try { await calculators(browser); } catch (e) { fail('calculators', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'load') try { await loadFlows(browser); } catch (e) { fail('load flows', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'privacy') try { await privacyFlows(browser); } catch (e) { fail('privacy flows', 'stopped: ' + String(e.message || e).split('\n')[0]); }
+  if (!ONLY || ONLY === 'dcf') try { await dcfRules(browser); } catch (e) { fail('dcf rules', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'honest') try { await honestContent(browser); } catch (e) { fail('honest content', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'sector') try { await sectorRules(browser); } catch (e) { fail('sector rules', 'stopped: ' + String(e.message || e).split('\n')[0]); }
 } finally { await browser.close(); }

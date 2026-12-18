@@ -211,14 +211,17 @@ function loadRest(s: string): void {
     if (!val || !fin) return;
     const link = `<a class="chip" href="#/valuation/${encodeURIComponent(s)}" style="display:inline-block;margin-top:10px">Open the full model →</a>`;
     if (!S) { val.innerHTML = '<h3>Valuation snapshot</h3><p class="qr-note">Needs SEC filings, so it works for US-listed companies that file annual reports (10-K).</p>'; fin.innerHTML = '<h3>Five years at a glance</h3><p class="qr-note">No SEC statements for this company. See the Financials tab for what’s available.</p>'; return; }
-    const price = Q?.price != null ? Number(Q.price) : NaN, si = startingInputs(S, price);
+    const price = Q?.price != null ? Number(Q.price) : NaN, R = startingInputs(S, price), si = R.ok && !R.s.missing.length ? R.s : null;
+    const fyl = (k?: number | null) => k == null ? '' : S.annual.periods[k]?.label || '';
     if (S.financial) val.innerHTML = `<h3>Valuation snapshot</h3><p class="qr-note">Banks and insurers aren’t valued from free cash flow; compare their price-to-book and return on equity with the competitors below instead.</p>`;
+    else if (!R.ok && R.why === 'negative') val.innerHTML = `<h3>Valuation snapshot</h3><p class="qr-note">Free cash flow was negative in ${esc(fyl(R.i))} (${money(R.fcf!)}), so a discounted cash flow model doesn’t apply: growing a negative number would make the value fall. Nothing is estimated.</p>${link}`;
+    else if (R.ok && R.s.missing.length) val.innerHTML = `<h3>Valuation snapshot</h3><p class="qr-note">${esc(R.s.missing.join(', ').replace(/, ([^,]*)$/, ' and $1'))} ${R.s.missing.length > 1 ? 'aren’t' : 'isn’t'} in the ${esc(fyl(R.s.i))} filings, and a missing figure is never counted as zero, so nothing is estimated here. Enter it in the full model to see a value.</p>${link}`;
     else if (!si) val.innerHTML = `<h3>Valuation snapshot</h3><p class="qr-note">The filings don’t include the figures the model needs, so nothing is estimated.</p>${link}`;
     else {
       const r = dcf(si.x), ig = impliedGrowth(si.x), up = r.ps / price - 1;
       val.innerHTML = `<h3>Valuation snapshot</h3><p class="qr-sub">A discounted cash flow model on the company’s own filed figures, with standard starting assumptions you can change in the full model.</p>
         <div class="qr-big">$${fmt(r.ps, 2)} <span style="font-size:14px;font-weight:500" class="${up >= 0 ? 'up' : 'dn'}">${up >= 0 ? '+' : '−'}${fmt(Math.abs(up * 100), 0)}% vs $${fmt(price, 2)}</span></div>
-        <div class="qr-kv"><div><span>Free cash flow (latest year)</span><b>${money(si.x.fcf * 1e9)}</b></div><div><span>Growth assumed, years 1–5</span><b>${fmt(si.x.g, 1)}%</b></div><div><span>Discount rate</span><b>${fmt(si.x.d, 1)}%</b></div><div><span>Growth today’s price implies</span><b>${ig == null ? '—' : fmt(ig, 1) + '%'}</b></div></div>
+        <div class="qr-kv"><div><span>Free cash flow (${esc(fyl(si.i))})</span><b>${money(si.x.fcf * 1e9)}</b></div><div><span>Growth assumed, years 1–5</span><b>${fmt(si.x.g, 1)}%</b></div><div><span>Discount rate</span><b>${fmt(si.x.d, 1)}%</b></div><div><span>Growth today’s price implies</span><b>${ig == null ? '—' : fmt(ig, 1) + '%'}</b></div></div>
         <p class="qr-note">What these assumptions imply, not a forecast. Growth starts from the company’s ${si.cagr == null ? 'typical' : fmt(si.cagr, 1) + '%'} yearly revenue growth${si.cagr != null && si.cagr > 20 ? ', capped at 20%' : ''}.</p>${link}`;
     }
     // five-year snapshot from the filings
