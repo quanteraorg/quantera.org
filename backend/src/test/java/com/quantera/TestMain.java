@@ -783,6 +783,11 @@ public class TestMain {
         t("seo: readable private company slug", Seo.slug("Figure AI, Inc.").equals("figure-ai-inc"));
         String seoPvt = http(p, "/seo/private/anthropic"), seoMap = http(p, "/seo/sitemap.xml");
         t("seo: private company page has valuation and funding rounds", seoPvt.contains("Anthropic Valuation") && seoPvt.contains("$965.0B") && seoPvt.contains("Series H-1") && http(p, "/seo/private/no-such-co").contains("noindex"));
+        String seoPvts = http(p, "/seo/private");
+        t("seo: private pages say whose estimate it is and when; reported rounds and fund marks are separate; no 12-month column in the list",
+                seoPvt.contains("Forge estimated valuation · as of ") && seoPvt.contains("Forge indicative share price (estimate)") && seoPvt.contains("Change in Forge’s price estimate, 12 months")
+                && seoPvt.contains("funding rounds (reported)") && seoPvt.contains("Fund marks: what mutual funds say") && !seoPvt.contains("Past year")
+                && seoPvts.contains("Forge estimated valuation<br><small>as of ") && seoPvts.contains("Last funding round") && !seoPvts.contains("past year") && !seoPvts.contains("52-week"));
         t("seo: sitemap and directories list stock and private company URLs", seoMap.contains("/stock/AAPL</loc>") && !seoMap.contains("/stock/SPY</loc>") && seoMap.contains("/private-company/anthropic</loc>") && http(p, "/seo/stocks").contains("href=\"/stock/NVDA\"") && http(p, "/seo/private").contains("href=\"/private-company/openai\""));
         {
             R as = get(p, "/api/asset?symbol=FNDX");
