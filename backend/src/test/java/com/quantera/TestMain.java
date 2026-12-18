@@ -1146,6 +1146,24 @@ public class TestMain {
             t("yahoo crumb: 12 requests during a slow fetch share one fetch, and /api/health still answers at once", hc == 200 && healthMs < 1500
                     && crumbs.get() - before <= 2 && got.size() == 1 && !got.contains("err"));
         }
+        {
+            // Phase 1: CORS is an allow-list: the site, ALLOWED_ORIGIN entries and (off Render) localhost; nothing else, and never quantera.org
+            java.util.function.Function<String, String> acao = o -> { try { return C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/health")).header("Origin", o).build(), HttpResponse.BodyHandlers.ofString()).headers().firstValue("Access-Control-Allow-Origin").orElse(null); } catch (Exception e) { return "error"; } };
+            System.setProperty("ALLOWED_ORIGIN", "https://preview.example.test, https://other.example.test");
+            t("cors: the site's own origin is allowed", "https://quanteraorg.vercel.app".equals(acao.apply("https://quanteraorg.vercel.app")));
+            t("cors: an exact ALLOWED_ORIGIN entry is allowed (spaces around commas ignored)", "https://other.example.test".equals(acao.apply("https://other.example.test")));
+            t("cors: any other origin gets no allow header (no echo)", acao.apply("https://evil.example") == null && acao.apply("https://quanteraorg.vercel.app.evil.example") == null && acao.apply("null") == null);
+            t("cors: quantera.org (not our domain) is not allowed", acao.apply("https://quantera.org") == null && acao.apply("https://www.quantera.org") == null);
+            t("cors: localhost is allowed for development", "http://localhost:5173".equals(acao.apply("http://localhost:5173")) && "http://127.0.0.1:8080".equals(acao.apply("http://127.0.0.1:8080")));
+            t("cors: a lookalike localhost origin is not", acao.apply("http://localhost.evil.example") == null && acao.apply("https://localhost:5173") == null);
+            System.setProperty("RENDER", "true");
+            t("cors: on Render, localhost is not allowed", acao.apply("http://localhost:5173") == null);
+            System.clearProperty("RENDER"); System.clearProperty("ALLOWED_ORIGIN");
+            try {
+                HttpResponse<String> pre = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/feedback")).method("OPTIONS", HttpRequest.BodyPublishers.noBody()).header("Origin", "https://evil.example").build(), HttpResponse.BodyHandlers.ofString());
+                t("cors: preflight from an unknown origin gets no allow header, and answers vary by Origin", pre.headers().firstValue("Access-Control-Allow-Origin").isEmpty() && pre.headers().firstValue("Vary").orElse("").contains("Origin"));
+            } catch (Exception e) { t("cors: preflight", false); }
+        }
         System.out.println("\n" + pass + " passed, " + fail + " failed");
         app.stop(0); fake.stop(0);
         System.exit(fail == 0 ? 0 : 1);
