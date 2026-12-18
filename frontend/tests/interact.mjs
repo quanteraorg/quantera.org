@@ -432,6 +432,49 @@ async function sectorRules(browser) {
   const lb = await page.evaluate(() => (document.getElementById('m') || document.body).innerText);
   if (!/aren.t independently checked/.test(lb)) fail('desktop #/leaderboard', 'no self-reported returns note');
   await ctx.close();
+  await leaderboardPrivacy(browser);
+}
+
+// Leaderboard privacy (Dec 2026 audit S2): the site reads leaderboard_public, never asks for account IDs, and marks
+// your own row from is_me; the home page's player count reads the view too.
+async function leaderboardPrivacy(browser) {
+  const { ctx, page, errors } = await newPage(browser, 'desktop');
+  const W = w => 'leaderboard privacy · ' + w, asked = [];
+  await page.route('**/rest/v1/leaderboard*', route => {
+    const u = new URL(route.request().url()); asked.push(u.pathname + u.search + ' ' + route.request().method());
+    if (route.request().method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '0-0/3' }, body: '' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([
+      { nickname: 'Ada', ret_pct: 12.5, week_pct: 1.2, trades: 9, updated_at: '2026-12-16T10:00:00Z', is_me: false },
+      { nickname: 'Me Myself', ret_pct: 4.1, week_pct: -0.3, trades: 3, updated_at: '2026-12-16T10:00:00Z', is_me: true },
+      { nickname: 'Bo', ret_pct: -2, week_pct: null, trades: 1, updated_at: '2026-12-16T10:00:00Z', is_me: false }]) });
+  });
+  await page.goto(BASE + '/'); await page.waitForTimeout(1500);
+  await go(page, 'leaderboard'); await page.waitForTimeout(1500);
+  const reads = asked.filter(a => !/ (POST|DELETE|PATCH)$/.test(a));
+  if (!reads.length) fail(W('reads'), 'the leaderboard was not requested');
+  for (const a of reads) {
+    if (!/^\/rest\/v1\/leaderboard_public\?/.test(a)) fail(W('reads'), `reads the table instead of leaderboard_public: ${a}`);
+    if (/user_id/.test(a)) fail(W('reads'), `asks for account IDs: ${a}`);
+  }
+  const you = await page.evaluate(() => [...document.querySelectorAll('.lbt tr.me')].map(r => r.innerText));
+  if (you.length !== 1 || !/Me Myself/.test(you[0]) || !/You/.test(you[0])) fail(W('is_me'), `your own row is not the one marked (got ${JSON.stringify(you)})`);
+  await checks(page, errors, W('page'));
+  await ctx.close();
+
+  // before the owner has created the view (404), the table is read, still without user_id, and the page still works
+  const b = await newPage(browser, 'desktop'), asked2 = [];
+  await b.page.route('**/rest/v1/leaderboard*', route => {
+    const u = new URL(route.request().url()); asked2.push(u.pathname + u.search);
+    if (u.pathname.endsWith('/leaderboard_public')) return route.fulfill({ status: 404, contentType: 'application/json', body: '{"code":"PGRST205"}' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ nickname: 'Ada', ret_pct: 12.5, week_pct: 1.2, trades: 9, updated_at: '2026-12-16T10:00:00Z' }]) });
+  });
+  await b.page.goto(BASE + '/'); await b.page.waitForTimeout(1500);
+  await go(b.page, 'leaderboard'); await b.page.waitForTimeout(1500);
+  if (!asked2.some(a => /^\/rest\/v1\/leaderboard\?/.test(a))) fail(W('no view yet'), 'did not fall back to the table when the view is missing');
+  if (asked2.some(a => /user_id/.test(a))) fail(W('no view yet'), 'the fallback asks for account IDs');
+  if (!/Ada/.test(await b.page.evaluate(() => document.getElementById('m').innerText))) fail(W('no view yet'), 'the leaderboard did not render from the fallback');
+  await checks(b.page, b.errors, W('no view yet'));
+  await b.ctx.close();
 }
 
 // ---------- 7. calculator maths ----------

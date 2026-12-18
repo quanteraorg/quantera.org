@@ -2,8 +2,12 @@
 -- Everything happens inside one transaction that ends in ROLLBACK, so it leaves no data behind.
 -- Success: the run finishes with "RLS check passed" (as a NOTICE). Any failure stops with an exception naming the problem.
 -- Checks: a signed-in user sees and changes only their own saved data and leaderboard row (no update, insert or delete
--- of someone else's); the public (anon) key can read the leaderboard but can't write to it, and can neither read nor
--- add rows in user_data, waitlist, feedback, events, push_alerts or reaction_events.
+-- of someone else's); the public (anon) key can read the leaderboard through leaderboard_public (no account IDs) but
+-- can't select user_id from the leaderboard table or write to it, and can neither read nor add rows in user_data,
+-- waitlist, feedback, events, push_alerts or reaction_events. Browser roles hold no TRUNCATE, TRIGGER or REFERENCES on
+-- user_data or leaderboard, and anon holds nothing on user_data.
+-- Needs supabase-leaderboard-public.sql and supabase-grants-tighten.sql (Dec 2026); before they run, it stops at the
+-- first of those checks.
 begin;
 
 -- Two throwaway users (rolled back at the end)
@@ -50,6 +54,15 @@ begin
     raise exception 'RLS: user A inserted saved data for user B';
   exception when insufficient_privilege or unique_violation then null; -- expected
   end;
+
+  -- leaderboard: the table shows a signed-in user only their own row; everyone's row comes from the view, without IDs
+  select count(*) into n from public.leaderboard where user_id <> '00000000-0000-4000-8000-00000000000a';
+  if n <> 0 then raise exception 'RLS: user A can read % other leaderboard row(s) from the table, account IDs included', n; end if;
+  select count(*) into n from public.leaderboard_public where nickname = 'rls-check-b' and not is_me;
+  if n <> 1 then raise exception 'RLS: user A can''t see user B on leaderboard_public (or B is marked as A''s own row)'; end if;
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leaderboard_public' and column_name = 'user_id') then
+    raise exception 'RLS: leaderboard_public has a user_id column';
+  end if;
 end $$;
 
 -- Act as the public (anon) key
@@ -60,8 +73,15 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 do $$
 declare n int; t text;
 begin
-  select count(*) into n from public.leaderboard;
-  if n < 1 then raise exception 'RLS: anon can''t read the public leaderboard'; end if;
+  select count(*) into n from public.leaderboard_public;
+  if n < 1 then raise exception 'RLS: anon can''t read the public leaderboard (leaderboard_public)'; end if;
+  select count(*) into n from public.leaderboard_public where is_me;
+  if n <> 0 then raise exception 'RLS: leaderboard_public marks a row as the anon visitor''s own'; end if;
+  begin
+    perform user_id from public.leaderboard limit 1;
+    raise exception 'RLS: anon can select user_id from leaderboard (account IDs are public)';
+  exception when insufficient_privilege then null; -- expected: anon has no select on the table
+  end;
   foreach t in array array['user_data', 'waitlist', 'feedback', 'events', 'push_alerts', 'reaction_events'] loop
     if to_regclass('public.' || t) is null then continue; end if; -- table not created on this project
     begin
@@ -97,13 +117,36 @@ begin
     raise exception 'RLS: anon added a leaderboard row';
   exception when insufficient_privilege then null;
   end;
-  update public.leaderboard set ret_pct = 999 where user_id = '00000000-0000-4000-8000-00000000000b';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'RLS: anon changed a leaderboard row'; end if;
-  delete from public.leaderboard where user_id = '00000000-0000-4000-8000-00000000000b';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'RLS: anon deleted a leaderboard row'; end if;
+  begin
+    update public.leaderboard set ret_pct = 999 where user_id = '00000000-0000-4000-8000-00000000000b';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'RLS: anon changed a leaderboard row'; end if;
+  exception when insufficient_privilege then null; -- no privilege at all: also fine
+  end;
+  begin
+    delete from public.leaderboard where user_id = '00000000-0000-4000-8000-00000000000b';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'RLS: anon deleted a leaderboard row'; end if;
+  exception when insufficient_privilege then null;
+  end;
+end $$;
 
+-- Grants (S3): browser roles hold only what the site uses
+reset role;
+do $$
+declare r text; t text; p text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    foreach t in array array['user_data', 'leaderboard'] loop
+      foreach p in array array['truncate', 'trigger', 'references'] loop
+        if has_table_privilege(r, 'public.' || t, p) then raise exception 'Grants: % still has % on %', r, upper(p), t; end if;
+      end loop;
+    end loop;
+  end loop;
+  foreach p in array array['select', 'insert', 'update', 'delete'] loop
+    if has_table_privilege('anon', 'public.user_data', p) then raise exception 'Grants: anon still has % on user_data', upper(p); end if;
+    if has_table_privilege('anon', 'public.leaderboard', p) then raise exception 'Grants: anon still has % on leaderboard', upper(p); end if;
+  end loop;
   raise notice 'RLS check passed';
 end $$;
 
