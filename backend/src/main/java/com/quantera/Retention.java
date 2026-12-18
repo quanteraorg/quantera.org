@@ -65,8 +65,7 @@ final class Retention {
     /** Runs once a day while storage is set up (first pass ten minutes after start). */
     static void start() {
         if (!Store.on()) return;
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory())
-                .scheduleWithFixedDelay(() -> { try { run(); } catch (Throwable t) { LAST_ERR = "retention: " + t.getMessage(); } }, 10, 24 * 60, java.util.concurrent.TimeUnit.MINUTES);
+        Jobs.every("retention", true, 10, 24 * 60, java.util.concurrent.TimeUnit.MINUTES, () -> { try { run(); } catch (RuntimeException t) { LAST_ERR = "retention: " + t.getMessage(); throw t; } });
     }
 
     static Map<String, Object> health() {
