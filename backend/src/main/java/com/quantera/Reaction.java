@@ -55,6 +55,25 @@ final class Reaction {
         return -1;
     }
 
+    /** Close-to-close ratios that match a stock split: whole-number splits and 3-for-2, forward or reverse. */
+    static final double[] SPLITS = {1.5, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100};
+
+    /**
+     * A jump between two closes that looks like a stock split in prices that aren't split-adjusted (Yahoo's closes are;
+     * Alpha Vantage's daily series, a fallback, isn't). Returns a reason, or null. A real one-day move of exactly half or
+     * double is rare; it is left out too, because a false "abnormal move" is worse than none.
+     */
+    static String splitLike(String sym, Series x, int from, int to) {
+        for (int i = Math.max(1, from); i <= Math.min(to, x.c().length - 1); i++) {
+            double q = x.c()[i] / x.c()[i - 1];
+            if (Math.abs(q - 1) < 0.3) continue;
+            for (double k : SPLITS) if (Math.abs(q * k - 1) < 0.08 || Math.abs(q / k - 1) < 0.08) // within 8%: the split day has an ordinary move too
+                return sym + "'s price changes by a factor of " + (k == 1.5 ? "1.5" : String.valueOf((int) k)) + " between " + x.t().get(i - 1) + " and " + x.t().get(i)
+                        + ", which looks like a stock split in prices that aren't adjusted for it, so it is left out rather than shown with a false move";
+        }
+        return null;
+    }
+
     static Double r2(double x) { return Double.isFinite(x) ? Math.round(x * 100) / 100.0 : null; }
     static Double pct(double x) { return Double.isFinite(x) ? Math.round(x * 10000) / 100.0 : null; }
 
@@ -81,24 +100,30 @@ final class Reaction {
             pairs.add(new double[]{x.c()[i] / x.c()[i - 1] - 1, m.c()[a] / m.c()[b] - 1});
         }
         if (pairs.size() < MIN_EST) throw new UpstreamException("Not enough overlapping history for " + s, 404);
+        String split = splitLike(s, x, Math.max(1, i0 - 1 - EST), i0 + 2); // the estimation window, day 0 and the next two sessions
+        if (split != null) throw new UpstreamException(split, 422);
         double mx = 0, my = 0;
         for (double[] p : pairs) { my += p[0]; mx += p[1]; }
         mx /= pairs.size(); my /= pairs.size();
         double sxy = 0, sxx = 0;
         for (double[] p : pairs) { sxy += (p[1] - mx) * (p[0] - my); sxx += (p[1] - mx) * (p[1] - mx); }
-        double beta = sxx > 0 ? sxy / sxx : 1, alpha = my - beta * mx, ss = 0, sr = 0;
-        for (double[] p : pairs) { double e = p[0] - alpha - beta * p[1]; ss += e * e; sr += p[0] * p[0]; }
-        double sigma = Math.sqrt(ss / Math.max(1, pairs.size() - 2)), sigmaRaw = Math.sqrt(sr / pairs.size());
-
         // the event day itself
         Integer m0 = mi.get(x.t().get(i0)), m1 = mi.get(x.t().get(i0 - 1));
         double r0 = x.c()[i0] / x.c()[i0 - 1] - 1;
         Double rm = m0 != null && m1 != null && m0 == m1 + 1 ? m.c()[m0] / m.c()[m1] - 1 : null;
-        double marketPart = rm == null ? 0 : beta * rm, abn = r0 - marketPart, z = sigma > 0 ? abn / sigma : 0;
+        // no fallbacks: without the market's move that day, or a beta, the company-specific part is not reported at all
+        String why = !(sxx > 1e-12) ? "The S&P 500 didn't move in the " + pairs.size() + " days before the news, so " + s + "'s sensitivity to the market (beta) can't be estimated"
+                : rm == null ? "The S&P 500 has no close for " + x.t().get(i0) + " or the session before in the data, so the market's part of " + s + "'s move can't be separated"
+                : null;
+        double beta = why == null ? sxy / sxx : Double.NaN, alpha = my - beta * mx, ss = 0, sr = 0;
+        for (double[] p : pairs) { double e = p[0] - alpha - beta * p[1]; ss += e * e; sr += p[0] * p[0]; }
+        double sigma = why == null ? Math.sqrt(ss / Math.max(1, pairs.size() - 2)) : Double.NaN, sigmaRaw = Math.sqrt(sr / pairs.size());
+        // abnormal = actual − beta × market; alpha (the stock's average daily drift in the window) is not subtracted
+        double marketPart = why == null ? beta * rm : Double.NaN, abn = r0 - marketPart, z = sigma > 0 ? abn / sigma : Double.NaN;
 
         // three sessions (day 0 to +2), when they have happened
         Map<String, Object> w3 = null;
-        if (i0 + 2 < x.c().length && m0 != null && m1 != null && m0 + 2 < m.c().length) {
+        if (why == null && i0 + 2 < x.c().length && m0 != null && m1 != null && m0 + 2 < m.c().length) {
             double c3 = x.c()[i0 + 2] / x.c()[i0 - 1] - 1, cm = m.c()[m0 + 2] / m.c()[m1] - 1;
             w3 = Json.obj("move", pct(c3), "market", pct(beta * cm), "abnormal", pct(c3 - beta * cm));
         }
@@ -118,7 +143,7 @@ final class Reaction {
         return Json.obj("symbol", s, "name", name, "sector", ov.get("sector"), "marketCap", ov.get("marketCap"), "pe", ov.get("pe"),
                 "day0", x.t().get(i0), "prevClose", r2(x.c()[i0 - 1]), "close", r2(x.c()[i0]),
                 "move", pct(r0), "market", pct(marketPart), "abnormal", pct(abn), "typicalDay", pct(sigma), "typicalDayRaw", pct(sigmaRaw),
-                "sigmas", r2(z), "beta", r2(beta), "estimationDays", pairs.size(), "benchmarkMove", rm == null ? null : pct(rm),
+                "sigmas", r2(z), "beta", r2(beta), "abnormalReason", why, "estimationDays", pairs.size(), "benchmarkMove", rm == null ? null : pct(rm),
                 "threeDay", w3, "recovery", rec, "volumeVsAverage", volRatio, "runUp20d", runUp, "namedInHeadline", named(headline, s, name));
     }
 
@@ -144,9 +169,12 @@ final class Reaction {
         String B = String.valueOf(big.get("symbol")), S = String.valueOf(small.get("symbol"));
         double mb = d(big.get("move")), ms = d(small.get("move")), ab = d(big.get("abnormal")), as = d(small.get("abnormal"));
         double tb = d(big.get("typicalDay")), ts = d(small.get("typicalDay")), zb = Math.abs(d(big.get("sigmas"))), zs = Math.abs(d(small.get("sigmas")));
-        // 1. the market's share
+        // 1. the market's share (only when both company-specific moves could be measured)
         double kb = d(big.get("market")), ks = d(small.get("market"));
-        out.add(Json.obj("factor", "The whole market", "kind", "measured", "weight", Math.abs(kb - ks) / Math.max(0.01, Math.abs(mb - ms)),
+        if (!Double.isFinite(ab) || !Double.isFinite(as) || !Double.isFinite(kb) || !Double.isFinite(ks)) {
+            for (Map<String, Object> c : List.of(big, small)) if (c.get("abnormalReason") != null)
+                out.add(Json.obj("factor", "The whole market", "kind", "measured", "weight", 3.0, "text", c.get("abnormalReason") + ". Its total move is shown, but not split into market and company-specific parts."));
+        } else out.add(Json.obj("factor", "The whole market", "kind", "measured", "weight", Math.abs(kb - ks) / Math.max(0.01, Math.abs(mb - ms)),
                 "text", String.format("The S&P 500's move that day explains %s of %s's %s and %s of %s's %s (each stock's usual sensitivity to the market, its beta, is %s and %s). The rest is company-specific: %s versus %s.",
                         p(kb), B, p(mb), p(ks), S, p(ms), big.get("beta"), small.get("beta"), p(ab), p(as))));
         // 2. normal volatility
@@ -210,8 +238,8 @@ final class Reaction {
                     "gap", Json.obj("bigger", big.get("symbol"), "smaller", small.get("symbol"), "points", r2(Math.abs(d(big.get("move"))) - Math.abs(d(small.get("move"))))),
                     "reasons", explain(big, small),
                     "method", "Day 0 is the first trading session after the news (news after the 4 p.m. New York close counts from the next day). Market part = the company's beta × the S&P 500's move that day, with beta estimated from up to "
-                            + EST + " trading days ending two sessions before the news. Company-specific (abnormal) move = actual move − market part. Normal day = the typical size (standard deviation) of the company-specific moves in that same window. Prices are daily closes from "
-                            + "Quantera's data providers and are not adjusted for dividends.",
+                            + EST + " trading days ending two sessions before the news. Company-specific (abnormal) move = actual move − market part; alpha (the stock's average daily drift in that window) is not subtracted. If the S&P 500's move that day or the beta can't be measured, the company-specific move is not reported. Normal day = the typical size (standard deviation) of the company-specific moves in that same window. Prices are daily closes from "
+                            + "Quantera's data providers, adjusted for stock splits but not for dividends; a company whose prices jump by a split-like ratio in the window is left out rather than shown with a false move.",
                     "caveat", "These are measurements of what happened and typical patterns that often explain gaps like this. They do not prove why prices moved: other news, earnings or market events on the same day can also move a stock. Education, not investment advice.");
         });
     }

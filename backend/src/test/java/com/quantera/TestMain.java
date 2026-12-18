@@ -524,6 +524,28 @@ public class TestMain {
             t("reaction: news after the close counts from the next session", Reaction.sessionFor("2026-11-05T21:30:00Z").toString().equals("2026-11-06") && Reaction.sessionFor("2026-11-05T15:00:00Z").toString().equals("2026-11-05") && Reaction.sessionFor("2026-11-05").toString().equals("2026-11-05"));
             boolean tooEarly; try { Reaction.measure("BIG", Bs, java.time.LocalDate.parse(days.get(10)), M, "", Map.of()); tooEarly = false; } catch (Support.UpstreamException e) { tooEarly = e.code == 404; }
             t("reaction: refuses when there isn't enough history before the news", tooEarly);
+            // D6: no silent fallbacks. Market close missing on day 0 -> no market part (not 0) and no abnormal move, with a reason
+            List<String> daysNo = new ArrayList<>(days); daysNo.remove(ev); double[] mcNo = new double[n - 1];
+            for (int i = 0, k = 0; i < n; i++) if (i != ev) mcNo[k++] = mc[i];
+            Map<String, Object> noMkt = Reaction.measure("BIG", Bs, evd, new Reaction.Series(daysNo, mcNo, mcNo), "", Map.of());
+            t("reaction: market close missing on day 0 -> abnormal null with a reason, move still reported",
+                    noMkt.get("abnormal") == null && noMkt.get("market") == null && noMkt.get("sigmas") == null && String.valueOf(noMkt.get("abnormalReason")).contains("no close")
+                    && Math.abs(d(noMkt.get("move")) - 25.0) < 0.6);
+            // a market that never moves in the window: beta can't be estimated (it used to become 1)
+            double[] flat = new double[n]; java.util.Arrays.fill(flat, 100); for (int i = ev; i < n; i++) flat[i] = 101;
+            Map<String, Object> noBeta = Reaction.measure("BIG", Bs, evd, new Reaction.Series(days, flat, flat), "", Map.of());
+            t("reaction: flat market in the window -> beta and abnormal null with a reason (no beta = 1)",
+                    noBeta.get("beta") == null && noBeta.get("abnormal") == null && String.valueOf(noBeta.get("abnormalReason")).contains("beta"));
+            String whyText = Reaction.explain(big, noMkt).toString();
+            t("reaction: reasons say why a move couldn't be split, and never print NaN", whyText.contains("no close") && !whyText.contains("NaN"));
+            // D7: a 10-for-1 split in unadjusted closes, inside the window or on day 0, is never reported as an abnormal move
+            double[] splitIn = bc.clone(); for (int i = 0; i < 100; i++) splitIn[i] *= 10;
+            double[] splitDay = bc.clone(); for (int i = 0; i < ev; i++) splitDay[i] *= 10;
+            for (double[] sc2 : List.of(splitIn, splitDay)) {
+                String code; try { Reaction.measure("BIG", new Reaction.Series(days, sc2, bv), evd, M, "", Map.of()); code = "measured"; } catch (Support.UpstreamException e) { code = e.code + " " + e.getMessage(); }
+                t("reaction: a split-like jump in the prices leaves the company out instead of a false move (" + (sc2 == splitIn ? "in the window" : "on day 0") + ")", code.startsWith("422") && code.contains("stock split"));
+            }
+            t("reaction: a real 25% day is not mistaken for a split", Reaction.splitLike("BIG", Bs, 1, n - 1) == null);
         }
         {
             System.setProperty("AI_DAILY_LIMIT", "2"); AiBudget.reset();
