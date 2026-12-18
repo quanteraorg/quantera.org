@@ -3,7 +3,7 @@
 // Calculators that live inside public/app.js (Black-Scholes, Kelly) are checked through the page in interact.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dcf, impliedGrowth } from '../src/valuation.ts';
+import { dcf, impliedGrowth, startingInputs } from '../src/valuation.ts';
 import { RATIOS } from '../src/ratios.ts';
 
 const close = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
@@ -85,4 +85,78 @@ test('Privacy page: lists feedback, and no longer says statistics are totals or 
   assert.ok(html.includes('<td>Feedback</td>'), 'no Feedback row');
   assert.ok(!html.includes('only as totals'), 'still says "only as totals"');
   assert.ok(!/Settings can.t remove/.test(html), 'still says Settings can\'t remove them');
+});
+
+// ---------- DCF starting inputs (Dec 2026 audit D1–D4, F6): one fiscal year, nothing missing becomes zero ----------
+const P3 = ['FY2023', 'FY2024', 'FY2025'].map((label, i) => ({ label, end: `202${3 + i}-12-31` }));
+const L = (key, values) => ({ key, values });
+const ST = (over = {}) => ({
+  symbol: 'TST', financial: false,
+  annual: {
+    periods: P3,
+    income: [L('revenue', [100e9, 110e9, 121e9]), L('shares', [2.0e9, 1.9e9, 1.8e9])],
+    balance: [L('cash', [10e9, 11e9, 12e9]), L('shortTermInvestments', [1e9, 2e9, 3e9]), L('totalDebt', [5e9, 6e9, 7e9])],
+    cashflow: [L('freeCashFlow', [20e9, 22e9, 24e9])],
+    ...over,
+  },
+});
+
+test('DCF start: all inputs from the latest year with both FCF and shares', () => {
+  const r = startingInputs(ST(), 100);
+  assert.ok(r.ok);
+  assert.equal(r.s.i, 2);
+  close(r.s.x.fcf, 24); close(r.s.x.shares, 1.8); close(r.s.x.net, 12 + 3 - 7);
+  close(r.s.cagr, 10, 1e-9); assert.equal(r.s.years, 2);
+});
+
+test('DCF start (D2): FCF filed for FY2025 but shares only to FY2024 -> the model starts at FY2024, balance sheet read at FY2024', () => {
+  const r = startingInputs(ST({ income: [L('revenue', [100e9, 110e9, 121e9]), L('shares', [2.0e9, 1.9e9, null])] }), 100);
+  assert.ok(r.ok);
+  assert.equal(r.s.i, 1);
+  close(r.s.x.fcf, 22); close(r.s.x.shares, 1.9); close(r.s.x.net, 11 + 2 - 6);
+  assert.equal(r.s.parts.cash.i, 1);
+  close(r.s.cagr, 10, 1e-9); // revenue growth also ends at FY2024
+});
+
+test('DCF start (D2): a balance-sheet figure from another year says which year', () => {
+  const r = startingInputs(ST({ balance: [L('cash', [10e9, 11e9, null]), L('shortTermInvestments', [1e9, 2e9, 3e9]), L('totalDebt', [5e9, 6e9, 7e9])] }), 100);
+  assert.ok(r.ok);
+  assert.equal(r.s.i, 2);
+  assert.equal(r.s.parts.cash.i, 1); // FY2024, shown next to the figure
+  close(r.s.x.net, 11 + 3 - 7);
+});
+
+for (const [line, label] of [['totalDebt', 'debt'], ['cash', 'cash'], ['shortTermInvestments', 'short-term investments']]) {
+  test(`DCF start (D1): no ${label} in the filings -> net cash unknown, listed as missing, never zero`, () => {
+    const bal = ST().annual.balance.filter(l => l.key !== line);
+    const r = startingInputs(ST({ balance: bal }), 100);
+    assert.ok(r.ok);
+    assert.deepEqual(r.s.missing, [label]);
+    assert.ok(Number.isNaN(r.s.x.net));
+    assert.ok(!Number.isFinite(dcf(r.s.x).ps), 'no value per share until it is entered');
+    assert.equal(impliedGrowth(r.s.x), null);
+    const entered = { ...r.s.x, net: 5 };
+    assert.ok(Number.isFinite(dcf(entered).ps), 'a value once it is entered');
+  });
+}
+
+test('DCF start (D1): long-term debt is used only when total debt is missing, and says so', () => {
+  const r = startingInputs(ST({ balance: [L('cash', [10e9, 11e9, 12e9]), L('shortTermInvestments', [1e9, 2e9, 3e9]), L('longTermDebt', [4e9, 4e9, 4e9])] }), 100);
+  assert.ok(r.ok);
+  assert.deepEqual(r.s.missing, []);
+  close(r.s.x.net, 12 + 3 - 4);
+  assert.match(r.s.parts.debt.note, /long-term debt only/);
+});
+
+test('DCF start (D3, F6): latest FCF ≤ 0 is refused with the year and amount, not modelled', () => {
+  for (const v of [-3e9, 0]) {
+    const r = startingInputs(ST({ cashflow: [L('freeCashFlow', [20e9, 22e9, v])] }), 100);
+    assert.equal(r.ok, false); assert.equal(r.why, 'negative'); assert.equal(r.i, 2); assert.equal(r.fcf, v);
+  }
+});
+
+test('DCF start: banks, a missing price, or no FCF are refused without guessing', () => {
+  assert.deepEqual(startingInputs({ ...ST(), financial: true }, 100), { ok: false, why: 'financial' });
+  assert.equal(startingInputs(ST(), NaN).why, 'price');
+  assert.equal(startingInputs(ST({ cashflow: [] }), 100).why, 'fcf');
 });
