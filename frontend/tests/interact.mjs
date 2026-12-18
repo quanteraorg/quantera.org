@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 const BASE = process.env.BASE || 'http://localhost:8124';
 const ONLY = process.env.ONLY || ''; // e.g. ONLY=flows to run one part while debugging
 const ROUTES = ['', 'markets', 'world', 'news', 'stocks', 'screener', 'compare', 'ipos', 'asset/AAPL', 'trade/AAPL', 'plan',
-  'portfolio', 'planner', 'learn', 'glossary', 'ai', 'macro', 'calendar', 'about', 'pricing', 'settings', 'options', 'valuation/AAPL',
+  'portfolio', 'planner', 'learn', 'glossary', 'ai', 'macro', 'calendar', 'about', 'settings', 'options', 'valuation/AAPL',
   'asset/AAPL/research', 'lesson/pe', 'report', 'report/AAPL', 'private', 'leaderboard', 'insights', 'research', 'research/nvidia-q2-fy2027-earnings-reaction', 'challenge'];
 // Buttons that leave the page, ask the browser for something, download, or delete data are not clicked blindly.
 const SKIP = /delete|log ?out|sign ?out|reset|clear all|remove all|leave the leaderboard|full ?screen|save chart image|share|notify me|download|export|print|install|continue with google|enable alerts|turn on alerts/i;
@@ -576,7 +576,7 @@ async function loadFlows(browser) {
     page.on('request', r => { if (r.url().includes('/api/events')) ev.push(r.postData() || ''); });
     await page.goto(BASE + '/'); await page.waitForTimeout(1500);
     ev.length = 0;
-    for (const r of ['markets', 'news', 'learn', 'glossary', 'about', 'pricing', 'calendar', 'stocks', 'markets', 'learn']) { await page.evaluate(x => { location.hash = '#/' + x; }, r); await page.waitForTimeout(250); }
+    for (const r of ['markets', 'news', 'learn', 'glossary', 'about', 'ai', 'calendar', 'stocks', 'markets', 'learn']) { await page.evaluate(x => { location.hash = '#/' + x; }, r); await page.waitForTimeout(250); }
     const during = ev.length;
     await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
     await page.waitForTimeout(600);
@@ -639,6 +639,75 @@ async function loadFlows(browser) {
   }
 }
 
+// Honest content (Dec 2026 audit, batch 1): no invented pricing or social pages, no link to a page that doesn't exist,
+// news credits only the publishers shown, and private-company figures say whose estimate they are and when.
+async function honestContent(browser) {
+  const { ctx, page, errors } = await newPage(browser, 'desktop');
+  const W = w => 'honest content · ' + w;
+  const text = () => page.evaluate(() => document.getElementById('m').innerText + '\n' + (document.querySelector('h1')?.innerText || '') + '\n' + document.body.innerText);
+  await page.goto(BASE + '/'); await page.waitForTimeout(1500);
+
+  // every #/route written in the site's code opens a real page, never the "not found" stub
+  const src = ['../public/app.js', '../public/assets/modules.js', '../public/index.html'].map(f => { try { return readFileSync(new URL(f, import.meta.url), 'utf8'); } catch { return ''; } }).join('\n');
+  const named = [...new Set([...src.matchAll(/#\/([a-z][a-z0-9-]*)/g)].map(m => m[1]))];
+  const missing = await page.evaluate(rs => rs.filter(r => typeof PAGES[r] !== 'function' || PAGES[r] === PAGES.stub), named);
+  if (named.length < 30) fail(W('links'), `found only ${named.length} routes in the code; the link check is not reading the source`);
+  if (missing.length) fail(W('links'), `links in the code lead to no page: ${missing.map(r => '#/' + r).join(', ')}`);
+
+  // the removed pages show "Page not found", never "Coming soon"
+  for (const r of ['pricing', 'social', 'no-such-page']) {
+    await page.evaluate(x => { location.hash = '#/' + x; }, r); await page.waitForTimeout(500);
+    const t = await text();
+    if (!/Page not found/i.test(t)) fail(W('#/' + r), 'does not say "Page not found"');
+    if (/Coming soon|We’re working on it|Pro later|\$9 \/ month|Sample post/i.test(t)) fail(W('#/' + r), 'still shows placeholder or pricing text');
+  }
+  // the About page links to the real Instagram account instead of #/social
+  await page.evaluate(() => { location.hash = '#/about'; }); await page.waitForTimeout(600);
+  if (await page.evaluate(() => !!document.querySelector('a[href="#/social"], a[href="#/pricing"]'))) fail(W('about'), 'still links to #/social or #/pricing');
+
+  // the command menu has no Pricing entry
+  await page.keyboard.press('Control+k'); await page.waitForTimeout(400);
+  await page.keyboard.type('pricing'); await page.waitForTimeout(400);
+  if (await page.evaluate(() => /Free now, Pro later|\bPricing\b/.test(document.querySelector('.qcp')?.innerText || ''))) fail(W('command menu'), 'still lists Pricing');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+
+  // news: the publisher line names only publishers present in the loaded stories, never a fixed list
+  await page.evaluate(() => { location.hash = '#/news'; }); await page.waitForTimeout(1800);
+  if (/from Reuters, CNBC/.test(await text())) fail(W('news'), 'still shows the fixed publisher list');
+  const np = await page.evaluate(() => [NPUBS([]), NPUBS([{ source: 'Barron’s' }]), NPUBS([{ source: 'A' }, { source: 'B' }, { source: 'A' }]),
+    NPUBS('ABCDEFG'.split('').map(x => ({ source: 'P' + x }))), NPUBS([{ source: '<b>x</b>' }])]);
+  const want = ['', ' from Barron’s', ' from A and B', ' from PA, PB, PC, PD, PE and 2 other publishers', ' from &lt;b&gt;x&lt;/b&gt;'];
+  np.forEach((v, k) => { if (v !== want[k]) fail(W('news'), `publisher line ${k}: got "${v}", expected "${want[k]}"`); });
+
+  // private list: no 52-week column or gainers sort; Forge labels with an as-of date; last round with date
+  await page.evaluate(() => { location.hash = '#/private'; }); await page.waitForTimeout(1500);
+  const pv = await page.evaluate(() => ({ head: document.querySelector('.pvtt tr')?.innerText || '', tabs: document.getElementById('pvtab')?.innerText || '', body: document.getElementById('pvb')?.innerText || '' }));
+  if (/52-week|52 week/i.test(pv.head + pv.tabs)) fail(W('private list'), 'still has a 52-week column or sort');
+  if (/gainers/i.test(pv.tabs)) fail(W('private list'), 'still has a "gainers" sort');
+  if (!/Forge estimated valuation/.test(pv.head)) fail(W('private list'), 'no "Forge estimated valuation" column');
+  if (!/Forge indicative share price \(estimate\)/.test(pv.head)) fail(W('private list'), 'no "Forge indicative share price (estimate)" column');
+  if ((pv.head.match(/as of [A-Z][a-z]{2} \d{1,2}, \d{4}/g) || []).length < 2) fail(W('private list'), 'the Forge columns have no as-of date');
+  if (!/Last funding round/.test(pv.head)) fail(W('private list'), 'no last funding round column');
+
+  // private company page: Forge estimates, reported rounds and fund marks are separate, each dated
+  await page.route('**/api/private/company*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+    symbol: 'TESTCO.PVT', name: 'TestCo', price: 12.5, currency: 'USD', high52: 14, low52: 6, sector: 'Technology',
+    summary: { symbol: 'TESTCO.PVT', valuation: 5e9, change52w: 40.5, funding: 9e8, lastRound: 'Series C', lastRoundDate: '2026-03-02', lastRaised: 3e8 },
+    rounds: [{ date: '2026-03-02', round: 'Series C', raised: 3e8, issuePrice: 10, valuation: 4e9 }, { date: '2024-05-01', round: 'Series B', raised: 2e8, issuePrice: 5, valuation: 1.5e9 }],
+    marks: [{ date: '2026-09-30', fund: 'Example Growth Fund', shareClass: 'Series C', price: 11.2, filing: null }],
+    history: [{ t: '2025-12-01', c: 8.9 }, { t: '2026-06-01', c: 10 }, { t: '2026-12-08', c: 12.5 }], source: 'Yahoo Finance (Forge Global)' }) }));
+  await page.evaluate(() => { location.hash = '#/pvt/TESTCO.PVT'; }); await page.waitForTimeout(1500);
+  const co = await page.evaluate(() => document.getElementById('pvc')?.innerText || '');
+  for (const [re, what] of [[/Forge estimated valuation/, '"Forge estimated valuation"'], [/as of Dec 8, 2026/, 'the as-of date of the Forge estimate'],
+    [/Forge indicative share price \(estimate\)/, '"Forge indicative share price (estimate)"'], [/change in Forge’s price estimate, 12 months/i, 'the 12-month change described as a change in Forge’s estimate'],
+    [/Funding rounds \(reported\)/, 'a reported funding rounds section'], [/Mar 2, 2026/, 'the date of the last round'], [/Fund marks/, 'a fund marks section'], [/Sep 30, 2026/, 'the date of the fund mark']])
+    if (!re.test(co)) fail(W('private company'), `missing ${what}`);
+  if (/52-week|past year/i.test(co)) fail(W('private company'), 'still says "52-week" or "past year"');
+
+  for (const e of errors.splice(0)) fail(W('page'), `page error: ${e}`);
+  await ctx.close();
+}
+
 const browser = await chromium.launch();
 const t0 = Date.now();
 let clicks = 0;
@@ -650,6 +719,7 @@ try {
   if (!ONLY || ONLY === 'maths') try { await calculators(browser); } catch (e) { fail('calculators', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'load') try { await loadFlows(browser); } catch (e) { fail('load flows', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'privacy') try { await privacyFlows(browser); } catch (e) { fail('privacy flows', 'stopped: ' + String(e.message || e).split('\n')[0]); }
+  if (!ONLY || ONLY === 'honest') try { await honestContent(browser); } catch (e) { fail('honest content', 'stopped: ' + String(e.message || e).split('\n')[0]); }
   if (!ONLY || ONLY === 'sector') try { await sectorRules(browser); } catch (e) { fail('sector rules', 'stopped: ' + String(e.message || e).split('\n')[0]); }
 } finally { await browser.close(); }
 const uniq = [...new Set(failures)];
