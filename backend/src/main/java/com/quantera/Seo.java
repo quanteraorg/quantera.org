@@ -72,6 +72,14 @@ final class Seo {
         return b.toString().trim();
     }
 
+    /** "as of Dec 8, 2026" for a YYYY-MM-DD day or an ISO instant; "date not reported" when there is none. */
+    static String asOfDay(Object day) {
+        String d = day == null ? null : String.valueOf(day);
+        if (d == null || d.length() < 10) return "date not reported";
+        try { return "as of " + java.time.LocalDate.parse(d.substring(0, 10)).format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)); }
+        catch (RuntimeException e) { return "date not reported"; }
+    }
+
     static String fetchedLine(String fetched) {
         try { return fetched == null ? "" : "Data fetched " + Instant.parse(fetched).atZone(ZoneOffset.UTC).format(WHEN).replace("AM", "am").replace("PM", "pm") + " UTC."; } catch (RuntimeException e) { return ""; }
     }
@@ -262,21 +270,31 @@ final class Seo {
         rounds = rounds.subList(0, Math.min(30, rounds.size()));
         Double listed = listedRaised(fund, rounds);
         if (listed != null) fund = listed;
-        String desc = name + " valuation: estimated " + money(val, "USD") + (fund != null ? ", with " + money(fund, "USD") + (listed != null ? " raised in listed rounds" : " raised") : "") + ". Funding rounds, price per share and what mutual funds report it is worth.";
-        StringBuilder m = new StringBuilder("<p class=\"crumb\"><a href=\"/private-companies\">Private companies</a> › " + h(name) + "</p><h1>" + h(name) + " valuation</h1><p class=\"px\">" + h(money(val, "USD")) + " <small>estimated</small></p><p class=\"basis\">" + h(pvtBasis(val, rounds)) + "</p>" + listedNote(name) + "<div class=\"kn\">");
-        m.append(tile("Past year", d(co, "change52w") == null ? "—" : signed(d(co, "change52w") / 100), "Change in estimated price"));
-        if (d(co, "price") != null) m.append(tile("Price per share", money(d(co, "price"), "USD"), "Estimated"));
+        List<Object> hist = list(f.get("history"));
+        String asof = asOfDay(hist.isEmpty() ? null : map(hist.get(hist.size() - 1)).get("t"));
+        String desc = name + " valuation: Forge Global estimates " + money(val, "USD") + " (" + asof + ")" + (fund != null ? ", with " + money(fund, "USD") + (listed != null ? " raised in listed rounds" : " raised") : "") + ". Funding rounds, price per share and what mutual funds report it is worth.";
+        StringBuilder m = new StringBuilder("<p class=\"crumb\"><a href=\"/private-companies\">Private companies</a> › " + h(name) + "</p><h1>" + h(name) + " valuation</h1><p class=\"px\">" + h(money(val, "USD")) + " <small>Forge estimated valuation · " + h(asof) + "</small></p><p class=\"basis\">" + h(pvtBasis(val, rounds)) + "</p>" + listedNote(name)
+                + "<h2>Forge estimates</h2><p class=\"src\">Forge Global’s estimates from funding rounds and secondary-market trades between investors, " + h(asof) + ". They are not traded market prices.</p><div class=\"kn\">");
+        if (d(co, "price") != null) m.append(tile("Forge indicative share price (estimate)", money(d(co, "price"), "USD"), asof));
+        m.append(tile("Change in Forge’s price estimate, 12 months", d(co, "change52w") == null ? "—" : signed(d(co, "change52w") / 100), "Not a traded return"));
+        m.append("</div><h2>Reported funding</h2><div class=\"kn\">");
         Double reported = d(co, "funding");
         if (fund != null) m.append(listed == null ? tile("Total raised", money(fund, "USD"), "Reported total")
                 : listed > reported ? tile("Total raised", money(fund, "USD"), "Sum of the rounds below. The reported total (" + money(reported, "USD") + ") does not yet include the latest round")
                 : tile("Total raised (listed rounds)", money(fund, "USD"), "Sum of the rounds below"));
-        if (str(co.get("lastRound")) != null) m.append(tile("Latest round", str(co.get("lastRound")), h(str(co.get("lastRoundDate")))));
+        if (str(co.get("lastRound")) != null) m.append(tile("Latest reported round", str(co.get("lastRound")), (str(co.get("lastRoundDate")) == null ? "Date not reported" : asOfDay(co.get("lastRoundDate")).replace("as of ", "")) + (d(co, "lastRaised") == null ? "" : " · " + money(d(co, "lastRaised"), "USD") + " raised")));
         m.append("</div><p class=\"go\"><a class=\"cta\" href=\"/#/pvt/").append(h(sym)).append("\">See the chart and full profile</a></p><h2>What is ").append(h(name)).append("?</h2><p>").append(h(f.get("description"))).append("</p>");
         m.append("<h2>Can you buy ").append(h(name)).append(" stock?</h2><p>").append(h(name)).append(" is a private company, so its shares aren’t sold on a stock exchange or through a normal brokerage. Its value is estimated from funding rounds and secondary-market trades, and it updates only when new deals happen.</p>");
         if (!rounds.isEmpty()) {
-            m.append("<h2>").append(h(name)).append(" funding rounds</h2><div class=\"tw\"><table><tr><th>Date</th><th>Round</th><th>Raised</th><th>Price per share</th><th>Post-money valuation</th></tr>");
+            m.append("<h2>").append(h(name)).append(" funding rounds (reported)</h2><div class=\"tw\"><table><tr><th>Date</th><th>Round</th><th>Raised</th><th>Price per share</th><th>Post-money valuation</th></tr>");
             for (Map<String, Object> r : groupRounds(rounds)) { m.append("<tr><td>").append(h(r.get("date"))).append("</td><td>").append(h(r.get("round"))).append("</td><td>").append(h(money(d(r, "raised"), "USD"))).append("</td><td>").append(Boolean.TRUE.equals(r.get("priceVaries")) ? "Varies by class" : d(r, "issuePrice") == null ? "—" : "$" + h(num(d(r, "issuePrice"), "#,##0.00"))).append("</td><td>").append(h(money(d(r, "valuation"), "USD"))).append("</td></tr>"); }
             m.append("</table></div><p class=\"src\">Rounds that closed in several parts, or issued several share classes together, are combined into one row. Share classes listed with the same date, price and amount are counted once, because they describe the same raise. Amounts are as reported to Forge Global and can differ from press reports.</p>");
+        }
+        List<Object> marks = list(f.get("marks"));
+        if (!marks.isEmpty()) {
+            m.append("<h2>Fund marks: what mutual funds say ").append(h(name)).append(" is worth</h2><p class=\"src\">Funds that own private shares report a fair price for them in their SEC filings. Each mark is the fund’s own valuation on that date, separate from Forge’s estimate and from the funding rounds.</p><div class=\"tw\"><table><tr><th>Date</th><th>Fund</th><th>Share class</th><th>Price per share</th><th>Filing</th></tr>");
+            for (Object o : marks) { Map<String, Object> k = map(o); m.append("<tr><td>").append(h(k.get("date"))).append("</td><td>").append(h(k.get("fund"))).append("</td><td>").append(h(k.get("shareClass"))).append("</td><td>").append(d(k, "price") == null ? "—" : "$" + h(num(d(k, "price"), "#,##0.00"))).append("</td><td>").append(str(k.get("filing")) == null ? "—" : "<a href=\"" + h(str(k.get("filing"))) + "\" rel=\"noopener\">SEC filing</a>").append("</td></tr>"); }
+            m.append("</table></div>");
         }
         m.append("<p class=\"src\">Source: ").append(h(f.get("source"))).append(". ").append(h(PVT_METHOD)).append(" ").append(h(fetchedLine(str(Yahoo.privates().get("updated"))))).append(" Not investment advice.</p>");
         return new Page(200, "text/html; charset=utf-8", page(name + " Valuation, Funding Rounds and Share Price | Quantera", desc, path, m.toString(), crumbs(name, "/private-companies", "Private companies", path), true));
@@ -291,7 +309,7 @@ final class Seo {
     }
 
     static Page privates() {
-        StringBuilder m = new StringBuilder("<h1>Private company valuations</h1><p>What OpenAI, Stripe and other private companies are estimated to be worth, how much they have raised, and their latest funding rounds.</p><div class=\"tw\"><table><tr><th>Company</th><th>Sector</th><th>Estimated valuation</th><th>Latest round</th><th>Total raised</th><th>Price change, past year</th></tr>");
+        StringBuilder m = new StringBuilder("<h1>Private company valuations</h1><p>What OpenAI, Stripe and other private companies are estimated to be worth, how much they have raised, and their latest funding rounds.</p><div class=\"tw\"><table><tr><th>Company</th><th>Sector</th><th>Forge estimated valuation<br><small>" + h(asOfDay(Yahoo.privates().get("updated"))) + "</small></th><th>Last funding round</th><th>Total raised (reported)</th></tr>");
         final String na = "<span class=\"na\" title=\"Our data source has no figure for this company\">Not available</span>";
         int row = 0;
         StringBuilder listedRows = new StringBuilder();
@@ -311,11 +329,10 @@ final class Seo {
             m.append("<tr><td><a href=\"/private-company/").append(h(slug(name))).append("\">").append(h(name)).append("</a>").append("</td><td>")
              .append(str(c.get("sector")) == null ? na : h(str(c.get("sector")))).append("</td><td>")
              .append(d(c, "valuation") == null ? na : h(money(d(c, "valuation"), "USD"))).append("</td><td>")
-             .append(str(c.get("lastRound")) == null ? na : h(str(c.get("lastRound"))) + (str(c.get("lastRoundDate")) == null ? "" : "<br><small>" + h(str(c.get("lastRoundDate"))) + "</small>")).append("</td><td>")
-             .append(d(c, "funding") == null ? na : h(money(d(c, "funding"), "USD"))).append("</td><td>")
-             .append(d(c, "change52w") == null ? na : h(signed(d(c, "change52w") / 100))).append("</td></tr>");
+             .append(str(c.get("lastRound")) == null ? na : h(str(c.get("lastRound"))) + (str(c.get("lastRoundDate")) == null && d(c, "lastRaised") == null ? "" : "<br><small>" + h((str(c.get("lastRoundDate")) == null ? "Date not reported" : asOfDay(c.get("lastRoundDate")).replace("as of ", "")) + (d(c, "lastRaised") == null ? "" : " · " + money(d(c, "lastRaised"), "USD"))) + "</small>")).append("</td><td>")
+             .append(d(c, "funding") == null ? na : h(money(d(c, "funding"), "USD"))).append("</td></tr>");
         }
-        m.append("</table></div><p class=\"src\"><b>Price change, past year</b> is the change in Forge Global’s estimated price per share over the last 12 months. That estimate comes from funding rounds and secondary-market trades between investors, so it moves in steps when deals happen; it is not a continuously traded market price, and it is not the change in total valuation (new shares issued in funding rounds can make the two differ). <b>Not available</b> means our data source has no figure for that company, usually because the company has not disclosed it.</p>");
+        m.append("</table></div><p class=\"src\"><b>Forge estimated valuation</b> is Forge Global’s estimate from funding rounds and secondary-market trades between investors; it is not a traded market price. <b>Last funding round</b> and <b>total raised</b> are as reported. <b>Not available</b> means our data source has no figure for that company, usually because the company has not disclosed it.</p>");
         if (listedRows.length() > 0) m.append("<h2>Now public</h2><p>These companies have listed on a stock exchange. Their value is now their public market capitalization, on their stock page. The figure here is the last private estimate before listing, kept for history.</p><div class=\"tw\"><table><tr><th>Company</th><th>Ticker</th><th>First trading day</th><th>Last private valuation</th><th>History</th></tr>").append(listedRows).append("</table></div>");
         m.append("</table></div><p class=\"src\">Source: Yahoo Finance, with valuations and funding data from Forge Global. ").append(h(PVT_METHOD)).append(" Each company's page compares its estimate with its last funding round. ").append(h(fetchedLine(str(Yahoo.privates().get("updated"))))).append(" Not investment advice.</p>");
         return new Page(200, "text/html; charset=utf-8", page("Private Company Valuations: OpenAI, Anthropic, Stripe and More | Quantera", "Estimated valuations, funding totals and latest rounds for the biggest private companies, including OpenAI, Anthropic and Stripe.", "/private-companies", m.toString(), null, true));
