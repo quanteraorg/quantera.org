@@ -1,7 +1,8 @@
 -- Leaderboard privacy (Dec 2026 audit S2): the public can see nicknames and returns, but no longer anyone's account ID.
 -- Run once in Supabase: SQL Editor -> New query -> paste -> Run (owner only). Safe to run again.
--- Run this BEFORE supabase-grants-tighten.sql, and deploy the site version that reads leaderboard_public first or at
--- the same time (older pages read the table itself, and anon can no longer do that once this runs).
+-- Run this BEFORE supabase-grants-tighten.sql, and after the site version that reads leaderboard_public is live
+-- (older pages read the table itself, and anon can no longer do that once this runs). The newer site reads the table
+-- without user_id until this view exists, so it can go live first.
 --
 -- What it does:
 --   1. A view, leaderboard_public, with every column the site shows except user_id, plus is_me (true only on the
