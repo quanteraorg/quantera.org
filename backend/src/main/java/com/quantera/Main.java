@@ -39,7 +39,7 @@ public final class Main {
     /** Everything /api/health used to show, including which providers are in use and their last errors: /api/health/detail, admin only. */
     static Map<String, Object> healthDetail() {
         return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn(), "storage", Store.on(), "quotes", Providers.finnhubOn() ? "finnhub" : "alphavantage", "charts", Providers.twelveOn() ? "twelvedata" : "alphavantage", "aiProvider", Anthropic.provider(), "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(), "economyKey", cfg("FRED_API_KEY", null) != null, "lastPushError", Push.LAST_ERR, "lastProviderError", Providers.LAST_ERR, "lastGlobalError", Yahoo.LAST_ERR, "aiUsedToday", AiBudget.usedToday(), "aiProblem", Anthropic.AI_PROBLEM, "aiDailyLimit", AiBudget.limit(),
-                "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED, "retention", Retention.health(), "load", load());
+                "alertsLastRun", Push.LAST_OK > 0 ? java.time.Instant.ofEpochMilli(Push.LAST_OK).toString() : null, "alertsChecked", Push.LAST_CHECKED < 0 ? null : Push.LAST_CHECKED, "retention", Retention.health(), "load", load(), "jobs", Jobs.health(), "stalls", Jobs.STALLS, "lastStallMs", Jobs.LAST_STALL_MS);
     }
 
     /** True when the request carries X-Admin-Token equal to ADMIN_TOKEN (constant-time compare). No ADMIN_TOKEN set means nobody. */
@@ -338,9 +338,9 @@ public final class Main {
         try { sec = Integer.parseInt(cfg("MARKET_REFRESH_SEC", "0")); } catch (NumberFormatException e) { sec = 0; }
         if (sec < 60 || !Providers.marketOn()) return;
         long ms = sec * 1000L;
-        Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory()).scheduleWithFixedDelay(() -> {
-            try { MARKETS = markets(); } catch (RuntimeException e) { System.out.println("Markets refresh failed: " + e.getMessage()); }
-        }, 0, ms, TimeUnit.MILLISECONDS);
+        Jobs.every("markets-refresh", true, 0, ms, TimeUnit.MILLISECONDS, () -> {
+            try { MARKETS = markets(); } catch (RuntimeException e) { System.out.println("Markets refresh failed: " + e.getMessage()); throw e; }
+        });
         System.out.println("Markets refresh every " + sec + "s");
     }
 
@@ -370,15 +370,32 @@ public final class Main {
         return m;
     }
 
+    /** The site itself. quantera.org is deliberately absent: that domain isn't ours. */
+    static final Set<String> CORS_SITE = Set.of("https://quanteraorg.vercel.app");
+    static final Pattern CORS_LOCAL = Pattern.compile("http://(localhost|127\\.0\\.0\\.1)(:\\d{1,5})?");
+    /**
+     * Which browser origins may read API answers directly: the site, any exact origin in ALLOWED_ORIGIN (comma-separated),
+     * and localhost for development, but only when the server isn't running on Render. Anything else gets no
+     * Access-Control-Allow-Origin, so the browser refuses to hand the answer to that page. (The site itself calls the API
+     * through its own domain, so it needs none of this; it matters for local development and anything added later.)
+     */
+    static boolean corsAllowed(String origin) {
+        if (origin == null || origin.isBlank()) return false;
+        if (CORS_SITE.contains(origin)) return true;
+        for (String a : cfg("ALLOWED_ORIGIN", "").split(",")) if (!a.isBlank() && a.trim().equals(origin)) return true;
+        return cfg("RENDER", null) == null && CORS_LOCAL.matcher(origin).matches();
+    }
+
     static void send(HttpExchange ex, int code, Object body, int ttl) throws IOException {
         byte[] b = Json.write(body).getBytes(StandardCharsets.UTF_8);
         Headers h = ex.getResponseHeaders();
         h.set("Content-Type", "application/json; charset=utf-8");
         h.set("X-Content-Type-Options", "nosniff");
         h.set("Cache-Control", ttl > 0 && code == 200 ? "public, max-age=" + Math.min(ttl, 30) + ", s-maxage=" + ttl + ", stale-while-revalidate=" + ttl * 4 : "no-store");
-        String origin = ex.getRequestHeaders().getFirst("Origin"), allowed = cfg("ALLOWED_ORIGIN", "");
-        if (origin != null && Arrays.asList(allowed.split(",")).contains(origin)) {
-            h.set("Access-Control-Allow-Origin", origin); h.set("Vary", "Origin");
+        String origin = ex.getRequestHeaders().getFirst("Origin");
+        h.set("Vary", "Origin");
+        if (corsAllowed(origin)) {
+            h.set("Access-Control-Allow-Origin", origin);
             h.set("Access-Control-Allow-Headers", "content-type"); h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
         }
         if (ex.getRequestMethod().equals("HEAD")) { ex.sendResponseHeaders(code, -1); ex.close(); return; } // HEAD responses carry no body
@@ -476,6 +493,38 @@ public final class Main {
                 "lastRejectHeapMB", HEAVY_LAST_REJECT_HEAP > 0 ? HEAVY_LAST_REJECT_HEAP / 1_048_576 : null);
     }
 
+    /** Requests being handled right now (for the stall log). */
+    static final java.util.concurrent.atomic.AtomicInteger IN_FLIGHT = new java.util.concurrent.atomic.AtomicInteger();
+    /** Every request except the health check runs on its own virtual thread. */
+    static final java.util.concurrent.ExecutorService WORK = Executors.newVirtualThreadPerTaskExecutor();
+
+    /**
+     * The front door. Render restarts the server when GET /api/health takes over 5 s, and 17 times between 5 and 18 Dec it
+     * did, while virtual threads were busy with page builds and background jobs. So the server's executor is two
+     * ordinary (OS-scheduled, top-priority) threads that answer the health check themselves: no lock, no rate-limiter
+     * table, no upstream call, no queue behind other work. Everything else is handed straight to a virtual thread.
+     */
+    static void dispatch(HttpExchange ex) throws IOException {
+        if (quickHealth(ex)) return;
+        WORK.execute(() -> {
+            IN_FLIGHT.incrementAndGet();
+            try { handle(ex); } catch (IOException ignored) { /* client went away */ } finally { IN_FLIGHT.decrementAndGet(); }
+        });
+    }
+
+    static boolean quickHealth(HttpExchange ex) throws IOException {
+        if (!"/api/health".equals(ex.getRequestURI().getPath())) return false;
+        String m = ex.getRequestMethod();
+        if (!m.equals("GET") && !m.equals("HEAD")) return false;
+        try {
+            String eh = ex.getRequestHeaders().getFirst("X-Quantera-Edge");
+            EDGE_SEEN.set(eh != null && !eh.isBlank() && (edgeSecret() == null || fromEdge(ex)));
+            EDGE_KIND.set(eh == null || eh.isBlank() ? "none" : eh.trim().equals("unset") ? "placeholder" : "value");
+            send(ex, 200, health(), 30);
+        } finally { EDGE_SEEN.remove(); EDGE_KIND.remove(); }
+        return true;
+    }
+
     static void handle(HttpExchange ex) throws IOException {
         int ttl = 0;
         try {
@@ -533,8 +582,8 @@ public final class Main {
     public static HttpServer start(int port) throws IOException {
         if (ROUTES.isEmpty()) routes();
         HttpServer s = HttpServer.create(new InetSocketAddress(port), 0);
-        s.createContext("/", Main::handle);
-        s.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        s.createContext("/", Main::dispatch);
+        s.setExecutor(Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "front"); t.setDaemon(true); t.setPriority(Thread.MAX_PRIORITY); return t; }));
         s.start();
         return s;
     }
@@ -549,5 +598,6 @@ public final class Main {
         Push.start();
         Tracker.start();
         Retention.start();
+        Jobs.startWatchdog();
     }
 }

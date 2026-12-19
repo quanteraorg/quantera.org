@@ -40,7 +40,7 @@ final class Listed {
      *  "Now public" section without waiting for someone to look it up. Skips answers less than 6 hours old. */
     static void startSweep() {
         java.util.concurrent.atomic.AtomicInteger i = new java.util.concurrent.atomic.AtomicInteger();
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory()).scheduleWithFixedDelay(() -> {
+        Jobs.every("listed-sweep", true, 120, 90, java.util.concurrent.TimeUnit.SECONDS, () -> {
             try {
                 List<Object> cos = Support.list(Yahoo.privates().get("companies")); if (cos.isEmpty()) return;
                 for (int n = 0; n < cos.size(); n++) {
@@ -51,7 +51,7 @@ final class Listed {
                     of(name); return;
                 }
             } catch (RuntimeException ignored) { /* try the next one on the next tick */ }
-        }, 120, 90, java.util.concurrent.TimeUnit.SECONDS);
+        });
     }
 
     /** The cached answer only (no lookups), for lists that show many companies at once; null when not checked yet. */

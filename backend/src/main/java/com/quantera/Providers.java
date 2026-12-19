@@ -513,19 +513,19 @@ final class Providers {
      */
     /** Keeps the slowest shared pages (main news feed, economy dashboard) built ahead of visitors, so nobody waits on a cold cache. */
     static void startPageWarmer() {
-        var ex = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory());
-        ex.scheduleWithFixedDelay(() -> { try { news("", "", 1, 45_000L); } catch (RuntimeException ignored) {} }, 5, 15, java.util.concurrent.TimeUnit.SECONDS);
+        // Heavy jobs take turns and back off after failures (see Jobs); the start times are spread so they don't all fire together.
+        Jobs.every("news-warmer", true, 5, 15, java.util.concurrent.TimeUnit.SECONDS, () -> news("", "", 1, 45_000L));
         if (cfg("FRED_API_KEY", null) != null)
-            ex.scheduleWithFixedDelay(() -> { try { Macro.dashboard(25 * 60_000L); } catch (RuntimeException ignored) {} }, 20, 60, java.util.concurrent.TimeUnit.SECONDS);
+            Jobs.every("economy-warmer", true, 20, 60, java.util.concurrent.TimeUnit.SECONDS, () -> Macro.dashboard(25 * 60_000L));
         // Slow first requests: the SEC's ticker list (5 s), the world board and the private company list
-        ex.scheduleWithFixedDelay(() -> { try { Sec.ciks(); } catch (RuntimeException ignored) {} }, 15, 3600, java.util.concurrent.TimeUnit.SECONDS);
-        if (Yahoo.on()) ex.scheduleWithFixedDelay(() -> { try { Yahoo.world(); Yahoo.privates(); } catch (RuntimeException ignored) {} }, 25, 120, java.util.concurrent.TimeUnit.SECONDS);
+        Jobs.every("sec-tickers", true, 15, 3600, java.util.concurrent.TimeUnit.SECONDS, Sec::ciks);
+        if (Yahoo.on()) Jobs.every("world-private-warmer", true, 35, 120, java.util.concurrent.TimeUnit.SECONDS, () -> { Yahoo.world(); Yahoo.privates(); });
         // Render's free plan sleeps after 15 idle minutes and the next visitor waits 30-60 s; a request to our own public URL keeps it awake.
         // Render sets RENDER_EXTERNAL_URL itself. KEEP_AWAKE=0 turns this off.
         String self = cfg("RENDER_EXTERNAL_URL", null);
         if (self != null && !"0".equals(cfg("KEEP_AWAKE", "1"))) {
             java.net.http.HttpClient c = java.net.http.HttpClient.newHttpClient();
-            ex.scheduleWithFixedDelay(() -> { try { c.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(self.replaceAll("/+$", "") + "/api/health")).timeout(java.time.Duration.ofSeconds(20)).GET().build(), java.net.http.HttpResponse.BodyHandlers.discarding()); } catch (Exception ignored) {} }, 10, 10, java.util.concurrent.TimeUnit.MINUTES);
+            Jobs.every("keep-awake", false, 10, 10, java.util.concurrent.TimeUnit.MINUTES, () -> { try { c.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(self.replaceAll("/+$", "") + "/api/health")).timeout(java.time.Duration.ofSeconds(20)).GET().build(), java.net.http.HttpResponse.BodyHandlers.discarding()); } catch (Exception ignored) {} });
             System.out.println("Keep-awake on: " + self);
         }
     }
@@ -533,17 +533,17 @@ final class Providers {
     static void startWarmer() {
         if (!finnhubOn()) return;
         java.util.concurrent.atomic.AtomicInteger i = new java.util.concurrent.atomic.AtomicInteger(), tick = new java.util.concurrent.atomic.AtomicInteger();
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory()).scheduleWithFixedDelay(() -> {
+        Jobs.every("quote-warmer", false, 0, 1500, java.util.concurrent.TimeUnit.MILLISECONDS, () -> {
             if (System.currentTimeMillis() < FH_BLOCKED_UNTIL) return;
             if (!usMarketOpen() && Math.floorMod(tick.getAndIncrement(), 4) != 0 && SNAP.size() >= UNIVERSE.size()) return;
             String s = UNIVERSE.get(Math.floorMod(i.getAndIncrement(), UNIVERSE.size()));
             try { Map<String, Object> q = finnhubQuote(s); SNAP.put(s, q); SNAP_AT.put(s, System.currentTimeMillis()); CACHE.put("q" + s, q); }
-            catch (RuntimeException ignored) {}
-        }, 0, 1500, java.util.concurrent.TimeUnit.MILLISECONDS);
+            catch (RuntimeException ignored) {} // one symbol failing doesn't pause the others; 429s set FH_BLOCKED_UNTIL
+        });
         System.out.println("Quote warmer on: " + UNIVERSE.size() + " symbols");
         if (twelveOn()) { // never on Alpha Vantage alone: its 25 calls/day would be gone in an hour
             java.util.concurrent.atomic.AtomicInteger k = new java.util.concurrent.atomic.AtomicInteger();
-            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory()).scheduleWithFixedDelay(() -> {
+            Jobs.every("sparkline-warmer", false, 3, Math.max(1, Integer.parseInt(cfg("SPARK_WARM_SEC", "20"))), java.util.concurrent.TimeUnit.SECONDS, () -> {
                 if (System.currentTimeMillis() < TD_BLOCKED_UNTIL) return;
                 for (int n = 0; n < SPARK_SET.size(); n++) { // next symbol that is missing or stale
                     String s = SPARK_SET.get(Math.floorMod(k.getAndIncrement(), SPARK_SET.size()));
@@ -551,7 +551,7 @@ final class Providers {
                     try { history(s, false); } catch (RuntimeException ignored) {}
                     return;
                 }
-            }, 3, Math.max(1, Integer.parseInt(cfg("SPARK_WARM_SEC", "20"))), java.util.concurrent.TimeUnit.SECONDS);
+            });
             System.out.println("Sparkline warmer on: " + SPARK_SET.size() + " symbols");
         }
         Thread.startVirtualThread(() -> { try { System.out.println("Directory loaded: " + directoryAll().size() + " US listings"); } catch (RuntimeException e) { System.out.println("Directory load failed: " + e.getMessage()); } });

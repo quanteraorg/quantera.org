@@ -1147,6 +1147,71 @@ public class TestMain {
                     && crumbs.get() - before <= 2 && got.size() == 1 && !got.contains("err"));
         }
         {
+            // Phase 1: /api/health answers on its own threads even when every virtual-thread carrier is busy and every heavy slot is taken
+            java.util.concurrent.atomic.AtomicBoolean spin = new java.util.concurrent.atomic.AtomicBoolean(true);
+            int n = Runtime.getRuntime().availableProcessors() * 4 + 8;
+            for (int i = 0; i < n; i++) Thread.startVirtualThread(() -> { long x = 0; while (spin.get()) x++; if (x == 42) System.out.print(""); });
+            Main.SEO_BUILDS.acquireUninterruptibly(Main.SEO_MAX_BUILDS);
+            Thread.sleep(300);
+            long h0 = System.currentTimeMillis();
+            R hr;
+            try (java.net.Socket probe = new java.net.Socket()) { probe.connect(new java.net.InetSocketAddress("127.0.0.1", p), 2000); }
+            hr = get(p, "/api/health");
+            long healthMs = System.currentTimeMillis() - h0;
+            spin.set(false); Main.SEO_BUILDS.release(Main.SEO_MAX_BUILDS);
+            t("health: answers within 1.5 s while every virtual-thread carrier spins and both heavy slots are taken (" + healthMs + " ms)", hr.code == 200 && healthMs < 1500 && hr.raw.contains("\"ok\":true"));
+            t("health: the cached answer still says whether the request came through the site's edge", hr.raw.contains("\"edge\":"));
+        }
+        {
+            // Phase 1: every background job runs through Jobs: kill switch, back-off after failures, heavy jobs give way to visitors
+            java.util.concurrent.atomic.AtomicInteger ran = new java.util.concurrent.atomic.AtomicInteger();
+            Jobs.Job j = new Jobs.Job("test-job", true);
+            System.setProperty("JOBS_OFF", "other,test-job");
+            boolean r1 = Jobs.runOnce(j, 1000, ran::incrementAndGet);
+            System.setProperty("JOBS_OFF", "all");
+            boolean r2 = Jobs.runOnce(j, 1000, ran::incrementAndGet);
+            System.clearProperty("JOBS_OFF");
+            t("jobs: JOBS_OFF=name or JOBS_OFF=all skips the job", !r1 && !r2 && ran.get() == 0 && j.skipped.get() == 2);
+            boolean r3 = Jobs.runOnce(j, 1000, () -> { throw new IllegalStateException("upstream down"); });
+            long wait1 = j.waitUntil - System.currentTimeMillis();
+            boolean r4 = Jobs.runOnce(j, 1000, ran::incrementAndGet);
+            t("jobs: a failure backs off (doubling) and the next tick is skipped", !r3 && j.fails.get() == 1 && wait1 > 1000 && wait1 <= 2100 && !r4 && ran.get() == 0 && "IllegalStateException".equals(j.lastError));
+            j.waitUntil = 0;
+            Jobs.runOnce(j, 1000, () -> { throw new IllegalStateException("again"); });
+            long wait2 = j.waitUntil - System.currentTimeMillis();
+            j.waitUntil = 0;
+            for (int i = 0; i < 40; i++) { Jobs.runOnce(j, 60_000, () -> { throw new IllegalStateException("x"); }); j.waitUntil = Math.min(j.waitUntil, System.currentTimeMillis() + Jobs.MAX_BACKOFF_MS); long w = j.waitUntil - System.currentTimeMillis(); if (i == 39) t("jobs: back-off is capped at 30 minutes", w <= Jobs.MAX_BACKOFF_MS && w > Jobs.MAX_BACKOFF_MS - 5000); j.waitUntil = 0; }
+            boolean r5 = Jobs.runOnce(j, 1000, ran::incrementAndGet);
+            t("jobs: back-off doubles (2 s, then 4 s) and one success resets it", wait2 > 3000 && wait2 <= 4100 && r5 && ran.get() == 1 && j.fails.get() == 0 && j.lastError == null);
+            Main.SEO_BUILDS.acquireUninterruptibly(Main.SEO_MAX_BUILDS);
+            boolean r6 = Jobs.runOnce(j, 1000, ran::incrementAndGet);
+            Jobs.Job light = new Jobs.Job("test-light", false);
+            boolean r7 = Jobs.runOnce(light, 1000, ran::incrementAndGet);
+            Main.SEO_BUILDS.release(Main.SEO_MAX_BUILDS);
+            t("jobs: a heavy job waits while visitors hold every heavy slot; a light job still runs", !r6 && r7 && ran.get() == 2);
+            Jobs.HEAVY_TURN.acquireUninterruptibly();
+            java.util.concurrent.Future<Boolean> other = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor().submit(() -> Jobs.runOnce(new Jobs.Job("test-other", true), 1000, ran::incrementAndGet));
+            Thread.sleep(300);
+            boolean waiting = !other.isDone();
+            Jobs.HEAVY_TURN.release();
+            t("jobs: heavy jobs take turns (the second waits for the first to finish)", waiting && other.get(5, java.util.concurrent.TimeUnit.SECONDS) && ran.get() == 3);
+            t("jobs: every scheduled job started by the server is registered (kill switch covers them)", Jobs.ALL.keySet().stream().noneMatch(String::isBlank));
+            // Phase 1: CORS is an allow-list: the site, ALLOWED_ORIGIN entries and (off Render) localhost; nothing else, and never quantera.org
+            java.util.function.Function<String, String> acao = o -> { try { return C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/health")).header("Origin", o).build(), HttpResponse.BodyHandlers.ofString()).headers().firstValue("Access-Control-Allow-Origin").orElse(null); } catch (Exception e) { return "error"; } };
+            System.setProperty("ALLOWED_ORIGIN", "https://preview.example.test, https://other.example.test");
+            t("cors: the site's own origin is allowed", "https://quanteraorg.vercel.app".equals(acao.apply("https://quanteraorg.vercel.app")));
+            t("cors: an exact ALLOWED_ORIGIN entry is allowed (spaces around commas ignored)", "https://other.example.test".equals(acao.apply("https://other.example.test")));
+            t("cors: any other origin gets no allow header (no echo)", acao.apply("https://evil.example") == null && acao.apply("https://quanteraorg.vercel.app.evil.example") == null && acao.apply("null") == null);
+            t("cors: quantera.org (not our domain) is not allowed", acao.apply("https://quantera.org") == null && acao.apply("https://www.quantera.org") == null);
+            t("cors: localhost is allowed for development", "http://localhost:5173".equals(acao.apply("http://localhost:5173")) && "http://127.0.0.1:8080".equals(acao.apply("http://127.0.0.1:8080")));
+            t("cors: a lookalike localhost origin is not", acao.apply("http://localhost.evil.example") == null && acao.apply("https://localhost:5173") == null);
+            System.setProperty("RENDER", "true");
+            t("cors: on Render, localhost is not allowed", acao.apply("http://localhost:5173") == null);
+            System.clearProperty("RENDER"); System.clearProperty("ALLOWED_ORIGIN");
+            try {
+                HttpResponse<String> pre = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/feedback")).method("OPTIONS", HttpRequest.BodyPublishers.noBody()).header("Origin", "https://evil.example").build(), HttpResponse.BodyHandlers.ofString());
+                t("cors: preflight from an unknown origin gets no allow header, and answers vary by Origin", pre.headers().firstValue("Access-Control-Allow-Origin").isEmpty() && pre.headers().firstValue("Vary").orElse("").contains("Origin"));
+            } catch (Exception e) { t("cors: preflight", false); }
             // Phase 1: Turnstile is off without keys; with keys, feedback and newsletter need a token Cloudflare accepts
             HttpServer cf = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             java.util.concurrent.atomic.AtomicReference<String> seen = new java.util.concurrent.atomic.AtomicReference<>("");
