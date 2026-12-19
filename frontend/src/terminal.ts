@@ -215,7 +215,7 @@ function paint(): void {
   m.innerHTML = `<div class="qtm">
 <div class="qtm-pv" role="note"><b>Preview.</b> The Terminal is not public yet: market-data licenses are under review. Data is delayed and for learning only, not advice. <button type="button" class="chip" data-a="off">Turn preview off</button></div>
 <div class="qtm-bar"><div role="group" aria-label="Layout">${([1, 2, 4] as const).map(n => `<button type="button" class="chip ${st.layout === n ? 'on' : ''}" data-l="${n}" aria-pressed="${st.layout === n}">${n === 1 ? 'One panel' : n === 2 ? 'Two panels' : 'Four panels'}</button>`).join('')}</div>
-<div role="group" aria-label="Presets"><button type="button" class="chip" data-p="student">Student preset</button><button type="button" class="chip" data-p="pro">Pro preset</button></div></div>
+<div role="group" aria-label="Presets"><button type="button" class="chip" data-p="student">Student preset</button><button type="button" class="chip" data-p="pro">Professional preset</button></div></div>
 <p class="vh" id="qtm-help">Type a module and ticker, like EQUITY MSFT, NEWS, COMPARE AAPL MSFT, CALENDAR or FILINGS KO. A ticker alone keeps the module. Press Enter to run.</p>
 <div class="qtm-g l${st.layout}">${st.panels.slice(0, st.layout).map((_, i) => panelHtml(i)).join('')}</div>
 <p class="qtm-tip mu">Type <b>EQUITY MSFT</b>, <b>NEWS</b>, <b>COMPARE AAPL MSFT</b>, <b>CALENDAR</b> or <b>FILINGS KO</b> in a panel. Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> to jump anywhere.</p></div>`;
@@ -273,7 +273,7 @@ function wire(): void {
     const t = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
     if (!t) return;
     if (t.dataset.l) { st.layout = +t.dataset.l as 1 | 2 | 4; save(); paint(); (document.querySelector(`.qtm-bar [data-l="${st.layout}"]`) as HTMLElement | null)?.focus(); }
-    else if (t.dataset.p) { st = clone(PRESETS[t.dataset.p]); save(); track('term_preset_' + t.dataset.p); paint(); qtoast(`${t.dataset.p === 'student' ? 'Student' : 'Pro'} preset loaded.`); }
+    else if (t.dataset.p) { st = clone(PRESETS[t.dataset.p]); save(); track('term_preset_' + t.dataset.p); paint(); qtoast(`${t.dataset.p === 'student' ? 'Student' : 'Professional'} preset loaded.`); }
     else if (t.dataset.a === 'off') { try { localStorage.removeItem(FLAG); } catch { /* ignore */ } go('#/markets'); }
   }));
 }
