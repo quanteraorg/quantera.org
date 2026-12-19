@@ -19,7 +19,10 @@
   --q-dur-fast:120ms;--q-dur-base:200ms;--q-dur-slow:360ms;
   --q-ease-out:cubic-bezier(.2,.8,.2,1);--q-ease-in-out:cubic-bezier(.65,0,.35,1);--q-ease-spring:cubic-bezier(.34,1.56,.64,1);
   --q-lift:-3px;--q-press:1px;
-  /* Light theme values (the default) */
+}
+/* Light theme values (the default). .qds-light lets a block show light inside a dark page (design gallery). */
+:root,.qds-light{
+  color-scheme:light;
   --q-canvas:#E2E3E6;--q-surface:#F4F5F7;--q-raised:#FFFFFF;--q-sunken:#D8DADE;
   --q-ink:#121318;--q-ink-2:#464A55;--q-hairline:rgba(18,19,24,.10);--q-hairline-strong:rgba(18,19,24,.18);
   --q-up:#22C55E;--q-up-ink:#0F6633;--q-up-fill:#15803D;--q-up-soft:#DDF5E5;--q-up-soft-2:#BDEBCC;
@@ -36,7 +39,9 @@
   --q-shadow-press:inset 0 2px 4px rgba(18,19,24,.14),0 1px 1px rgba(18,19,24,.04);
   --q-highlight:inset 0 1px 0 rgba(255,255,255,.85);
 }
-:root[data-theme="dark"]{
+:root[data-theme="dark"] .qds-light{color-scheme:light}
+:root[data-theme="dark"],.qds-dark{
+  color-scheme:dark;
   --q-canvas:#0B0D12;--q-surface:#141821;--q-raised:#1B202B;--q-sunken:#07080C;
   --q-ink:#F2EEE6;--q-ink-2:#A3ABBB;--q-hairline:rgba(242,238,230,.09);--q-hairline-strong:rgba(242,238,230,.16);
   --q-up:#22C55E;--q-up-ink:#34D06F;--q-up-fill:#15803D;--q-up-soft:#0F3B23;--q-up-soft-2:#145A33;
