@@ -175,7 +175,7 @@ const CSS = `
 .qds-skel{display:block;height:18px;border-radius:8px;background:linear-gradient(90deg,var(--q-sunken),var(--q-raised),var(--q-sunken));background-size:200% 100%;animation:qds-sh 1.4s linear infinite}
 .qds-skel-s{width:60%;height:12px}
 @keyframes qds-sh{to{background-position:-200% 0}}
-.qds-stat{border-radius:var(--q-r-card);padding:var(--q-pad,var(--q-sp-6));display:grid;gap:var(--q-sp-2);box-shadow:var(--q-shadow-2),var(--q-highlight);color:var(--q-ink);min-width:0}
+.qds-stat{border-radius:var(--q-r-card);padding:var(--q-pad,var(--q-sp-6));display:grid;gap:var(--q-sp-2);align-content:start;box-shadow:var(--q-shadow-2),var(--q-highlight);color:var(--q-ink);min-width:0}
 .qds-stat-gain{background:linear-gradient(150deg,var(--q-up-soft),var(--q-up-soft-2))}
 .qds-stat-loss{background:linear-gradient(150deg,var(--q-dn-soft),var(--q-dn-soft-2))}
 .qds-stat-neutral{background:linear-gradient(150deg,var(--q-info-soft),var(--q-info-soft-2))}
