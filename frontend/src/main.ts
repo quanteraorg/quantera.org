@@ -40,6 +40,7 @@ import { initChartTable } from './charttable';
 import { initFilings } from './filings';
 import { initTerminal } from './terminal';
 import { initEngage } from './engage';
+import { initDesignSystem } from './designsystem';
 
 initStates();
 initMotion();
@@ -81,3 +82,4 @@ initChartTable();
 initFilings();
 initTerminal();
 initEngage();
+initDesignSystem();
