@@ -71,6 +71,7 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
         ${Headline(pro ? 'Research desk.' : 'Your dashboard.', { level: 1, italic: pro ? 'What moved, and why.' : 'Learn by doing.' })}</div>
         ${ctx.seg}
       </div>
+      <h2 class="qds-sr">Your practice figures, watchlist, markets and news</h2>
       <div class="qds-grid qd-grid">
         <div id="qd-val">${GradientStatCard({ label: 'Practice portfolio', state: 'loading' })}</div>
         <div id="qd-day">${GradientStatCard({ label: 'Practice day change', state: 'loading' })}</div>
