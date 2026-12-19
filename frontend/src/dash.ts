@@ -5,15 +5,20 @@
 // Rules: every figure shows its source and time; missing data is said to be missing, never filled in; no buy/sell
 // verdicts or "recommended" wording; practice figures are always labelled "Practice" (virtual money, on this device).
 import {
-  BarChartSoft, BentoCard, FloatingSidebar, GradientStatCard, Headline, ListRows, MonoLabel, PillToggle, StatusChip,
+  BarChartSoft, BentoCard, GradientStatCard, Headline, ListRows, MonoLabel, PillToggle, StatusChip,
   ensureDsCss, signed, wireDs,
 } from './ds/components';
 
 declare function PTL(): { cash: number; pos: Record<string, { q: number; cost: number; ccy?: string }>; hist: unknown[]; start: number };
 declare const WL: Set<string> | undefined;
+declare const MockProvider: { universe: (string | number)[][] } | undefined;
+/** Company name for a symbol from the app's own list, or '' when it isn't known (then only the symbol is shown). */
+const nameOf = (sym: string): string => {
+  try { const r = typeof MockProvider !== 'undefined' && MockProvider ? MockProvider.universe.find(u => u[0] === sym) : undefined; return r ? String(r[1]).replace(/\s*\((small|mid|large) cap\)$/i, '') : ''; } catch { return ''; }
+};
 
 export type View = 'student' | 'professional';
-export interface DashCtx { seg: string; lessons: { done: number; total: number; next?: { id: string; title: string } } }
+export interface DashCtx { seg: string; more?: (host: HTMLElement) => void; lessons: { done: number; total: number; next?: { id: string; title: string } } }
 
 interface Quote { symbol: string; name?: string; price: number | null; change?: number | null; changePct?: number | null; asOf?: string; time?: string; source?: string; currency?: string }
 interface Bar { t: string; c: number }
@@ -57,20 +62,17 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
   const A = practice(), wl = typeof WL !== 'undefined' && WL ? [...WL] : [];
   const nHold = A ? Object.keys(A.pos).length : 0;
   m.innerHTML = `<div class="qd qds${pro ? ' qds-dense' : ''}">
-    <aside class="qd-side">${FloatingSidebar({ label: 'Dashboard sections', items: [
-      { text: 'Dashboard', href: '#/dashboard', icon: '◆', current: true },
-      { text: 'Watchlist', href: '#/trade', icon: '☆', count: wl.length },
-      { text: 'Practice portfolio', href: '#/portfolio', icon: '◔', count: nHold },
-      { text: 'Lessons done', href: '#/learn', icon: '▤', count: ctx.lessons.done },
-      { text: 'Research', href: '#/research', icon: '⌕' },
-      { text: 'Settings', href: '#/settings', icon: '⚙' },
-    ] })}</aside>
     <div class="qd-main">
       <div class="qd-top">
         <div><p class="qd-crumb">${MonoLabel('Quantera')} <span aria-hidden="true">/</span> ${MonoLabel('Dashboard')} <span aria-hidden="true">/</span> ${MonoLabel(pro ? 'Professional' : 'Student', 'brand')}</p>
         ${Headline(pro ? 'Research desk.' : 'Your dashboard.', { level: 1, italic: pro ? 'What moved, and why.' : 'Learn by doing.' })}</div>
         ${ctx.seg}
       </div>
+      <ul class="qd-counts" aria-label="Your numbers">
+        <li><a href="#/trade"><span class="qd-cn">${wl.length}</span> on your watchlist</a></li>
+        <li><a href="#/portfolio"><span class="qd-cn">${nHold}</span> practice holding${nHold === 1 ? '' : 's'}</a></li>
+        <li><a href="#/learn"><span class="qd-cn">${ctx.lessons.done}</span> of ${ctx.lessons.total} lessons done</a></li>
+      </ul>
       <h2 class="qds-sr">Your practice figures, watchlist, markets and news</h2>
       <div class="qds-grid qd-grid">
         <div id="qd-val">${GradientStatCard({ label: 'Practice portfolio', state: 'loading' })}</div>
@@ -80,6 +82,7 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
         <div id="qd-wl" class="qd-cell">${BentoCard({ label: 'Watchlist', title: 'Your watchlist', state: 'loading', what: 'watchlist prices' })}</div>
         <div id="qd-news" class="qd-cell qds-span-3">${BentoCard({ label: 'News', title: wl.length ? 'News about your watchlist' : 'Market news', state: 'loading', what: 'news' })}</div>
       </div>
+      ${ctx.more ? '<h2 class="qds-sr">More for you</h2><div class="qds-grid qd-grid qd-more"></div>' : ''}
       <p class="qd-foot">Practice figures use virtual money and are saved ${typeof QAUTH !== 'undefined' && QAUTH && (QAUTH as { user?: unknown }).user ? 'to your account' : 'on this device'}; nothing real is bought or sold. Prices may be delayed up to 15 minutes. For education, not investment advice.</p>
     </div></div>`;
   const root = m.querySelector<HTMLElement>('.qd')!;
@@ -89,6 +92,8 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
   void marketBlock(root, pro);
   void watchBlock(root, wl, pro);
   void newsBlock(root, wl, pro);
+  const more = root.querySelector<HTMLElement>('.qd-more');
+  if (more && ctx.more) { try { ctx.more(more); } catch { more.innerHTML = BentoCard({ label: 'More', title: 'More for you', state: 'error', what: 'these blocks', retry: 'route' }); } }
 }
 
 async function practiceBlocks(root: HTMLElement, A: ReturnType<typeof PTL> | null, pro: boolean, ctx: DashCtx): Promise<void> {
@@ -179,7 +184,7 @@ async function watchBlock(root: HTMLElement, wl: string[], pro: boolean): Promis
   const syms = wl.slice(0, pro ? 12 : 5), d = await quotes(syms);
   if (!d) { set(root, 'qd-wl', `<div id="qd-wl" class="qd-cell">${BentoCard({ label: 'Watchlist', title, state: 'error', what: 'watchlist prices', retry: 'route' })}</div>`); return; }
   const Q = new Map(d.quotes.map(q => [q.symbol, q]));
-  const rows = syms.map(s => { const q = Q.get(s); return { title: s, href: '#/asset/' + encodeURIComponent(s), sub: q ? (pro ? `${q.name || s} · ${etTime(q.time || q.asOf)}` : q.name || s) : 'Price not available', value: q && q.price != null ? usd(q.price) : undefined, change: q && q.changePct != null ? q.changePct : undefined }; });
+  const rows = syms.map(s => { const q = Q.get(s); return { title: s, href: '#/asset/' + encodeURIComponent(s), sub: q ? (pro ? [q.name || nameOf(s), etTime(q.time || q.asOf)].filter(Boolean).join(' · ') : (q.name || nameOf(s) || undefined)) : 'Price not available', value: q && q.price != null ? usd(q.price) : undefined, change: q && q.changePct != null ? q.changePct : undefined }; });
   const miss = d.missing && d.missing.length ? ` · not available: ${d.missing.join(', ')}` : '';
   set(root, 'qd-wl', `<div id="qd-wl" class="qd-cell">${BentoCard({ label: 'Watchlist', title, body: `${ListRows(rows, { label: 'Watchlist prices' })}<p class="qd-src">${e(srcLine(d.quotes) + miss)}${wl.length > syms.length ? ` · showing ${syms.length} of ${wl.length}` : ''}</p><p><a href="#/trade">Edit watchlist →</a></p>` })}</div>`);
 }
@@ -203,14 +208,20 @@ declare const QAUTH: unknown;
 declare function route(): void;
 
 const CSS = `
-.qd{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start;padding:8px 0 40px}
-.qd-side{min-width:0}
-.qd-side .qds-dock{width:100%;box-sizing:border-box}
+.qd{padding:8px 0 40px}
+.qd-counts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.qd-counts a{display:inline-flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:999px;background:var(--q-raised);border:1px solid var(--q-hairline);color:var(--q-ink-2);text-decoration:none;font-size:13.5px}
+.qd-counts a:hover{color:var(--q-ink);border-color:var(--q-ink-2)}
+.qd-counts a:focus-visible{outline:2px solid var(--q-link);outline-offset:2px}
+.qd-cn{font:600 15px/1 var(--q-font-mono);color:var(--q-ink)}
 .qd-main{display:grid;gap:20px;min-width:0;background:var(--q-canvas);border-radius:var(--q-r-card-lg);padding:clamp(16px,2.4vw,28px)}
 .qd-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .qd-crumb{margin:0 0 6px;display:flex;gap:6px;align-items:center;color:var(--q-ink-2)}
-.qd-grid{align-items:stretch}
+.qd-grid{align-items:start}
 .qd-grid>div{display:grid}
+.qd-more .qds-card h4{margin:0}
+.qd-main>*,.qd-grid>*,.qd-grid .qds-card,.qd-grid .qds-card>*{min-width:0}
+.qd-more .qx-tw{overflow-x:auto;max-width:100%}
 .qd-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .qd-src{font-size:12px;color:var(--q-ink-2);margin:0}
 .qd-foot{font-size:12.5px;color:var(--q-ink-2);margin:0}
@@ -227,6 +238,6 @@ const CSS = `
 .qd-nm{font-size:12px;color:var(--q-ink-2);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .qd-tk{font:500 11px/1 var(--q-font-mono);padding:3px 7px;border-radius:999px;background:var(--q-info-soft);color:var(--q-info-ink);text-decoration:none}
 .qd .qds-card a,.qd .qd-src a{color:var(--q-link)}
-@media(max-width:1000px){.qd{grid-template-columns:1fr}.qd-side .qds-dock{display:block}.qd-side .qds-dock ul{display:flex;overflow-x:auto;gap:4px;position:relative}.qd-side .qds-dock a{white-space:nowrap}.qds-dense .qd-news{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.qds-dense .qd-news{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.qd-news,.qds-dense .qd-news{grid-template-columns:1fr}}
 `;

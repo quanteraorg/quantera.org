@@ -13,6 +13,9 @@
 //   - Homepage: a short "Two ways to use Quantera" section with a path into each.
 import { renderDashboard } from './dash';
 import { prefs } from './prefs';
+import { library } from './library';
+import { quizScores } from './learning';
+import { BentoCard } from './ds/components';
 
 declare function MODE(): string | null;
 declare function setMode_(m: string): void;
@@ -255,6 +258,120 @@ function chooser(): void {
 }
 (window as unknown as { QX_CHOOSE: () => void }).QX_CHOOSE = chooser;
 
+function quiz(el: HTMLElement, id: string | null): void {
+  const q = id && LX[id] && LX[id].q ? LX[id].q![0] : null;
+  if (!q) { el.innerHTML = '<p class="mu">Every lesson ends with a short quiz.</p>'; return; }
+  el.innerHTML = `<div class="qx-q"><span class="tag">From “${esc(lessonTitle(id!))}”</span><p class="q" style="font-size:14.5px">${q[0]}</p>${q[1].map((o, i) => `<button type="button" class="op" data-i="${i}">${o}</button>`).join('')}<div class="res" hidden></div></div>`;
+  el.querySelectorAll<HTMLButtonElement>('button.op').forEach(b => b.onclick = () => {
+    const i = +(b.dataset.i || 0);
+    el.querySelectorAll<HTMLButtonElement>('button.op').forEach((x, j) => { x.disabled = true; x.classList.toggle('ok', j === q[2]); x.classList.toggle('no', j === i && i !== q[2]); });
+    const r = el.querySelector<HTMLElement>('.res')!; r.hidden = false;
+    r.innerHTML = `<b>${i === q[2] ? 'Correct.' : 'Not quite.'}</b> ${q[3]} <a href="#/lesson/${esc(id!)}">Take the full lesson →</a>`;
+    track('dash_quiz_' + (i === q[2] ? 'right' : 'wrong'));
+  });
+}
+async function plainMarkets(el: HTMLElement): Promise<void> {
+  const d = await getJSON<{ quotes: Quote[] }>('/api/quotes?symbols=' + encodeURIComponent(INDICES.map(x => x[0]).join(',')));
+  const q = d && d.quotes ? d.quotes : [];
+  const sp = q.find(x => x.symbol === '^GSPC'), nd = q.find(x => x.symbol === '^NDX');
+  if (!sp) { el.innerHTML = fail('Market data'); return; }
+  const dir = (v?: number | null) => v == null ? 'was unchanged' : v >= 0 ? `rose ${fmt(Math.abs(v))}%` : `fell ${fmt(Math.abs(v))}%`;
+  el.innerHTML = `<p>The <b>S&amp;P 500</b>, a basket of about 500 of the largest US companies, ${dir(sp.changePct)} in its latest session${nd ? `, and the <b>Nasdaq 100</b>, which leans toward technology companies, ${dir(nd.changePct)}` : ''}.</p>
+    <p class="mu" style="font-size:13.5px">A move of 1% or more in a day is large for a whole market. Indexes show the average; individual stocks can move very differently.</p>
+    <p class="src">${esc(sp.source || 'Market data')}${sp.time ? ' · ' + when(sp.time) : ''} · may be delayed</p><a class="lnk" href="#/markets">See all markets →</a> · <a class="lnk" href="#/lesson/stock">What is a stock? →</a>`;
+}
+async function featured(el: HTMLElement): Promise<void> {
+  const sym = FEATURED[((dayIndex() % FEATURED.length) + FEATURED.length) % FEATURED.length];
+  const [q, o] = await Promise.all([getJSON<Quote>('/api/quote?symbol=' + sym), getJSON<{ name?: string; sector?: string; industry?: string; marketCap?: number | null }>('/api/overview?symbol=' + sym)]);
+  if (!q) { el.innerHTML = fail('Today’s featured company'); return; }
+  el.innerHTML = `<h4>${esc(o && o.name || sym)} <span class="mu" style="font:500 13px Manrope,sans-serif">${esc(sym)}</span></h4>
+    <p class="mu">${esc([o && o.sector, o && o.industry !== o.sector ? o.industry : ''].filter(Boolean).join(' · ') || 'Industry not available')}</p>
+    <div class="qx-stats"><div><b>${money(q.price)}</b><small>share price</small></div><div><b class="${cls(q.changePct)}">${pct(q.changePct)}</b><small>latest day</small></div><div><b>${big(o && o.marketCap)}</b><small>market value</small></div></div>
+    <p style="margin-top:12px"><b>Three questions to investigate</b></p><ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.7"><li>How does it make money? <a href="#/asset/${sym}">Overview</a></li><li>Is its revenue growing? <a href="#/asset/${sym}">Financials</a> · <a href="#/lesson/income">lesson</a></li><li>What do investors pay for its profit? <a href="#/lesson/pe">The P/E ratio</a></li></ol>
+    <p class="src">Price: ${esc(q.source || 'market data')}${q.time ? ' · ' + when(q.time) : ''} · may be delayed. Chosen in rotation for learning, not as a recommendation.</p>`;
+}
+async function research(el: HTMLElement, who: Mode): Promise<void> {
+  let lib; try { lib = await library(); } catch { lib = null; }
+  if (!lib) { el.innerHTML = fail('The research library'); return; }
+  const read = LS<string[]>('q_rread', []);
+  const arts = [...lib.articles] as (typeof lib.articles[number] & { updated?: string; classification?: string })[];
+  if (who === 'student') {
+    const recent = read.map(s => arts.find(a => a.slug === s)).filter(Boolean).slice(0, 2) as typeof arts;
+    const pick = recent.length ? recent : arts.slice(0, 2);
+    el.innerHTML = `<p class="mu" style="font-size:13.5px">${recent.length ? 'Recently viewed' : 'Start with a study'}</p><ul class="qx-ls">${pick.map(a => `<li><a href="#/research/${esc(a.slug)}"><span><b>${esc(a.title)}</b><small>${esc(a.category)} · ${when(a.date)}${a.updated ? ' · updated ' + when(a.updated) : ''} · ${a.readMinutes || 5} min</small></span></a></li>`).join('')}</ul><a class="lnk" href="#/research">All research →</a>`;
+    return;
+  }
+  const sorted = arts.sort((a, b) => (b.updated || b.date).localeCompare(a.updated || a.date));
+  el.innerHTML = `<div class="qx-tw"><table class="qx-t"><thead><tr><th>Study</th><th>Type</th><th>Published</th><th>Updated</th><th class="r">Read</th></tr></thead><tbody>${sorted.map(a => `<tr><td><a href="#/research/${esc(a.slug)}">${esc(a.title)}</a>${read.includes(a.slug) ? ' <small class="mu">· read</small>' : ''}</td><td>${esc(a.classification || a.category)}</td><td>${when(a.date)}</td><td>${a.updated ? when(a.updated) : '—'}</td><td class="r">${a.readMinutes || 5} min</td></tr>`).join('')}</tbody></table></div><a class="lnk" href="#/research">Research library →</a>`;
+}
+async function macro(el: HTMLElement): Promise<void> {
+  const d = await getJSON<{ items: { id: string; name: string; unit: string; value: number; prev: number; date: string }[]; source?: string }>('/api/macro');
+  if (!d || !d.items) { el.innerHTML = fail('Economic data'); return; }
+  const pick = ['CPIAUCSL', 'CPILFESL', 'UNRATE', 'PAYEMS', 'A191RL1Q225SBEA', 'DFF', 'DGS2', 'DGS10', 'T10Y2Y', 'MORTGAGE30US'];
+  const rows = pick.map(id => d.items.find(i => i.id === id)).filter(Boolean) as typeof d.items;
+  const u = (v: number, unit: string) => unit === '%' ? fmt(v) + '%' : unit === 'k' ? fmt(v, 0) + 'k' : unit === 'pts' ? fmt(v) + ' pts' : fmt(v);
+  el.innerHTML = `<div class="qx-tw"><table class="qx-t"><thead><tr><th>Indicator</th><th class="r">Latest</th><th class="r">Previous</th><th class="r">Period</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="r">${u(r.value, r.unit)}</td><td class="r mu">${r.prev == null ? '—' : u(r.prev, r.unit)}</td><td class="r mu">${when(r.date)}</td></tr>`).join('')}</tbody></table></div><p class="src">${esc(d.source || 'FRED')}. Inflation figures are year-over-year changes.</p><a class="lnk" href="#/macro">All economic data →</a>`;
+}
+
+// ---------- the dashboard's further blocks (restored Dec 2026: nothing that was on the dashboard is dropped) ----------
+// The six cards at the top come from dash.ts; these follow them, built from the same card component. Each keeps
+// the code it had before, so its data, states and sources are unchanged; only headings that read like advice
+// were reworded ("Recommended lessons" -> "Your next lessons", "Featured company" -> "Company to explore",
+// "Research for you" -> "Research to explore").
+const card = (id: string, label: string, title: string, inner: string, span: 1 | 2 | 3 = 1) => BentoCard({ label, title, span, body: `<div id="${id}">${inner}</div>` });
+
+function moreStudent(host: HTMLElement): void {
+  const S = (() => { try { return STATS(); } catch { return null; } })();
+  const done = typeof DONE !== 'undefined' ? DONE : new Set<string>();
+  const lessons = lessonsInOrder(), total = lessons.length, nDone = lessons.filter(l => done.has(l.id)).length;
+  const pf = prefs(), order = ['Beginner', 'Intermediate', 'Advanced'], start = pf.level ? order.indexOf(pf.level) : 0, topics = new Set(pf.topics || []);
+  const next = lessons.filter(l => !done.has(l.id)).map(l => ({ l, s: (order.indexOf(l.level) >= start ? 0 : 10) + Math.abs(order.indexOf(l.level) - start) * 2 + (topics.size && !topics.has(l.cat) ? 1 : 0) }))
+    .sort((a, b) => a.s - b.s).slice(0, 3).map(x => x.l);
+  const daily = LS<{ day?: string; done?: boolean; total?: number; days?: number }>('q_daily', {});
+  const cxLog = LS<CxLog>(CXKEY, {}), cxN = Object.keys(cxLog).length, cxOk = Object.values(cxLog).filter(x => x.ok).length;
+  const qs = quizScores(), qk = Object.keys(qs), qAvg = qk.length ? Math.round(qk.reduce((t, k) => t + qs[k].best / Math.max(1, qs[k].n), 0) / qk.length * 100) : null;
+  const retry = qk.filter(k => qs[k].best < qs[k].n).sort((a, b) => qs[a].best / qs[a].n - qs[b].best / qs[b].n).slice(0, 3);
+  const quizLesson = lessons.find(l => !done.has(l.id) && LX && LX[l.id] && LX[l.id].q && LX[l.id].q!.length) || lessons.find(l => LX && LX[l.id] && LX[l.id].q);
+  const steps: [string, string][] = [];
+  if (!done.has('intro')) steps.push(['#/lesson/intro', 'Start with the Introduction to investing (about 10 minutes)']);
+  if (!S || S.trades < 1) steps.push(['#/trade', 'Place your first practice trade with virtual money']);
+  if (!LS<string[]>('q_rread', []).length) steps.push(['#/research', 'Read a research study and see how it uses sources']);
+  steps.push(['#/insights', 'Compare how different companies reacted to the same news']);
+  if (nDone >= 5) steps.push(['#/statex', 'Answer analyst questions from a real company’s statements']);
+  host.insertAdjacentHTML('beforeend',
+    card('qx-cxb', 'Learn', 'Today’s concept challenge', '', 2) +
+    card('qx-prog', 'Progress', 'Your progress', `<div class="qx-meter" role="img" aria-label="${nDone} of ${total} lessons completed"><i style="width:${total ? Math.round(nDone / total * 100) : 0}%"></i></div>
+     <p><b>${nDone} of ${total}</b> lessons completed</p>
+     <div class="qx-stats"><div><b>${S ? S.streak : 0}</b><small>day streak</small></div><div><b>${daily.total || 0}</b><small>challenge XP</small></div><div><b>${cxN ? cxOk + '/' + cxN : '0'}</b><small>concept challenges right</small></div><div><b>${qAvg == null ? '—' : qAvg + '%'}</b><small>quiz average${qk.length ? ` (${qk.length} quiz${qk.length === 1 ? '' : 'zes'})` : ''}</small></div></div>
+     <p class="src">${typeof QAUTH !== 'undefined' && QAUTH && QAUTH.user ? 'Saved to your account.' : 'Saved on this device. <a href="#/settings">Create a free account</a> to keep it everywhere.'}</p>`) +
+    card('qx-next', 'Lessons', 'Your next lessons', `${next.length ? `<ul class="qx-ls">${next.map(l => `<li><a href="#/lesson/${esc(l.id)}"><span class="qx-lv ${esc(l.level)}">${esc(l.level)}</span><span><b>${esc(l.title)}</b><small>${esc(l.desc)}</small></span></a></li>`).join('')}</ul>` : '<p>You’ve completed every lesson. Try the Professional dashboard, or revisit a lesson’s quiz.</p>'}
+     <a class="lnk" href="#/learn">See all ${total} lessons by level →</a>`, 2) +
+    card('qx-dn', 'Daily', 'Daily news challenge', `<p>${daily.day === dayKey() && daily.done ? 'Done for today. Come back tomorrow for a new story.' : 'Read one real news story, decide how it might affect the company, then see what the stock actually did.'}</p><a class="btn p" href="#/learn">${daily.day === dayKey() && daily.done ? 'Review it' : 'Start the news challenge'}</a>
+     <h4 style="margin-top:16px;font:700 14px/1.3 var(--q-font-text)">Quick quiz</h4><div id="qx-qz"></div>${retry.length ? `<h4 style="margin-top:16px;font:700 14px/1.3 var(--q-font-text)">Quizzes to retry</h4><ul class="qx-ls">${retry.map(k => `<li><a href="#/lesson/${esc(k)}"><span><b>${esc(lessonTitle(k))}</b><small>Best score ${qs[k].best} of ${qs[k].n}</small></span></a></li>`).join('')}</ul>` : ''}`) +
+    card('qx-mkb', 'Markets', 'Markets in plain English', skel()) +
+    card('qx-fcb', 'Explore', 'Company to explore', skel()) +
+    card('qx-rrb', 'Research', 'Research to explore', skel(2)) +
+    card('qx-ns', 'Next', 'Things to try next', `<ul class="qx-ls">${steps.slice(0, 4).map(s => `<li><a href="${s[0]}"><span><b>${esc(s[1])}</b></span></a></li>`).join('')}</ul>`, 2));
+  cxHtml(todaysCx(), host.querySelector<HTMLElement>('#qx-cxb')!);
+  quiz(host.querySelector<HTMLElement>('#qx-qz')!, quizLesson ? quizLesson.id : null);
+  plainMarkets(host.querySelector<HTMLElement>('#qx-mkb')!);
+  featured(host.querySelector<HTMLElement>('#qx-fcb')!);
+  research(host.querySelector<HTMLElement>('#qx-rrb')!, 'student');
+}
+
+function morePro(host: HTMLElement): void {
+  host.insertAdjacentHTML('beforeend',
+    card('qx-rsb', 'Research', 'Research and updates', skel(), 2) +
+    card('qx-in', 'Insights', 'Insights', `<p>Measure how differently companies reacted to the same news: each move split into the market’s part and the company-specific part, compared with the stock’s normal day.</p>
+     <p class="mu" style="font-size:13.5px">Daily closing prices; beta against the S&P 500 from the 120 trading days before the news; one event per company, no significance test. It shows association, not cause.</p><a class="btn p" href="#/insights">Open Insights</a> <a class="lnk" href="/insights">Methodology →</a>`) +
+    card('qx-mcb', 'Economy', 'Economic indicators', skel(4), 2) +
+    card('qx-tl', 'Tools', 'Analysis tools', `<div class="qx-tw"><table class="qx-t"><tbody>
+     ${[['#/stocks', 'Company research', 'SEC financial statements, valuation in context, earnings history, competitors'], ['#/screener', 'Screener', 'Filter US stocks by size, valuation, growth and profitability'], ['#/compare', 'Compare', 'Two or more companies side by side'], ['#/valuation/AAPL', 'Valuation', 'Discounted cash flow model with editable assumptions'], ['#/statex', 'Statement exercises', 'Analyst questions answered from SEC filings'], ['#/private', 'Private companies', 'Estimated valuations and funding rounds (estimates, clearly labeled)']].map(t => `<tr><td><a href="${t[0]}">${t[1]}</a></td><td class="mu">${t[2]}</td></tr>`).join('')}
+     </tbody></table></div>`));
+  research(host.querySelector<HTMLElement>('#qx-rsb')!, 'professional');
+  macro(host.querySelector<HTMLElement>('#qx-mcb')!);
+}
+
 // ---------- the dashboard route ----------
 function seg(active: Mode): string {
   return `<div class="qx-seg" role="navigation" aria-label="Choose a dashboard"><a href="#/dashboard/student" class="${active === 'student' ? 'on' : ''}" aria-current="${active === 'student' ? 'page' : 'false'}">Student</a><a href="#/dashboard/professional" class="${active === 'professional' ? 'on' : ''}" aria-current="${active === 'professional' ? 'page' : 'false'}">Professional</a></div>`;
@@ -266,7 +383,7 @@ function dashboard(arg?: string): void {
   const mine = saved(), view: Mode = asked || mine || 'student';
   const done = typeof DONE !== 'undefined' ? DONE : new Set<string>();
   const lessons = lessonsInOrder(), nx = lessons.find(l => !done.has(l.id));
-  renderDashboard(m, view, { seg: seg(view), lessons: { done: lessons.filter(l => done.has(l.id)).length, total: lessons.length, next: nx ? { id: nx.id, title: nx.title } : undefined } });
+  renderDashboard(m, view, { more: view === 'student' ? moreStudent : morePro, seg: seg(view), lessons: { done: lessons.filter(l => done.has(l.id)).length, total: lessons.length, next: nx ? { id: nx.id, title: nx.title } : undefined } });
   const host = m.querySelector('.qd-main');
   if (host && view !== mine) {
     host.insertAdjacentHTML('afterbegin', `<div class="qx-pv" role="status"><span>${mine ? `You’re previewing the ${view === 'student' ? 'Student' : 'Professional'} dashboard. Your experience is ${mine === 'student' ? 'Student' : 'Professional'}.` : `You’re previewing the ${view === 'student' ? 'Student' : 'Professional'} experience.`}</span><button class="btn p" data-use="${view}">Use ${view === 'student' ? 'Student' : 'Professional'}</button>${mine ? '' : '<button class="btn" data-ch="1">Compare both</button>'}</div>`);

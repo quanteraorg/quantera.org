@@ -2,13 +2,14 @@
 //   1. Search that covers everything: research studies, lessons, concepts (the glossary) and tools are added to the
 //      existing company and private-company results, grouped, with arrow-key navigation.
 //   2. "Continue where you left off": recently viewed companies, the last lesson and recent research.
-//   3. Saved research and the weekly research brief on both dashboards.
+//   3. Continue, the weekly research brief, saved research and Personalize on both dashboards.
 //   4. Preferences (prefs.ts): Student level and topics drive lesson recommendations; Professional industries and the
 //      default research view. Stored in this browser and synced to the account, nothing else.
 //   5. Company pages link to Quantera research on that company and to the lessons behind their numbers.
 //   6. Feedback form: report wrong data, a bug, request a company, suggest a lesson or a feature.
 import { library } from './library';
 import { prefs, setPrefs, PREFKEY, type Level, type Depth } from './prefs';
+import { BentoCard } from './ds/components';
 
 declare const GL: [string, string][];
 declare function isSimple(): boolean;
@@ -132,12 +133,6 @@ function remember(): void {
 }
 
 // ---------- 3. dashboard additions ----------
-function sectionsHtml(pro: boolean): string {
-  return `<section class="qx-c qx-cl" aria-labelledby="qe-cl"><h3 id="qe-cl">Continue where you left off</h3><div id="qe-clb"></div></section>
-    <section class="qx-c ${pro ? 'w8' : 'w8'} qx-wb" aria-labelledby="qe-wb"><h3 id="qe-wb">Weekly research brief</h3><div id="qe-wbb"><div class="qx-skel"></div><div class="qx-skel" style="width:70%"></div></div></section>
-    <section class="qx-c" aria-labelledby="qe-sv"><h3 id="qe-sv">Saved research</h3><div id="qe-svb"></div></section>
-    <section class="qx-c ${pro ? 'w8' : 'w8'} qx-pf" aria-labelledby="qe-pf"><h3 id="qe-pf">Personalize</h3><div id="qe-pfb"></div></section>`;
-}
 
 async function cont(el: HTMLElement): Promise<void> {
   const rv = LS<{ s: string; t: number }[]>(RVC, []).slice(0, 4), rl = LS<{ id: string; t: number } | null>(RVL, null), read = LS<string[]>('q_rread', []).slice(0, 2);
@@ -182,30 +177,20 @@ function personalize(el: HTMLElement, pro: boolean): void {
        <label>Preferred industries</label>${inds.length ? chips('industries', inds) : '<p class="mu">Industries appear as research is published.</p>'}
        <p class="src">Followed companies are your <a href="#/trade">watchlist</a>. ${note()}</p>`
     : `<label>Lesson level<select data-p="level"><option value="">Start from the beginning</option>${['Beginner', 'Intermediate', 'Advanced'].map(v => `<option${p.level === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-       <label>Favorite topics</label>${chips('topics', cats)}<p class="src">Recommended lessons and the concept challenge follow these. ${note()}</p>`;
+       <label>Favorite topics</label>${chips('topics', cats)}<p class="src">Your next lessons and the concept challenge follow these. ${note()}</p>`;
   el.querySelectorAll<HTMLSelectElement>('select[data-p]').forEach(s => s.onchange = () => { const q = prefs(); const k = s.dataset.p as 'level' | 'depth'; if (s.value) (q as Record<string, unknown>)[k] = s.value as Level | Depth; else delete q[k]; setPrefs(q); track('pref_' + k); route(); });
   el.querySelectorAll<HTMLButtonElement>('button[data-k]').forEach(b => b.onclick = () => { const q = prefs(), k = b.dataset.k as 'topics' | 'industries', v = b.dataset.v!, l = new Set(q[k] || []); l.has(v) ? l.delete(v) : l.add(v); q[k] = [...l]; setPrefs(q); b.setAttribute('aria-pressed', String(l.has(v))); track('pref_' + k); });
 }
 const note = () => (typeof QAUTH !== 'undefined' && QAUTH && QAUTH.user ? 'Saved to your account.' : 'Saved in this browser only. With a free account it syncs to your other devices. Nothing else is collected.');
 
-// Row by row, so every row fills the 12-column grid (sections were sized before these extra ones were added).
-function layout(g: HTMLElement, pro: boolean): void {
-  const sec = (id: string) => g.querySelector<HTMLElement>(`#${id}`)?.closest<HTMLElement>('section') || null;
-  const order = pro
-    ? [['qe-cl', 4], ['qx-rs', 8], ['qx-in', 4], ['qe-wb', 8], ['qe-sv', 4], ['qx-mi', 8], ['qx-wl', 6], ['qx-mc', 6], ['qx-nw', 8], ['qx-pp', 4], ['qx-tl', 8], ['qe-pf', 4]]
-    : [['qe-cl', 4], ['qx-next', 8], ['qx-prog', 4], ['qx-cx', 8], ['qx-dn', 4], ['qe-wb', 8], ['qe-sv', 4], ['qx-mk', 8], ['qx-fc', 8], ['qx-pf', 4], ['qx-rr', 4], ['qx-ns', 4], ['qe-pf', 4]];
-  for (const [id, span] of order as [string, number][]) { const el = sec(id); if (!el) continue; el.classList.remove('w6', 'w8', 'w12'); if (span !== 4) el.classList.add('w' + span); g.appendChild(el); }
-}
-
+// The dashboard (dash.ts) leaves a ".qd-more" grid below its six blocks; these four cards join the restored
+// ones there, built from the same card component: Continue first, the brief next, Saved and Personalize last.
 function addToDashboard(): void {
-  const m = document.getElementById('m'), g = m?.querySelector('.qx-dash .qx-g'); if (!m || !g || g.querySelector('#qe-cl')) return;
-  const pro = !!m.querySelector('.qx-seg a.on[href$="professional"]');
-  const anchor = pro ? g.querySelector('#qx-mi')?.closest('section') : g.querySelector('#qx-mk')?.closest('section');
-  const tmp = document.createElement('div'); tmp.innerHTML = sectionsHtml(pro);
-  const [cl, wb, sv, pf] = [...tmp.children] as HTMLElement[];
-  if (anchor) anchor.before(wb, sv); else g.append(wb, sv);
-  g.prepend(cl); g.append(pf);
-  layout(g as HTMLElement, pro);
+  const m = document.getElementById('m'), g = m?.querySelector<HTMLElement>('.qd .qd-more'); if (!m || !g || g.querySelector('#qe-clb')) return;
+  const pro = !!m.querySelector('.qds-dense');
+  const card = (id: string, label: string, title: string, cls: string, span: 1 | 2, inner = '') => BentoCard({ label, title, span, body: `<div id="${id}" class="${cls}">${inner}</div>` });
+  g.insertAdjacentHTML('afterbegin', card('qe-clb', 'Continue', 'Continue where you left off', 'qx-cl', 1) + card('qe-wbb', 'Research', 'Weekly research brief', 'qx-wb', 2, '<div class="qx-skel"></div><div class="qx-skel" style="width:70%"></div>'));
+  g.insertAdjacentHTML('beforeend', card('qe-svb', 'Research', 'Saved research', '', 1) + card('qe-pfb', 'Settings', 'Personalize', 'qx-pf', 2));
   cont(m.querySelector('#qe-clb')!); brief(m.querySelector('#qe-wbb')!, pro); saved(m.querySelector('#qe-svb')!); personalize(m.querySelector('#qe-pfb')!, pro);
 }
 

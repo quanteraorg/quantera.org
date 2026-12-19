@@ -101,7 +101,7 @@ export function BarChartSoft(o: { title: string; bars: { label: string; value: n
     <figcaption class="qds-bars-t">${e(o.title)}</figcaption>
     <div class="qds-bars-plot" aria-hidden="true">${o.bars.map(b => {
       const tone = o.signedColours ? (b.value > 0 ? 'qds-bar-up' : b.value < 0 ? 'qds-bar-dn' : '') : '';
-      return `<div class="qds-bar-col"><div class="qds-bar ${tone}" style="height:${Math.max(4, Math.round(Math.abs(b.value) / max * 100))}%"></div><span class="qds-bar-l">${e(b.label)}</span></div>`;
+      return `<div class="qds-bar-col"><div class="qds-bar ${tone}" style="height:${Math.max(4, Math.round(Math.abs(b.value) / max * 100))}%"></div><span class="qds-bar-l">${e(b.label)}</span><span class="qds-bar-v ${tone.replace('qds-bar-', 'qds-v-')}">${o.signedColours ? (b.value > 0 ? '▲ ' : b.value < 0 ? '▼ ' : '') : ''}${e(fmtv(b.value))}</span></div>`;
     }).join('')}</div>
     <p class="qds-sr">${e(summary)}</p>
     <table class="qds-sr"><caption>${e(o.title)}</caption><tbody>${o.bars.map(b => `<tr><th scope="row">${e(b.label)}</th><td>${e(fmtv(b.value))}</td></tr>`).join('')}</tbody></table>
@@ -165,7 +165,7 @@ const CSS = `
 .qds-chip-muted{background:transparent;border-color:var(--q-hairline-strong);color:var(--q-ink-2)}
 .qds-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--q-pad-gap,var(--q-sp-5))}
 .qds-span-2{grid-column:span 2}.qds-span-3{grid-column:1/-1}
-@media(max-width:760px){.qds-grid{grid-template-columns:1fr}.qds-span-2,.qds-span-3{grid-column:auto}}
+@media(max-width:760px){.qds-grid{grid-template-columns:minmax(0,1fr)}.qds-span-2,.qds-span-3{grid-column:auto}}
 .qds-card{background:var(--q-surface);border-radius:var(--q-r-card);padding:var(--q-pad,var(--q-sp-6));box-shadow:var(--q-shadow-2),var(--q-highlight);border:1px solid var(--q-hairline);display:grid;gap:var(--q-sp-3);align-content:start;min-width:0}
 .qds-card-t{font-family:var(--q-font-text);font-size:var(--q-fs-lg);font-weight:700;margin:0;color:var(--q-ink)}
 .qds-card p{margin:0;color:var(--q-ink-2);line-height:1.55}
@@ -210,8 +210,10 @@ a.qds-row:hover{transform:translateY(var(--q-lift))}
 .qds-row-v{font-family:var(--q-font-mono);font-weight:500}
 .qds-bars{margin:0;display:grid;gap:var(--q-sp-3)}
 .qds-bars-t{font-weight:700}
-.qds-bars-plot{display:flex;align-items:flex-end;gap:var(--q-sp-2);height:160px}
-.qds-bar-col{flex:1;display:grid;grid-template-rows:1fr auto;height:100%;gap:6px;min-width:0}
+.qds-bar-v{font:500 11px/1.2 var(--q-font-mono);color:var(--q-ink-2);white-space:nowrap;text-align:center}.qds-v-up{color:var(--q-up-ink)}.qds-v-dn{color:var(--q-dn-ink)}
+@media(max-width:640px){.qds-bars-plot{gap:4px}.qds-bar-v{font-size:10px;white-space:normal;overflow-wrap:anywhere}}
+.qds-bars-plot{display:flex;align-items:flex-end;gap:var(--q-sp-2);height:180px}
+.qds-bar-col{flex:1;display:grid;grid-template-rows:1fr auto auto;height:100%;gap:6px;min-width:0}
 .qds-bar{align-self:end;border-radius:12px 12px 6px 6px;background:linear-gradient(180deg,var(--q-info),var(--q-info-soft-2));box-shadow:var(--q-highlight)}
 .qds-bar-up{background:linear-gradient(180deg,var(--q-up),var(--q-up-soft-2))}
 .qds-bar-dn{background:linear-gradient(180deg,var(--q-dn),var(--q-dn-soft-2))}
