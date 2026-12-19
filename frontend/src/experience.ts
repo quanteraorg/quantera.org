@@ -13,6 +13,7 @@
 //   - Homepage: a short "Two ways to use Quantera" section with a path into each.
 import { renderDashboard } from './dash';
 import { prefs } from './prefs';
+import { needsOnboarding, onboarding } from './progress';
 
 declare function MODE(): string | null;
 declare function setMode_(m: string): void;
@@ -267,6 +268,7 @@ function dashboard(arg?: string): void {
   const done = typeof DONE !== 'undefined' ? DONE : new Set<string>();
   const lessons = lessonsInOrder(), nx = lessons.find(l => !done.has(l.id));
   renderDashboard(m, view, { seg: seg(view), lessons: { done: lessons.filter(l => done.has(l.id)).length, total: lessons.length, next: nx ? { id: nx.id, title: nx.title } : undefined } });
+  const cxb = m.querySelector<HTMLElement>('#qp-cx'); if (cxb) cxHtml(todaysCx(), cxb);
   const host = m.querySelector('.qd-main');
   if (host && view !== mine) {
     host.insertAdjacentHTML('afterbegin', `<div class="qx-pv" role="status"><span>${mine ? `You’re previewing the ${view === 'student' ? 'Student' : 'Professional'} dashboard. Your experience is ${mine === 'student' ? 'Student' : 'Professional'}.` : `You’re previewing the ${view === 'student' ? 'Student' : 'Professional'} experience.`}</span><button class="btn p" data-use="${view}">Use ${view === 'student' ? 'Student' : 'Professional'}</button>${mine ? '' : '<button class="btn" data-ch="1">Compare both</button>'}</div>`);
@@ -323,5 +325,10 @@ export function initExperience(): void {
   // Instagram) sees what they came for, with the small inline "How do you want to use Quantera?" strip instead.
   const landing = location.hash.split('/')[1] || '';
   if (landing === 'dashboard')
-    setTimeout(() => { if (!saved() && LS<number>('q_mnd', 0) < 1 && !document.querySelector('.qm,.qx-ov')) chooser(); }, 1200);
+    setTimeout(() => {
+      if (document.querySelector('.qm,.qx-ov,.qp-ov')) return;
+      // first visit: the short onboarding (it includes the Student / Professional choice); the old chooser only for anyone who skipped it before choosing
+      if (!saved() && needsOnboarding() && LS<number>('q_mnd', 0) < 1) onboarding();
+      else if (!saved() && LS<number>('q_mnd', 0) < 1) chooser();
+    }, 1200);
 }

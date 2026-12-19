@@ -160,3 +160,25 @@ test('DCF start: banks, a missing price, or no FCF are refused without guessing'
   assert.equal(startingInputs(ST(), NaN).why, 'price');
   assert.equal(startingInputs(ST({ cashflow: [] }), 100).why, 'fcf');
 });
+
+// Progress engine (xp.ts): the week key used by the weekly XP leaderboard, and the named levels.
+import { weekKey, levelFor, LEVELS } from '../src/xp.ts';
+
+test('Weeks: ISO weeks start on Monday; the days around New Year belong to the right year', () => {
+  assert.equal(weekKey('2026-12-19'), '2026-W51'); // Saturday
+  assert.equal(weekKey('2026-12-14'), '2026-W51'); // Monday
+  assert.equal(weekKey('2026-12-20'), '2026-W51'); // Sunday
+  assert.equal(weekKey('2026-12-21'), '2026-W52');
+  assert.equal(weekKey('2027-01-01'), '2026-W53'); // Friday 1 Jan 2027 is in 2026's last week
+  assert.equal(weekKey('2027-01-04'), '2027-W01');
+});
+
+test('Levels: thresholds 0 / 150 / 500 / 1200 / 2500, with progress to the next level', () => {
+  assert.deepEqual(LEVELS.map(l => l[1]), [0, 150, 500, 1200, 2500]);
+  assert.equal(levelFor(0).name, 'Beginner');
+  assert.equal(levelFor(149).name, 'Beginner');
+  assert.equal(levelFor(150).name, 'Explorer');
+  const r = levelFor(325); // halfway from 150 to 500
+  assert.equal(r.name, 'Explorer'); assert.equal(r.into, 175); assert.equal(r.need, 350); assert.equal(r.pct, 50);
+  const top = levelFor(9999); assert.equal(top.name, 'Strategist'); assert.equal(top.next, null); assert.equal(top.pct, 100);
+});

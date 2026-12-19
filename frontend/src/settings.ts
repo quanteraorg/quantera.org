@@ -32,7 +32,7 @@ const SECS: Sec[] = [
   { id: 'qs-profile', label: 'Profile', icon: '◉', panels: ['st-profile', 'st-lb'] },
   { id: 'qs-look', label: 'Appearance', icon: '◐', panels: ['st-look', 'qs-motion', 'qsnd-set'] },
   { id: 'qs-tools', label: 'Charts and trading', icon: '▦', panels: ['st-charts', 'st-trade'] },
-  { id: 'qs-notify', label: 'Notifications', icon: '◔', panels: ['st-alerts'] },
+  { id: 'qs-notify', label: 'Notifications', icon: '◔', panels: ['qs-np', 'st-alerts'] },
   { id: 'qs-data', label: 'Privacy and data', icon: '▤', panels: ['st-data', 'qpv', 'qs-danger'] },
   { id: 'qs-sec', label: 'Security', icon: '⚿', panels: ['qs-security'] },
   { id: 'qs-about', label: 'About and legal', icon: 'ⓘ', panels: ['qs-legal'] },

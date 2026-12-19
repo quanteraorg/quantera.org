@@ -10,7 +10,9 @@
     "unit": "node --test unit.mjs",
     "live": "node live-api.mjs",
     "syntax": "node -e \"new Function(require('fs').readFileSync('../public/app.js','utf8'))\"",
-    "colours": "node colours.mjs"
+    "colours": "node colours.mjs",
+    "progress": "node progress.mjs",
+    "consent": "node consent.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.2",

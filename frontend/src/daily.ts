@@ -3,6 +3,8 @@
 // Learning only: nothing here rewards trading. The news step never claims a "right answer";
 // it shows what the stock actually did and why one headline rarely explains a move.
 
+import { level as named, totalXP } from './progress';
+
 interface Daily { day: string; done: boolean; xp: number; total: number; days: number; matched: number; hist: string[] }
 interface NewsSym { symbol: string; changePct: number | null }
 interface Article { title: string; source?: string; url?: string; publishedAt?: string; symbols?: NewsSym[] }
@@ -11,7 +13,6 @@ type Call = 'up' | 'down' | 'mixed';
 const KEY = 'q_daily';
 const today = () => { const x = new Date(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 const load = (): Daily => ({ day: '', done: false, xp: 0, total: 0, days: 0, matched: 0, hist: [], ...LS<Partial<Daily>>(KEY, {}) });
-const level = (total: number) => { let lv = 1, need = 50, left = total; while (left >= need) { left -= need; lv++; need += 25; } return { lv, into: left, need }; };
 const seed = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); };
 const streak = () => { const s = LS<{ c: number; l: string }>('q_streak', { c: 0, l: '' }); const y = new Date(Date.now() - 864e5); const yd = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`; return s.l === today() || s.l === yd ? s.c : 0; };
 
@@ -56,11 +57,11 @@ function burst(from: Element): void {
 }
 
 function header(d: Daily): string {
-  const lv = level(d.total), st = streak(), pct = d.day === today() && d.done ? 100 : 0;
+  const xp = totalXP(), lv = named(xp), st = streak(), pct = d.day === today() && d.done ? 100 : 0;
   return `<div class="qd-h"><div class="qd-ring" style="--p:${pct}" title="Daily goal"><span>${pct === 100 ? '✓' : '◎'}</span></div>
     <div class="qd-t"><b>${pct === 100 ? 'Daily goal complete' : 'Today’s challenge'}</b><span>${pct === 100 ? 'Come back tomorrow to keep your streak going.' : 'One news story, two quick questions. About two minutes.'}</span>
-    <div class="qd-lv" title="${lv.into} of ${lv.need} XP to level ${lv.lv + 1}"><i style="width:${Math.round(lv.into / lv.need * 100)}%"></i></div></div>
-    <div class="qd-stats"><div class="qd-stat"><b>${st}</b><small>day streak</small></div><div class="qd-stat"><b>${d.total}</b><small>XP</small></div><div class="qd-stat"><b>${lv.lv}</b><small>level</small></div></div></div>`;
+    <div class="qd-lv" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${lv.pct}" aria-label="${lv.next ? `${lv.into} of ${lv.need} XP to ${lv.next[0]}` : 'Top level reached'}" title="${lv.next ? `${lv.into} of ${lv.need} XP to ${lv.next[0]}` : 'Top level reached'}"><i style="width:${lv.pct}%"></i></div></div>
+    <div class="qd-stats"><div class="qd-stat"><b>${st}</b><small>day streak</small></div><div class="qd-stat"><b>${xp}</b><small>XP</small></div><a class="qd-stat" href="#/progress" style="color:inherit;text-decoration:none"><b>${lv.name}</b><small>level · progress</small></a></div></div>`;
 }
 
 async function pickStory(): Promise<{ a: Article; s: NewsSym; spx: number | null } | null> {
