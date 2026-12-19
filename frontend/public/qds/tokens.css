@@ -1,0 +1,59 @@
+/* Quantera design tokens ("Quantera Light 3D", Phase 2, Dec 2026).
+   New names only (--q-*), so loading this file changes nothing on existing pages. Components in src/ds use them.
+   Colour roles (owner decision; this is a financial site):
+     green (--q-up)   = gain only          red (--q-dn)   = loss or risk only
+     purple (--q-info)= neutral or info    gold (--q-gold)= brand accent      blue (--q-link) = links and focus
+   No coral, orange or teal anywhere: coral reads as "down". Gains and losses always carry a sign (+/−) and an arrow too.
+   "-ink" values are for text and pass WCAG AA (4.5:1) on every surface of their theme; see docs/design-tokens.md. */
+:root{
+  /* Type */
+  --q-font-display:'Fraunces',Georgia,'Times New Roman',serif;
+  --q-font-text:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --q-font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --q-fs-xs:12px;--q-fs-sm:13px;--q-fs-md:15px;--q-fs-lg:18px;--q-fs-xl:24px;--q-fs-2xl:34px;--q-fs-3xl:52px;
+  /* Space (4 px steps) */
+  --q-sp-1:4px;--q-sp-2:8px;--q-sp-3:12px;--q-sp-4:16px;--q-sp-5:20px;--q-sp-6:24px;--q-sp-8:32px;--q-sp-10:40px;--q-sp-12:48px;--q-sp-16:64px;
+  /* Shape */
+  --q-r-card:32px;--q-r-card-lg:36px;--q-r-card-sm:28px;--q-r-input:14px;--q-r-pill:999px;--q-r-chip:10px;
+  /* Motion */
+  --q-dur-fast:120ms;--q-dur-base:200ms;--q-dur-slow:360ms;
+  --q-ease-out:cubic-bezier(.2,.8,.2,1);--q-ease-in-out:cubic-bezier(.65,0,.35,1);--q-ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --q-lift:-3px;--q-press:1px;
+}
+/* Light theme values (the default). .qds-light lets a block show light inside a dark page (design gallery). */
+:root,.qds-light{
+  color-scheme:light;
+  --q-canvas:#E2E3E6;--q-surface:#F4F5F7;--q-raised:#FFFFFF;--q-sunken:#D8DADE;
+  --q-ink:#121318;--q-ink-2:#464A55;--q-hairline:rgba(18,19,24,.10);--q-hairline-strong:rgba(18,19,24,.18);
+  --q-up:#22C55E;--q-up-ink:#0F6633;--q-up-fill:#15803D;--q-up-soft:#DDF5E5;--q-up-soft-2:#BDEBCC;
+  --q-dn:#FF4D4F;--q-dn-ink:#A30F1C;--q-dn-fill:#C8102E;--q-dn-soft:#FBE1E2;--q-dn-soft-2:#F5C2C5;
+  --q-info:#A47BFF;--q-info-ink:#5B2BC4;--q-info-soft:#ECE4FF;--q-info-soft-2:#D9CBFF;
+  --q-gold:#C8A96A;--q-gold-ink:#6E5418;--q-gold-soft:#F5EBD5;--q-gold-soft-2:#E9D6AC;
+  --q-link:#1C47C9;--q-focus:#1C47C9;
+  --q-on-fill:#FFFFFF;
+  --q-dock:#16181F;--q-dock-ink:#F2EEE6;--q-dock-ink-2:#A3ABBB;
+  /* Layered soft shadows (2–3 layers) */
+  --q-shadow-1:0 1px 1px rgba(18,19,24,.04),0 2px 6px rgba(18,19,24,.06);
+  --q-shadow-2:0 1px 2px rgba(18,19,24,.05),0 6px 16px rgba(18,19,24,.08),0 18px 40px rgba(18,19,24,.06);
+  --q-shadow-3:0 2px 4px rgba(18,19,24,.06),0 12px 28px rgba(18,19,24,.12),0 30px 60px rgba(18,19,24,.10);
+  --q-shadow-press:inset 0 2px 4px rgba(18,19,24,.14),0 1px 1px rgba(18,19,24,.04);
+  --q-highlight:inset 0 1px 0 rgba(255,255,255,.85);
+}
+:root[data-theme="dark"],.qds-dark{
+  color-scheme:dark;
+  --q-canvas:#0B0D12;--q-surface:#141821;--q-raised:#1B202B;--q-sunken:#07080C;
+  --q-ink:#F2EEE6;--q-ink-2:#A3ABBB;--q-hairline:rgba(242,238,230,.09);--q-hairline-strong:rgba(242,238,230,.16);
+  --q-up:#22C55E;--q-up-ink:#34D06F;--q-up-fill:#15803D;--q-up-soft:#0F3B23;--q-up-soft-2:#145A33;
+  --q-dn:#FF4D4F;--q-dn-ink:#FF6B6D;--q-dn-fill:#C8102E;--q-dn-soft:#4A1417;--q-dn-soft-2:#6B1C20;
+  --q-info:#A47BFF;--q-info-ink:#B79BFF;--q-info-soft:#2A1D57;--q-info-soft-2:#3D2A7D;
+  --q-gold:#C8A96A;--q-gold-ink:#D4B57A;--q-gold-soft:#3A2E14;--q-gold-soft-2:#54421D;
+  --q-link:#6FA3FF;--q-focus:#6FA3FF;
+  --q-on-fill:#FFFFFF;
+  --q-dock:#20242E;--q-dock-ink:#F2EEE6;--q-dock-ink-2:#A3ABBB;
+  --q-shadow-1:0 1px 1px rgba(0,0,0,.30),0 2px 6px rgba(0,0,0,.30);
+  --q-shadow-2:0 1px 2px rgba(0,0,0,.35),0 6px 16px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.30);
+  --q-shadow-3:0 2px 4px rgba(0,0,0,.40),0 12px 28px rgba(0,0,0,.45),0 30px 60px rgba(0,0,0,.40);
+  --q-shadow-press:inset 0 2px 5px rgba(0,0,0,.50);
+  --q-highlight:inset 0 1px 0 rgba(255,255,255,.06);
+}
+@media (prefers-reduced-motion:reduce){:root{--q-dur-fast:0ms;--q-dur-base:0ms;--q-dur-slow:0ms;--q-lift:0px;--q-press:0px}}
