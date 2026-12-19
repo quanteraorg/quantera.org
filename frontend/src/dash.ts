@@ -222,6 +222,9 @@ const CSS = `
 .qd-more .qds-card h4{margin:0}
 .qd-main>*,.qd-grid>*,.qd-grid .qds-card,.qd-grid .qds-card>*{min-width:0}
 .qd-more .qx-tw{overflow-x:auto;max-width:100%}
+.qd-more .qds-card a:not(.btn){text-decoration:underline;text-underline-offset:2px}
+.qd-more .qx-ls a,.qd-more .qx-t a{text-decoration:none}
+.qd-more a.lnk{display:inline-block;min-height:24px;padding:4px 0;line-height:16px}
 .qd-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .qd-src{font-size:12px;color:var(--q-ink-2);margin:0}
 .qd-foot{font-size:12.5px;color:var(--q-ink-2);margin:0}
