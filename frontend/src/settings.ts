@@ -42,11 +42,11 @@ const OLD: Record<string, string> = { profile: 'qs-profile', look: 'qs-look', ch
 
 const CSS = `
 .qs{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:start;max-width:1120px}
-.qs-nav{position:sticky;top:96px;display:grid;gap:4px;padding:10px;border-radius:var(--q-r-card,28px);background:var(--q-dock,#16181F);box-shadow:var(--q-shadow-3,none)}
-.qs-nav a{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:999px;color:#E9EAEE;text-decoration:none;font-weight:600;font-size:14px}
+.qs-nav{position:sticky;top:96px;display:grid;gap:4px;padding:10px;border-radius:var(--q-r-card,28px);background:var(--q-dock);box-shadow:var(--q-shadow-3,none)}
+.qs-nav a{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:999px;color:var(--q-dock-ink-2);text-decoration:none;font-weight:600;font-size:14px}
 .qs-nav a:hover{background:rgba(255,255,255,.08)}
-.qs-nav a[aria-current=true]{background:#F4F5F7;color:#121318}
-.qs-nav a:focus-visible{outline:2px solid #8FB0FF;outline-offset:2px}
+.qs-nav a[aria-current=true]{background:rgba(255,255,255,.14);color:var(--q-dock-ink)}
+.qs-nav a:focus-visible{outline:3px solid var(--q-gold);outline-offset:2px}
 .qs-nav i{font-style:normal;width:18px;text-align:center;opacity:.85}
 .qs-main{display:grid;gap:34px;min-width:0;max-width:none}
 .qs-main section{display:grid;gap:14px;scroll-margin-top:96px}
