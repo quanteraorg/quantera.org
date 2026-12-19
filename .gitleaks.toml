@@ -1,0 +1,9 @@
+# gitleaks: the default rules, plus one allowance. Supabase "publishable" keys are meant to be shipped to browsers
+# (row-level security protects the data), so they are not secrets. The server-only service key looks different
+# ("sb_secret_..." or a service_role JWT) and is still caught.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Supabase publishable (browser) keys are public by design"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]{10,}''']

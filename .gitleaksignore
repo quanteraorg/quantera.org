@@ -1,0 +1,10 @@
+# Findings checked by hand and confirmed NOT secret (gitleaks fingerprints: commit:file:rule:line). Add a line here only
+# after checking that the value is public by design or fake.
+# Fake push-subscription keys in a browser test (endpoint .../fcm/send/test-abcdefgh)
+f55b5a30ecaf53d75e4203611a76dadc6b3efcec:frontend/tests/interact.mjs:generic-api-key:397
+# IndexNow key: public by design (the site serves it as /<key>.txt so search engines can verify ownership)
+1ddb7ce73a28bef670be772c083efa1d39c6e337:frontend/scripts/indexnow.js:generic-api-key:3
+d2753af34a4d9b172eb6d54a517ea27d8eb322e1:frontend/scripts/indexnow.js:generic-api-key:3
+# Supabase publishable (browser) key: public by design; access is controlled by row-level security
+8d515c5e270cbe4e0e2ccdecf7c35cc0aebe3ed4:frontend/public/index.html:generic-api-key:960
+f6a0b3e6089073990b70ff9070242d42a4bb27d5:frontend/public/app.js:generic-api-key:928
