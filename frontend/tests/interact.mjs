@@ -26,7 +26,7 @@ const fail = (where, what) => { failures.push(`${where}: ${what}`); };
 async function newPage(browser, size, mode = 'ok') {
   const phone = size === 'phone';
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_priv', '"all"'); } catch (e) {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); localStorage.setItem('q_priv', '"all"'); } catch (e) {} });
   const page = await ctx.newPage();
   await useFixtures(page, mode);
   const errors = [];

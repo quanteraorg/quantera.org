@@ -53,7 +53,7 @@ try {
   for (const theme of ['dark', 'light']) {
     for (const [w, h, size] of SIZES) {
       const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: size === 'phone', hasTouch: size === 'phone' });
-      await page.addInitScript(t => { try { localStorage.setItem('q_theme', JSON.stringify(t)); localStorage.setItem('q_mnd', '1'); } catch (e) {} }, theme);
+      await page.addInitScript(t => { try { localStorage.setItem('q_theme', JSON.stringify(t)); localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); } catch (e) {} }, theme);
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.goto(BASE + '/');
@@ -117,7 +117,7 @@ try {
   // Big screens: the interface scales up to fill the display (public/fit.js), and pointer positions must still line up.
   {
     const page = await browser.newPage({ viewport: { width: 2560, height: 1440 } });
-    await page.addInitScript(() => { try { localStorage.setItem('q_mnd', '1'); } catch (e) {} }); // not a first visit: no chooser
+    await page.addInitScript(() => { try { localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); } catch (e) {} }); // not a first visit: no chooser
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(BASE + '/#/markets'); await page.waitForTimeout(1500);

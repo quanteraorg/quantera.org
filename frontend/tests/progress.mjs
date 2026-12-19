@@ -8,7 +8,7 @@ const OUT = process.env.OUT;
 const fails = [], errs = [];
 const ok = (c, m) => { if (!c) fails.push(m); };
 const br = await chromium.launch();
-const seed = () => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('q_mode', '"simple"'); localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_onb', '{"done":true,"size":2}'); } };
+const seed = () => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('q_mode', '"simple"'); localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); localStorage.setItem('q_onb', '{"done":true,"size":2}'); } };
 for (const w of [390, 768, 1440]) {
   const p = await br.newPage({ viewport: { width: w, height: 900 } });
   p.on('pageerror', e => errs.push(`${w}px: ${e.message}`));
