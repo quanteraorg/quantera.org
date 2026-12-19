@@ -41,6 +41,7 @@ import { initFilings } from './filings';
 import { initTerminal } from './terminal';
 import { initEngage } from './engage';
 import { initDesignSystem } from './designsystem';
+import { initSettings } from './settings';
 
 initStates();
 initMotion();
@@ -83,3 +84,4 @@ initFilings();
 initTerminal();
 initEngage();
 initDesignSystem();
+initSettings();
