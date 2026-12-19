@@ -39,7 +39,6 @@
   --q-shadow-press:inset 0 2px 4px rgba(18,19,24,.14),0 1px 1px rgba(18,19,24,.04);
   --q-highlight:inset 0 1px 0 rgba(255,255,255,.85);
 }
-:root[data-theme="dark"] .qds-light{color-scheme:light}
 :root[data-theme="dark"],.qds-dark{
   color-scheme:dark;
   --q-canvas:#0B0D12;--q-surface:#141821;--q-raised:#1B202B;--q-sunken:#07080C;
