@@ -15,7 +15,7 @@ const failures = [];
 
 async function open(browser, mode) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_priv', '"all"'); } catch (e) {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); localStorage.setItem('q_priv', '"all"'); } catch (e) {} });
   const page = await ctx.newPage();
   await useFixtures(page, mode);
   const errors = [];
@@ -52,7 +52,7 @@ const browser = await chromium.launch();
 // market data switched off: the server says market:false and every other call fails. Nothing invented may appear.
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_priv', '"all"'); } catch (e) {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); localStorage.setItem('q_priv', '"all"'); } catch (e) {} });
   const page = await ctx.newPage();
   await page.route('**/api/**', r => {
     const u = new URL(r.request().url());

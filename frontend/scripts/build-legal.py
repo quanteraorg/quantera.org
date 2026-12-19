@@ -7,7 +7,7 @@ The pages are plain HTML so they load fast, work without JavaScript and can be r
 import html, os
 
 UPDATED = 'November 29, 2026'
-PRIVACY_UPDATED = 'December 1, 2026'  # privacy policy corrected separately
+PRIVACY_UPDATED = 'December 19, 2026'  # privacy and cookies pages: Google Analytics, only if accepted
 SITE = 'https://quanteraorg.vercel.app'
 EMAIL = '<a href="mailto:quantera.org@gmail.com">quantera.org@gmail.com</a>'
 INSTAGRAM = '<a href="https://instagram.com/quantera.research" rel="noopener">@quantera.research on Instagram</a>'
@@ -22,7 +22,7 @@ HEAD_JS = ("<script>try{var t=JSON.parse(localStorage.getItem(\"q_theme\"));if(t
            "if(t!=\"dark\"){document.documentElement.dataset.theme=\"light\";document.querySelector(\"meta[name=theme-color]\").content=\"#f7f5f0\"}}catch(e){}</script>"
            "<script>(function(){var v=null;try{v=JSON.parse(localStorage.getItem('q_priv')||'null')}catch(e){}"
            "var sig=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';var ok=!sig&&(v?v==='all':true);"
-           "if(ok){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};var s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s)}})()</script>")
+           "if(ok){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};var s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s)}})()</script><script defer src=\"/ga.js\"></script>")
 
 FOOT = ('<footer>For education, not investment advice. <a href="/about">About Quantera</a> · <a href="/privacy">Privacy</a> · '
         '<a href="/cookies">Cookies</a> · <a href="/terms">Terms</a> · <a href="/accessibility">Accessibility</a></footer>')
@@ -42,7 +42,7 @@ def page(slug, title, desc, body):
             '</head><body><a href="#main" style="position:absolute;left:-999px" onfocus="this.style.left=\'12px\'" onblur="this.style.left=\'-999px\'">Skip to content</a>'
             '<header><a class="logo" href="/"><img src="/logo-mark.png" alt="" width="26" height="26">QUANTERA</a><nav><a href="/research">Research</a><a href="/stocks">Stocks</a>'
             '<a href="/private-companies">Private companies</a><a href="/learn">Learn</a><a class="cta" href="/#/markets">Open the app</a></nav></header>'
-            f'<main id="main"><h1>{t}</h1>' + ('' if slug == 'about' else f'<p>Last updated {PRIVACY_UPDATED if slug == "privacy" else UPDATED}.</p>') + f'\n{body}\n</main>{FOOT}</body></html>\n')
+            f'<main id="main"><h1>{t}</h1>' + ('' if slug == 'about' else f'<p>Last updated {PRIVACY_UPDATED if slug in ("privacy", "cookies") else UPDATED}.</p>') + f'\n{body}\n</main>{FOOT}</body></html>\n')
 
 
 PRIVACY = f"""
@@ -51,18 +51,19 @@ PRIVACY = f"""
 <p>{OPERATOR}, and it is not a bank, broker, investment adviser or research analyst. “We” and “us” in this policy mean its two founders. You can reach us at {CONTACT}.</p>
 <h2 id="summary">Summary</h2>
 <ul><li>You can use Quantera without an account. Most of what you do stays in your own browser.</li>
-<li>We set <b>no cookies</b>, show <b>no ads</b> and <b>never sell or share</b> your personal information for advertising.</li>
+<li>We set <b>no cookies unless you accept Google Analytics</b>, show <b>no ads</b> and <b>never sell or share</b> your personal information for advertising.</li>
 <li>Anonymous usage statistics and error reports help us improve the site. You can turn them off in <a href="/#/settings">Settings</a>, and they start off if your browser sends Global Privacy Control or Do Not Track.</li>
 <li>You can delete your account and everything stored with it yourself, in Settings.</li></ul>
 <h2 id="collect">What we collect</h2>
 <table><tr><th>What</th><th>When</th><th>Details</th></tr>
-<tr><td>Your data in this browser</td><td>Always (needed for the site to work)</td><td>Watchlists, paper portfolio and trades, trade journal, notes, research folders and thesis notes, lesson progress, quiz scores, challenge answers and streaks, recent reports, saved and read research studies, recently viewed companies and lessons, your reaction comparisons, your experience (Student or Professional), your preferences (lesson level, favorite topics, preferred industries, default research view) and settings (theme, layout, privacy choice). Stored in your browser’s local storage, not sent to us unless you create an account. See <a href="/cookies">Cookies and storage</a>.</td></tr>
+<tr><td>Your data in this browser</td><td>Always (needed for the site to work)</td><td>Watchlists, paper portfolio and trades, trade journal, notes, research folders and thesis notes, lesson progress, quiz scores, challenge answers and streaks, XP, achievements, research understanding checks, your daily goal and onboarding answers, which updates you want on your dashboard, recent reports, saved and read research studies, recently viewed companies and lessons, your reaction comparisons, your experience (Student or Professional), your preferences (lesson level, favorite topics, preferred industries, default research view) and settings (theme, layout, privacy choice). Stored in your browser’s local storage, not sent to us unless you create an account. See <a href="/cookies">Cookies and storage</a>.</td></tr>
 <tr><td>Account</td><td>Only if you create one</td><td>Your email address and a synced copy of some of the data above, so it follows you between devices: watchlists, paper portfolio and trades (the latest 300), price alerts, practice scores, the last stock you viewed and your practice mode. Everything else stays in this browser only. Sign-in is handled by our database provider, Supabase; we never see your password. If you sign in with Google, Google shares your email address and basic profile with us through Supabase.</td></tr>
-<tr><td>Leaderboard</td><td>Only if you join</td><td>The nickname you choose, your paper returns and number of trades, shown publicly. Please don’t use your real name. You can leave at any time.</td></tr>
+<tr><td>Leaderboard</td><td>Only if you join</td><td>The nickname you choose and your learning XP (this week and all-time), shown publicly. Nothing about your paper portfolio or its returns is shared. Please don’t use your real name. You can leave at any time.</td></tr>
 <tr><td>Waitlist and research updates</td><td>Only if you sign up</td><td>Your email address, what you signed up for (a plan, or an email when we publish new research) and which page you signed up from. We use it only for that, and you can ask us to remove it at any time.</td></tr>
 <tr><td>Feedback</td><td>Only if you send it</td><td>Your message, what it’s about, the page you were on, and your email if you choose to give it. Used only to reply and fix the site.</td></tr>
 <tr><td>Price alerts</td><td>Only if you turn on background alerts</td><td>The notification address your browser gives us and your alert settings (which symbol, at what price).</td></tr>
 <tr><td>Anonymous statistics</td><td>Unless you turn them off</td><td>Page views counted by Vercel Web Analytics, which uses no cookies and does not identify you across days; and counts of which features are used. Each feature count is stored as a separate entry (the feature name and time, nothing about you), such as “viewed the leaderboard”, with no name, email or ID attached.</td></tr>
+<tr><td>Google Analytics</td><td>Only if you accept it</td><td>The pages you view (including which company or lesson), how you use them (such as scrolling and links you click), how you found us, your approximate location, your browser and device type, and a random ID kept in a cookie so a returning visitor is counted once. Google receives your IP address with each request and says Google Analytics 4 does not store it. Advertising features are off, and we don’t send your name, email or account details.</td></tr>
 <tr><td>Error reports</td><td>Unless you turn them off</td><td>If a page breaks, a report goes to Sentry: the error, the page address, your browser and device type, and (once per visit, on large or touch screens) your screen size, so we can fix layout problems. No name, email or account details; sign-in tokens are removed before sending.</td></tr>
 <tr><td>Ask AI</td><td>Only when you use it</td><td>The text of your conversation (up to the last 20 messages) is sent from our server to an AI provider, Google (Gemini) or Anthropic (Claude), together with the public market data our server looks up for it. We don’t send your name, email or account details, but anything you type is sent, so please don’t include personal or sensitive information. Each provider handles requests under its own terms and may keep them for a limited time, for example to prevent abuse.</td></tr>
 <tr><td>AI deep research</td><td>When you open a report</td><td>Only the company’s ticker and public market data (filings, prices, ratios, headlines) are sent to the AI provider. Nothing about you.</td></tr>
@@ -71,12 +72,13 @@ PRIVACY = f"""
 <h2 id="why">Why we use it, and our legal bases</h2>
 <p>For visitors in the UK, EU and similar places, these are the legal bases we rely on:</p>
 <ul><li><b>To provide the service you ask for</b> (contract): your account, sync, alerts and the leaderboard you join.</li>
-<li><b>Consent</b>: the waitlist, the leaderboard and background alerts are opt-in, and you can withdraw at any time.</li>
+<li><b>Consent</b>: Google Analytics, the waitlist, the leaderboard and background alerts are opt-in, and you can withdraw at any time.</li>
 <li><b>Legitimate interests</b>: anonymous statistics and error reports to improve the site, and server logs to keep it secure. You can object at any time by turning statistics and error reports off in Settings.</li></ul>
 <h2 id="share">Who we share it with</h2>
 <p>We share personal information only with services that run Quantera for us, and only what each needs. We do not sell personal information, share it for cross-context behavioral advertising, or let anyone use it for their own marketing.</p>
 <table><tr><th>Service</th><th>What it does for us</th></tr>
 <tr><td>Vercel</td><td>Hosts the website; Web Analytics (cookieless page counts)</td></tr>
+<tr><td>Google Analytics</td><td>Visitor statistics, only if you accept</td></tr>
 <tr><td>Render</td><td>Runs our data server</td></tr>
 <tr><td>Supabase</td><td>Accounts, synced data, leaderboard, waitlist and alerts</td></tr>
 <tr><td>Sentry</td><td>Error reports</td></tr>
@@ -91,16 +93,18 @@ PRIVACY = f"""
 <li><b>Price alerts</b>: active alerts until you turn alerts off, delete your account, or your browser withdraws the address. Turning alerts off in this browser removes all of its alerts.</li>
 <li><b>Error reports</b>: kept by Sentry for up to 90 days.</li>
 <li><b>Statistics</b>: each feature count is stored as a separate entry (the feature name and time, nothing about you), until we delete them.</li>
+<li><b>Google Analytics</b>: cookies last up to 13 months after your latest visit; Google deletes visitor-level data within 14 months, and we keep summary totals.</li>
 <li><b>Server logs</b>: kept by our hosting providers for a short period, typically days.</li>
 <li><b>Data in your browser</b>: until you clear it.</li></ul>
 <h2 id="rights">Your rights and choices</h2>
 <p>Depending on where you live (for example under the GDPR and UK GDPR, California’s CCPA, or India’s Digital Personal Data Protection Act), you can ask to access, correct, download or delete your personal information, object to or restrict how we use it, and withdraw consent. We will not treat you differently for using these rights.</p>
 <ul><li><b>Delete everything</b>: open <a href="/#/settings">Settings</a>, choose Delete account and type DELETE. This removes your login, synced data, leaderboard entry, any waitlist sign-up or feedback under your account email, and this browser’s price alerts.</li>
+<li><b>Withdraw consent to Google Analytics</b>: untick it in <a href="/#/settings">Settings</a>. It stops at once and its cookies are deleted.</li>
 <li><b>Turn off statistics and error reports</b>: in <a href="/#/settings">Settings</a>. Global Privacy Control and Do Not Track signals are respected automatically.</li>
 <li><b>Remove your email from the waitlist or research updates</b>: deleting your account also removes waitlist and feedback entries made with the same email. For any others, reply to any email we sent you, or message us at {CONTACT}.</li>
 <li><b>Anything else</b>: message us at {CONTACT}. We reply within 30 days. If you’re not satisfied, you can complain to your local data protection authority.</li></ul>
 <h2 id="children">Children</h2>
-<p>Anyone can read Quantera without an account. You must be at least 13 to create an account, join the leaderboard, the waitlist or alerts. If you are under 18, or under the age of digital consent where you live, please use these features only with a parent’s or guardian’s permission. If you believe a child under 13 has given us personal information, contact us and we’ll delete it.</p>
+<p>Anyone can read Quantera without an account. You must be at least 13 to create an account, join the leaderboard, the waitlist or alerts. If you are under 18, or under the age of digital consent where you live, please use these features, and accept Google Analytics, only with a parent’s or guardian’s permission. If you believe a child under 13 has given us personal information, contact us and we’ll delete it.</p>
 <h2>Security</h2>
 <p>Connections are encrypted, passwords are handled by Supabase and never seen by us, database tables are protected by row-level security, and our API keys stay on our server. No system is perfectly secure, so please use a unique password.</p>
 <h2 id="contact">Contact and changes</h2>
@@ -140,7 +144,7 @@ TERMS = f"""
 """
 
 COOKIES = f"""
-<p><b>Quantera sets no cookies.</b> It uses your browser’s local storage, which works like a notebook kept only on your device, to remember your work and settings.</p>
+<p><b>Quantera sets no cookies unless you accept Google Analytics.</b> It uses your browser’s local storage, which works like a notebook kept only on your device, to remember your work and settings.</p>
 <h2>What’s stored on your device</h2>
 <table><tr><th>What</th><th>Why</th><th>Needed?</th></tr>
 <tr><td>Watchlists, paper portfolio, trades and trade journal</td><td>So your practice investing is still there next time</td><td>Yes, for those features</td></tr>
@@ -148,14 +152,17 @@ COOKIES = f"""
 <tr><td>Lesson progress, quiz scores, daily and concept challenge answers, streak, badges</td><td>To track your learning</td><td>Yes, for those features</td></tr>
 <tr><td>Settings: theme, Student or Professional experience, layouts, chart settings, dismissed tips</td><td>To remember how you like the site</td><td>Yes</td></tr>
 <tr><td>Preferences: lesson level, favorite topics, preferred industries, default research view; recently viewed companies and lessons</td><td>To recommend lessons and pick up where you left off</td><td>Yes</td></tr>
-<tr><td>Your privacy choice</td><td>To remember whether statistics and error reports are on</td><td>Yes</td></tr>
+<tr><td>Your privacy choice</td><td>To remember whether statistics, error reports and Google Analytics are on</td><td>Yes</td></tr>
 <tr><td>Sign-in session (only if you have an account)</td><td>To keep you signed in; issued by Supabase</td><td>Yes, for accounts</td></tr>
-<tr><td>Short-lived page memory (session storage)</td><td>Scroll positions and one-time notices during a visit; cleared when you close the tab</td><td>Yes</td></tr></table>
+<tr><td>Short-lived page memory (session storage)</td><td>Scroll positions and one-time notices during a visit; cleared when you close the tab</td><td>Yes</td></tr>
+<tr><td>Google Analytics cookies: _ga and _ga_M6882Y55Z5</td><td>A random ID and visit details, so visits and returning visitors are counted. Kept up to 13 months after your latest visit</td><td>No. Set only if you accept</td></tr></table>
 <p>None of this is used for advertising or to track you across other websites.</p>
+<h2>Google Analytics</h2>
+<p>We ask before using it. If you decline, or your browser sends Global Privacy Control or Do Not Track, nothing loads from Google Analytics and no cookie is set. Change your mind at any time in <a href="/#/settings">Settings</a>: turning it off deletes its cookies. Advertising features are switched off. See <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses this information</a>.</p>
 <h2>Statistics and error reports</h2>
 <p>Vercel Web Analytics counts page views without cookies or storage on your device. Sentry error reports don’t use cookies. Both are optional: turn them off in <a href="/#/settings">Settings</a> (or “Privacy choices” at the bottom of any page), and they stay off if your browser sends Global Privacy Control or Do Not Track.</p>
 <h2>Other websites</h2>
-<p>If you choose “Continue with Google”, you go to Google’s own sign-in page, where Google’s cookie policy applies. Links to news publishers and other sites take you to their websites, which have their own policies. Quantera doesn’t embed third-party ads, social media widgets or tracking pixels.</p>
+<p>If you choose “Continue with Google”, you go to Google’s own sign-in page, where Google’s cookie policy applies. Links to news publishers and other sites take you to their websites, which have their own policies. Quantera doesn’t embed third-party ads, social media widgets or advertising trackers.</p>
 <h2>How to clear it</h2>
 <p>Clear this site’s data in your browser settings, or delete your account in <a href="/#/settings">Settings</a>. Clearing browser data removes anything you haven’t synced to an account. More in our <a href="/privacy">privacy policy</a>.</p>
 """
@@ -252,7 +259,7 @@ PAGES = [
     ('about', 'About Quantera Research', 'Who runs Quantera Research, why it exists, how its research is checked and what you can do on the site.', ABOUT),
     ('privacy', 'Privacy policy', 'What Quantera collects, why, who it is shared with, how long it is kept and how to remove it.', PRIVACY),
     ('terms', 'Terms of use', 'The rules for using Quantera: education not advice, data limits, AI content, prices and refunds.', TERMS),
-    ('cookies', 'Cookies and storage', 'Quantera sets no cookies. What it stores in your browser, and why.', COOKIES),
+    ('cookies', 'Cookies and storage', 'Quantera sets no cookies unless you accept Google Analytics. What it stores in your browser, and why.', COOKIES),
     ('accessibility', 'Accessibility', 'How Quantera works for everyone, its known limitations and how to report a problem.', ACCESS),
 ]
 
