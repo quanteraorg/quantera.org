@@ -368,15 +368,32 @@ public final class Main {
         return m;
     }
 
+    /** The site itself. quantera.org is deliberately absent: that domain isn't ours. */
+    static final Set<String> CORS_SITE = Set.of("https://quanteraorg.vercel.app");
+    static final Pattern CORS_LOCAL = Pattern.compile("http://(localhost|127\\.0\\.0\\.1)(:\\d{1,5})?");
+    /**
+     * Which browser origins may read API answers directly: the site, any exact origin in ALLOWED_ORIGIN (comma-separated),
+     * and localhost for development, but only when the server isn't running on Render. Anything else gets no
+     * Access-Control-Allow-Origin, so the browser refuses to hand the answer to that page. (The site itself calls the API
+     * through its own domain, so it needs none of this; it matters for local development and anything added later.)
+     */
+    static boolean corsAllowed(String origin) {
+        if (origin == null || origin.isBlank()) return false;
+        if (CORS_SITE.contains(origin)) return true;
+        for (String a : cfg("ALLOWED_ORIGIN", "").split(",")) if (!a.isBlank() && a.trim().equals(origin)) return true;
+        return cfg("RENDER", null) == null && CORS_LOCAL.matcher(origin).matches();
+    }
+
     static void send(HttpExchange ex, int code, Object body, int ttl) throws IOException {
         byte[] b = Json.write(body).getBytes(StandardCharsets.UTF_8);
         Headers h = ex.getResponseHeaders();
         h.set("Content-Type", "application/json; charset=utf-8");
         h.set("X-Content-Type-Options", "nosniff");
         h.set("Cache-Control", ttl > 0 && code == 200 ? "public, max-age=" + Math.min(ttl, 30) + ", s-maxage=" + ttl + ", stale-while-revalidate=" + ttl * 4 : "no-store");
-        String origin = ex.getRequestHeaders().getFirst("Origin"), allowed = cfg("ALLOWED_ORIGIN", "");
-        if (origin != null && Arrays.asList(allowed.split(",")).contains(origin)) {
-            h.set("Access-Control-Allow-Origin", origin); h.set("Vary", "Origin");
+        String origin = ex.getRequestHeaders().getFirst("Origin");
+        h.set("Vary", "Origin");
+        if (corsAllowed(origin)) {
+            h.set("Access-Control-Allow-Origin", origin);
             h.set("Access-Control-Allow-Headers", "content-type"); h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
         }
         if (ex.getRequestMethod().equals("HEAD")) { ex.sendResponseHeaders(code, -1); ex.close(); return; } // HEAD responses carry no body
