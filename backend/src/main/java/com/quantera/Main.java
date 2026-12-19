@@ -33,7 +33,7 @@ public final class Main {
     static Map<String, Object> health() {
         return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn() && Anthropic.aiHealthy(), "storage", Store.on(),
                 "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(),
-                "economyKey", cfg("FRED_API_KEY", null) != null, "edge", EDGE_SEEN.get(), "edgeHeader", EDGE_KIND.get());
+                "economyKey", cfg("FRED_API_KEY", null) != null, "edge", EDGE_SEEN.get(), "edgeHeader", EDGE_KIND.get(), "turnstile", Turnstile.siteKey());
     }
 
     /** Everything /api/health used to show, including which providers are in use and their last errors: /api/health/detail, admin only. */
@@ -256,10 +256,12 @@ public final class Main {
         }, 0, 20));
         ROUTES.put("/api/waitlist", new Route(r -> {
             if (!r.method().equals("POST")) throw new UpstreamException("Use POST", 405);
+            Turnstile.require(r.body(), AiBudget.VISITOR.get());
             return Store.joinWaitlist(r.body());
         }, 0, 5));
         ROUTES.put("/api/feedback", new Route(r -> {
             if (!r.method().equals("POST")) throw new UpstreamException("Use POST", 405);
+            Turnstile.require(r.body(), AiBudget.VISITOR.get());
             return Store.feedback(r.body());
         }, 0, 3));
         ROUTES.put("/api/events", new Route(r -> {

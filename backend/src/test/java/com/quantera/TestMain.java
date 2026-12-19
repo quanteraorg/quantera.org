@@ -577,8 +577,8 @@ public class TestMain {
         }
         {
             Map<String, Object> h = m(get(p, "/api/health").body);
-            t("health: public status is on/off flags only, plus the edge header kind (no provider names or error text)", h.entrySet().stream().allMatch(e -> e.getValue() instanceof Boolean || e.getKey().equals("edgeHeader"))
-                    && h.keySet().equals(Set.of("ok", "market", "news", "ai", "storage", "intraday", "marketOpen", "global", "pushAlerts", "economyKey", "edge", "edgeHeader")) && h.values().stream().filter(v -> !(v instanceof Boolean)).allMatch(v -> v.equals("none")));
+            t("health: public status is on/off flags only, plus the edge header kind and Turnstile's public site key (no provider names or error text)", h.entrySet().stream().allMatch(e -> e.getValue() instanceof Boolean || e.getKey().equals("edgeHeader") || (e.getKey().equals("turnstile") && (e.getValue() == null || String.valueOf(e.getValue()).matches("[0-9A-Za-z_-]{10,100}"))))
+                    && h.keySet().equals(Set.of("ok", "market", "news", "ai", "storage", "intraday", "marketOpen", "global", "pushAlerts", "economyKey", "edge", "edgeHeader", "turnstile")) && h.entrySet().stream().filter(e -> !(e.getValue() instanceof Boolean) && !e.getKey().equals("turnstile")).allMatch(e -> "none".equals(e.getValue())));
             System.setProperty("ADMIN_TOKEN", "adm-test");
             R noTok = adminGet(p, "/api/health/detail", null), badTok = adminGet(p, "/api/health/detail", "adm-tesx"), ok = adminGet(p, "/api/health/detail", "adm-test");
             System.clearProperty("ADMIN_TOKEN");
@@ -1212,6 +1212,28 @@ public class TestMain {
                 HttpResponse<String> pre = C.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + p + "/api/feedback")).method("OPTIONS", HttpRequest.BodyPublishers.noBody()).header("Origin", "https://evil.example").build(), HttpResponse.BodyHandlers.ofString());
                 t("cors: preflight from an unknown origin gets no allow header, and answers vary by Origin", pre.headers().firstValue("Access-Control-Allow-Origin").isEmpty() && pre.headers().firstValue("Vary").orElse("").contains("Origin"));
             } catch (Exception e) { t("cors: preflight", false); }
+            // Phase 1: Turnstile is off without keys; with keys, feedback and newsletter need a token Cloudflare accepts
+            HttpServer cf = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            java.util.concurrent.atomic.AtomicReference<String> seen = new java.util.concurrent.atomic.AtomicReference<>("");
+            cf.createContext("/verify", ex -> { String b = new String(ex.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); seen.set(b);
+                byte[] o = (b.contains("response=good") ? "{\"success\":true}" : "{\"success\":false,\"error-codes\":[\"invalid-input-response\"]}").getBytes(); ex.sendResponseHeaders(200, o.length); ex.getResponseBody().write(o); ex.close(); });
+            cf.start();
+            String fb = "{\"kind\":\"idea\",\"message\":\"turnstile test message\"";
+            R tsOff = call(p, "POST", "/api/feedback", fb + "}", ip());
+            t("turnstile: off without keys (feedback works with no token, health has no site key)", tsOff.code == 200 && get(p, "/api/health").raw.contains("\"turnstile\":null"));
+            System.setProperty("TURNSTILE_SITE_KEY", "0x4AAAAAAAtestSiteKey"); System.setProperty("TURNSTILE_SECRET_KEY", "ts-secret-test");
+            System.setProperty("TURNSTILE_VERIFY_URL", "http://127.0.0.1:" + cf.getAddress().getPort() + "/verify");
+            R tsH = get(p, "/api/health");
+            t("turnstile: health carries the public site key, never the secret", tsH.raw.contains("0x4AAAAAAAtestSiteKey") && !tsH.raw.contains("ts-secret-test"));
+            R tsNone = call(p, "POST", "/api/feedback", fb + "}", ip());
+            R tsBad = call(p, "POST", "/api/waitlist", "{\"email\":\"a@example.com\",\"turnstile\":\"bad\"}", ip());
+            t("turnstile: on, a missing or rejected token gets a 400", tsNone.code == 400 && tsBad.code == 400 && tsNone.raw.contains("anti-spam"));
+            R tsGood = call(p, "POST", "/api/feedback", fb + ",\"turnstile\":\"good\"}", ip());
+            t("turnstile: on, an accepted token goes through; the secret goes to Cloudflare only", tsGood.code == 200 && seen.get().contains("secret=ts-secret-test") && seen.get().contains("response=good") && !tsGood.raw.contains("ts-secret-test"));
+            cf.stop(0);
+            R tsDown = call(p, "POST", "/api/feedback", fb + ",\"turnstile\":\"good\"}", ip());
+            t("turnstile: if Cloudflare can't be reached, the message is accepted (rate limits still apply)", tsDown.code == 200);
+            System.clearProperty("TURNSTILE_SITE_KEY"); System.clearProperty("TURNSTILE_SECRET_KEY"); System.clearProperty("TURNSTILE_VERIFY_URL");
         }
         System.out.println("\n" + pass + " passed, " + fail + " failed");
         app.stop(0); fake.stop(0);

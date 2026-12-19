@@ -2,6 +2,7 @@
 // Sends to /api/feedback, which validates, rate-limits and stores it server-side only (Supabase table feedback,
 // no public access). The page the person was on is attached so a data report points at the right company.
 // Any element with data-fb="bug|data|idea|other" opens the form with that choice preselected.
+import { turnstileToken } from './turnstile';
 
 const KINDS: [string, string][] = [['data', 'A number looks wrong'], ['bug', 'Something is broken'], ['idea', 'An idea or request'], ['other', 'Something else']];
 const CSS = `
@@ -42,6 +43,8 @@ function open(kind = 'data'): void {
       const body = { kind: (f.kind as HTMLSelectElement).value, message: ta.value.trim(), email: (f.email as HTMLInputElement).value.trim(), website: (f.website as HTMLInputElement).value, page: (location.hash || location.pathname).slice(0, 200) };
       if (body.message.length < 5) { msg.className = 'msg err'; msg.textContent = 'Please write a little more (at least 5 characters).'; ta.focus(); return; }
       send.disabled = true; msg.className = 'msg'; msg.textContent = 'Sending…';
+      try { const t = await turnstileToken(f); if (t) (body as Record<string, string>).turnstile = t; }
+      catch { msg.className = 'msg err'; msg.textContent = 'The anti-spam check could not load. Please try again.'; send.disabled = false; return; }
       try {
         const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
         const j = await r.json().catch(() => ({}));

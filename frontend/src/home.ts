@@ -5,6 +5,7 @@
 // - About: an honest account of who runs Quantera and why, its research rules and what's next.
 // - A browser-tab title and description for every page (they were all the same before).
 import { library } from './library';
+import { turnstileToken } from './turnstile';
 
 // ---------- About: founders ----------
 // To add an approved photo: put it in frontend/public/founders/ (about 800×600, JPEG or WebP, under 120 KB) and set
@@ -140,8 +141,10 @@ function newsletter(hm: HTMLElement): void {
     e.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(inp.value.trim())) { msg.textContent = 'Please enter a valid email address.'; return; }
     msg.textContent = 'Signing you up…';
+    let ts: string | null = null;
+    try { ts = await turnstileToken(form); } catch { msg.textContent = 'The anti-spam check could not load. Please try again.'; return; }
     try {
-      const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: inp.value.trim(), name: nm.value.trim(), interest: 'research-updates', source: 'home' }) });
+      const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: inp.value.trim(), name: nm.value.trim(), interest: 'research-updates', source: 'home', ...(ts ? { turnstile: ts } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok) { msg.textContent = 'Thanks. We’ll email you when the next study is published.'; inp.value = ''; nm.value = ''; track('newsletter_join'); }
       else msg.innerHTML = r.status === 503 ? 'Email sign-ups open soon. Meanwhile, follow <a href="https://instagram.com/quantera.research" target="_blank" rel="noopener">@quantera.research</a> for new research.' : esc(j.error || 'That didn’t work. Please try again.');
