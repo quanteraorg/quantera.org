@@ -9,8 +9,8 @@
 
 type Ev = 'correct' | 'wrong' | 'done' | 'hello' | 'tip';
 const K_SOUND = 'q_snd';
-const soundOn = () => LS<number>(K_SOUND, 1) !== 0;
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const soundOn = () => LS<number>(K_SOUND, 0) === 1; // off unless switched on in Settings (Remap Phase 3)
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('q-rm');
 
 // ---------- sounds (synthesised, a few hundred milliseconds each) ----------
 let AC: AudioContext | null = null, interacted = false, lastEl: Element | null = null;

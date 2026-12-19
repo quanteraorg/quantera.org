@@ -11,6 +11,6 @@ export type TokenName = keyof typeof T;
 export const tok = (k: TokenName): string => getComputedStyle(document.documentElement).getPropertyValue(T[k]).trim();
 
 /** True when the visitor asked for less motion: no lift, spring or magnetic effects. */
-export const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('q-rm');
 
 export const MOTION = { fast: 120, base: 200, slow: 360 } as const;
