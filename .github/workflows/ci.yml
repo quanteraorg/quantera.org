@@ -86,3 +86,7 @@ jobs:
           cd frontend/tests && npm run interact
       - name: Offline check (no invented prices or demo-data text for real companies when the API is down)
         run: cd frontend/tests && npm run offline
+      - name: Engagement check (onboarding, daily goal, progress page, research check XP, notification settings)
+        run: cd frontend/tests && npm run progress
+      - name: Google Analytics consent check (nothing loads before Accept; refusing works everywhere)
+        run: cd frontend/tests && npm run consent

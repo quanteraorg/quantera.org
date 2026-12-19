@@ -8,6 +8,7 @@ import {
   BarChartSoft, BentoCard, GradientStatCard, Headline, ListRows, MonoLabel, PillToggle, StatusChip,
   ensureDsCss, signed, wireDs,
 } from './ds/components';
+import { dashTop, wireDashTop } from './progress';
 
 declare function PTL(): { cash: number; pos: Record<string, { q: number; cost: number; ccy?: string }>; hist: unknown[]; start: number };
 declare const WL: Set<string> | undefined;
@@ -72,7 +73,10 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
         <li><a href="#/trade"><span class="qd-cn">${wl.length}</span> on your watchlist</a></li>
         <li><a href="#/portfolio"><span class="qd-cn">${nHold}</span> practice holding${nHold === 1 ? '' : 's'}</a></li>
         <li><a href="#/learn"><span class="qd-cn">${ctx.lessons.done}</span> of ${ctx.lessons.total} lessons done</a></li>
+        <li><a href="#/progress">Your progress →</a></li>
       </ul>
+      <h2 class="qds-sr">Today: your streak, daily goal and updates</h2>
+      ${dashTop()}
       <h2 class="qds-sr">Your practice figures, watchlist, markets and news</h2>
       <div class="qds-grid qd-grid">
         <div id="qd-val">${GradientStatCard({ label: 'Practice portfolio', state: 'loading' })}</div>
@@ -87,6 +91,7 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
     </div></div>`;
   const root = m.querySelector<HTMLElement>('.qd')!;
   wireDs(root);
+  wireDashTop(root);
   root.addEventListener('click', ev => { if ((ev.target as HTMLElement).closest('[data-qds-retry]')) route(); });
   void practiceBlocks(root, A, pro, ctx);
   void marketBlock(root, pro);

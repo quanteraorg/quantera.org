@@ -16,6 +16,7 @@ import { prefs } from './prefs';
 import { library } from './library';
 import { quizScores } from './learning';
 import { BentoCard } from './ds/components';
+import { needsOnboarding, onboarding } from './progress';
 
 declare function MODE(): string | null;
 declare function setMode_(m: string): void;
@@ -315,7 +316,8 @@ async function macro(el: HTMLElement): Promise<void> {
 
 // ---------- the dashboard's further blocks (restored Dec 2026: nothing that was on the dashboard is dropped) ----------
 // The six cards at the top come from dash.ts; these follow them, built from the same card component. Each keeps
-// the code it had before, so its data, states and sources are unchanged; only headings that read like advice
+// the code it had before, so its data, states and sources are unchanged (today's concept challenge now sits in
+// the top strip from progress.ts, so it is not repeated here); only headings that read like advice
 // were reworded ("Recommended lessons" -> "Your next lessons", "Featured company" -> "Company to explore",
 // "Research for you" -> "Research to explore").
 const card = (id: string, label: string, title: string, inner: string, span: 1 | 2 | 3 = 1) => BentoCard({ label, title, span, body: `<div id="${id}">${inner}</div>` });
@@ -339,7 +341,6 @@ function moreStudent(host: HTMLElement): void {
   steps.push(['#/insights', 'Compare how different companies reacted to the same news']);
   if (nDone >= 5) steps.push(['#/statex', 'Answer analyst questions from a real company’s statements']);
   host.insertAdjacentHTML('beforeend',
-    card('qx-cxb', 'Learn', 'Today’s concept challenge', '', 2) +
     card('qx-prog', 'Progress', 'Your progress', `<div class="qx-meter" role="img" aria-label="${nDone} of ${total} lessons completed"><i style="width:${total ? Math.round(nDone / total * 100) : 0}%"></i></div>
      <p><b>${nDone} of ${total}</b> lessons completed</p>
      <div class="qx-stats"><div><b>${S ? S.streak : 0}</b><small>day streak</small></div><div><b>${daily.total || 0}</b><small>challenge XP</small></div><div><b>${cxN ? cxOk + '/' + cxN : '0'}</b><small>concept challenges right</small></div><div><b>${qAvg == null ? '—' : qAvg + '%'}</b><small>quiz average${qk.length ? ` (${qk.length} quiz${qk.length === 1 ? '' : 'zes'})` : ''}</small></div></div>
@@ -352,7 +353,6 @@ function moreStudent(host: HTMLElement): void {
     card('qx-fcb', 'Explore', 'Company to explore', skel()) +
     card('qx-rrb', 'Research', 'Research to explore', skel(2)) +
     card('qx-ns', 'Next', 'Things to try next', `<ul class="qx-ls">${steps.slice(0, 4).map(s => `<li><a href="${s[0]}"><span><b>${esc(s[1])}</b></span></a></li>`).join('')}</ul>`, 2));
-  cxHtml(todaysCx(), host.querySelector<HTMLElement>('#qx-cxb')!);
   quiz(host.querySelector<HTMLElement>('#qx-qz')!, quizLesson ? quizLesson.id : null);
   plainMarkets(host.querySelector<HTMLElement>('#qx-mkb')!);
   featured(host.querySelector<HTMLElement>('#qx-fcb')!);
@@ -384,6 +384,7 @@ function dashboard(arg?: string): void {
   const done = typeof DONE !== 'undefined' ? DONE : new Set<string>();
   const lessons = lessonsInOrder(), nx = lessons.find(l => !done.has(l.id));
   renderDashboard(m, view, { more: view === 'student' ? moreStudent : morePro, seg: seg(view), lessons: { done: lessons.filter(l => done.has(l.id)).length, total: lessons.length, next: nx ? { id: nx.id, title: nx.title } : undefined } });
+  const cxb = m.querySelector<HTMLElement>('#qp-cx'); if (cxb) cxHtml(todaysCx(), cxb);
   const host = m.querySelector('.qd-main');
   if (host && view !== mine) {
     host.insertAdjacentHTML('afterbegin', `<div class="qx-pv" role="status"><span>${mine ? `You’re previewing the ${view === 'student' ? 'Student' : 'Professional'} dashboard. Your experience is ${mine === 'student' ? 'Student' : 'Professional'}.` : `You’re previewing the ${view === 'student' ? 'Student' : 'Professional'} experience.`}</span><button class="btn p" data-use="${view}">Use ${view === 'student' ? 'Student' : 'Professional'}</button>${mine ? '' : '<button class="btn" data-ch="1">Compare both</button>'}</div>`);
@@ -440,5 +441,10 @@ export function initExperience(): void {
   // Instagram) sees what they came for, with the small inline "How do you want to use Quantera?" strip instead.
   const landing = location.hash.split('/')[1] || '';
   if (landing === 'dashboard')
-    setTimeout(() => { if (!saved() && LS<number>('q_mnd', 0) < 1 && !document.querySelector('.qm,.qx-ov')) chooser(); }, 1200);
+    setTimeout(() => {
+      if (document.querySelector('.qm,.qx-ov,.qp-ov')) return;
+      // first visit: the short onboarding (it includes the Student / Professional choice); the old chooser only for anyone who skipped it before choosing
+      if (!saved() && needsOnboarding() && LS<number>('q_mnd', 0) < 1) onboarding();
+      else if (!saved() && LS<number>('q_mnd', 0) < 1) chooser();
+    }, 1200);
 }

@@ -27,27 +27,27 @@ Light theme (canvas `#E2E3E6`, surface `#F4F5F7`, raised `#FFFFFF`):
 | info-ink | #5B2BC4 | 6.32 | 7.44 | 8.12 |
 | link | #1C47C9 | 5.86 | 6.89 | 7.52 |
 
-Dark theme (canvas `#0B0D12`, surface `#141821`, raised `#1B202B`):
+Dark theme, midnight navy (Dec 2026; canvas `#070D1F`, surface `#0E1730`, raised `#16213F`; no glass or blur):
 
 | Text token | Value | Canvas | Surface | Raised |
 |---|---|---|---|---|
-| ink | #F2EEE6 | 16.80 | 15.35 | 14.09 |
-| ink-2 | #A3ABBB | 8.42 | 7.70 | 7.06 |
-| up-ink | #34D06F | 9.62 | 8.79 | 8.07 |
-| dn-ink | #FF6B6D | 7.01 | 6.41 | 5.88 |
-| gold-ink | #D4B57A | 9.89 | 9.04 | 8.30 |
-| info-ink | #B79BFF | 8.46 | 7.74 | 7.10 |
-| link | #6FA3FF | 7.74 | 7.07 | 6.49 |
+| ink | #EEF2FA | 17.23 | 15.81 | 14.14 |
+| ink-2 | #A3AFC8 | 8.77 | 8.04 | 7.20 |
+| up-ink | #34D06F | 9.57 | 8.78 | 7.86 |
+| dn-ink | #FF6B6D | 6.97 | 6.40 | 5.72 |
+| gold-ink | #D4B57A | 9.84 | 9.03 | 8.08 |
+| info-ink | #B79BFF | 8.42 | 7.73 | 6.91 |
+| link | #5B9BFF | 6.97 | 6.40 | 5.73 |
 
 Gradient stat cards, measured on the darker gradient stop:
 - Light: ink 11.84 to 14.06, ink-2 5.65 to 6.71.
-- Dark: ink 7.14 to 10.01, ink-2 5.28 to 7.41.
+- Dark (navy, Dec 2026): on the `-soft` stop, ink 11.21 to 13.33 and ink-2 5.70 to 6.78. On the lighter `-soft-2` stop, ink stays at 7.37 or more, but ink-2 drops to 3.75 on the gain card and 4.38 on the gold card. That was already so before the navy change (3.58 and 4.19), so keep secondary text on stat cards to large sizes or the darker part of the card.
 - The lowest coloured text is up-ink on the loss card, at 4.52.
 
 Other pairs:
 - White on the gain fill `#15803D`: 5.02. White on the loss fill `#C8102E`: 5.88.
-- Focus ring against the canvas: 5.86 (light) and 7.74 (dark). The non-text minimum is 3:1.
-- Floating sidebar: text 15.32, gold counts 9.02.
+- Focus ring against the canvas: 5.86 (light) and 6.97 (dark). The non-text minimum is 3:1.
+- Floating sidebar (dark dock `#121C38`): text 14.99, gold counts 8.56.
 
 `--q-up` (`#22C55E`) and `--q-dn` (`#FF4D4F`) are for fills, bars and icons, not small text on the light canvas.
 
