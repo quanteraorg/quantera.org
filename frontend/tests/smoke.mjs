@@ -96,21 +96,21 @@ try {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(BASE + '/'); await page.waitForTimeout(2500);
-    if (await page.locator('.qx-ov').count()) failures.push('first visit: the chooser pop-up opened on the homepage (the inline cards replace it)');
+    if (await page.locator('.qx-ov,.qp-ov').count()) failures.push('first visit: a pop-up opened on the homepage (the inline cards replace it)');
     await page.close();
   }
-  // First visit to the dashboard: the Student / Professional chooser opens as an accessible dialog, takes focus, closes with Escape and stays closed.
+  // First visit to the dashboard: the short onboarding (which includes the Student / Professional choice) opens as an accessible dialog, takes focus, closes with Escape and stays closed.
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto(BASE + '/#/dashboard'); await page.waitForTimeout(2500);
-    const dlg = await page.evaluate(() => { const d = document.querySelector('.qx-ov [role=dialog]'); return d ? { modal: d.getAttribute('aria-modal'), label: !!document.getElementById(d.getAttribute('aria-labelledby') || ''), focus: !!d.contains(document.activeElement) } : null; });
-    if (!dlg) failures.push('first visit: the Student / Professional chooser did not open');
-    else if (dlg.modal !== 'true' || !dlg.label || !dlg.focus) failures.push(`first visit: chooser dialog is not accessible (${JSON.stringify(dlg)})`);
+    const dlg = await page.evaluate(() => { const d = document.querySelector('.qp-ov [role=dialog]'); return d ? { modal: d.getAttribute('aria-modal'), label: !!document.getElementById(d.getAttribute('aria-labelledby') || ''), focus: !!d.contains(document.activeElement) } : null; });
+    if (!dlg) failures.push('first visit: the onboarding did not open');
+    else if (dlg.modal !== 'true' || !dlg.label || !dlg.focus) failures.push(`first visit: onboarding dialog is not accessible (${JSON.stringify(dlg)})`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-    if (await page.locator('.qx-ov').count()) failures.push('first visit: Escape did not close the chooser');
+    if (await page.locator('.qp-ov').count()) failures.push('first visit: Escape did not close the onboarding');
     await page.reload(); await page.waitForTimeout(2500);
-    if (await page.locator('.qx-ov').count()) failures.push('first visit: the chooser came back after "Decide later"');
+    if (await page.locator('.qp-ov').count()) failures.push('first visit: the onboarding came back after it was skipped');
     for (const e of errors) failures.push(`first visit: page error: ${e}`);
     await page.close();
   }

@@ -34,7 +34,7 @@ def page(slug, title, desc, body):
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{t} | Quantera</title><meta name="description" content="{d}"><link rel="canonical" href="{SITE}/{slug}">'
             '<link rel="icon" href="/favicon-64.png"><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/seo.css">'
-            f'<meta name="theme-color" content="#06080c">{HEAD_JS}<meta property="og:type" content="article"><meta property="og:site_name" content="Quantera">'
+            f'<meta name="theme-color" content="#070d1f">{HEAD_JS}<meta property="og:type" content="article"><meta property="og:site_name" content="Quantera">'
             f'<meta property="og:title" content="{t} | Quantera"><meta property="og:description" content="{d}"><meta property="og:url" content="{SITE}/{slug}">'
             f'<meta property="og:image" content="{SITE}/og.png"><meta name="twitter:card" content="summary_large_image">'
             '<style>main table{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0 18px}main th,main td{border-bottom:1px solid rgba(127,127,127,.25);padding:8px 10px;text-align:left;vertical-align:top}'

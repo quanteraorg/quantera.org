@@ -41,7 +41,7 @@ def head(path, title, desc, kind='article', ld=None):
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{t} | Quantera Research</title><meta name="description" content="{d}"><link rel="canonical" href="{SITE}/{path}">'
             '<link rel="icon" href="/favicon-64.png"><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/seo.css">'
-            f'<meta name="theme-color" content="#06080c">{HEAD_JS}<meta property="og:type" content="{kind}"><meta property="og:site_name" content="Quantera Research">'
+            f'<meta name="theme-color" content="#070d1f">{HEAD_JS}<meta property="og:type" content="{kind}"><meta property="og:site_name" content="Quantera Research">'
             f'<meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:url" content="{SITE}/{path}">'
             f'<meta property="og:image" content="{SITE}/og.png"><meta name="twitter:card" content="summary_large_image">'
             + (f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>' if ld else '') + STYLE +

@@ -430,7 +430,8 @@ async function sectorRules(browser) {
   else if (r.names.some(n => ['Current ratio', 'Debt / equity', 'Price / sales'].includes(n))) fail(where, `scorecard still applies ${r.names.filter(n => ['Current ratio', 'Debt / equity', 'Price / sales'].includes(n)).join(', ')} to a bank`);
   await go(page, 'leaderboard'); await page.waitForTimeout(1500);
   const lb = await page.evaluate(() => (document.getElementById('m') || document.body).innerText);
-  if (!/aren.t independently checked/.test(lb)) fail('desktop #/leaderboard', 'no self-reported returns note');
+  if (!/isn.t independently checked/.test(lb)) fail('desktop #/leaderboard', 'no note that XP is counted in each browser');
+  if (/return on your paper account|Top paper traders|All-time\n/.test(lb)) fail('desktop #/leaderboard', 'the leaderboard still ranks or shows portfolio returns');
   await ctx.close();
   await leaderboardPrivacy(browser);
 }
@@ -535,11 +536,11 @@ async function privacyFlows(browser) {
   // nickname cleaning
   const nick = await page.evaluate(() => {
     // eslint-disable-next-line no-undef
-    const a = LBNICK('Ann<script>😀 _.-x'), r = LBCLAMP({ nickname: 'Ok name', ret_pct: 1e9, week_pct: -500, trades: -3, equity: -1 });
-    return { a, r };
+    const a = LBNICK('Ann<script>😀 _.-x'), r = LBCLAMP({ nickname: 'Ok name', week: '2026-W51', xp_week: 1e9, xp_total: -3 }), bad = LBCLAMP({ nickname: 'Ok name', week: 'soon', xp_week: 5 });
+    return { a, r, bad };
   });
   if (nick.a !== 'Annscript _.-x') fail('privacy', `nickname not cleaned before saving (got "${nick.a}")`);
-  if (!nick.r || nick.r.ret_pct !== 100000 || nick.r.week_pct !== -100 || nick.r.trades !== 0 || nick.r.equity !== 0) fail('privacy', 'leaderboard values not kept within the table limits: ' + JSON.stringify(nick.r));
+  if (!nick.r || nick.r.xp_week !== 100000 || nick.r.xp_total !== 0 || 'ret_pct' in nick.r || nick.bad !== null) fail('privacy', 'leaderboard values not kept within the table limits: ' + JSON.stringify(nick));
   for (const e of errors.splice(0)) fail('privacy', `page error: ${e}`);
   await ctx.close();
 
