@@ -231,7 +231,7 @@ final class Push {
 
     static void start() {
         if (!on()) return;
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory()).scheduleWithFixedDelay(() -> { try { check(); } catch (Throwable t) { LAST_ERR = "alerts: " + t.getClass().getSimpleName(); } }, 20, 60, java.util.concurrent.TimeUnit.SECONDS);
+        Jobs.every("price-alerts", true, 20, 60, java.util.concurrent.TimeUnit.SECONDS, () -> { try { check(); } catch (RuntimeException t) { LAST_ERR = "alerts: " + t.getClass().getSimpleName(); throw t; } });
         System.out.println("Background price alerts on");
     }
 }

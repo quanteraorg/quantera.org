@@ -24,9 +24,8 @@ final class Tracker {
 
     static void start() {
         if (!Store.on()) return;
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory())
-                .scheduleWithFixedDelay(() -> { try { run(); } catch (Throwable t) { lastError = t.getClass().getSimpleName() + ": " + t.getMessage(); } },
-                        180, 3 * 3600, java.util.concurrent.TimeUnit.SECONDS);
+        Jobs.every("reaction-tracker", true, 180, 3 * 3600, java.util.concurrent.TimeUnit.SECONDS,
+                () -> { try { run(); } catch (RuntimeException t) { lastError = t.getClass().getSimpleName() + ": " + t.getMessage(); throw t; } });
     }
 
     /** US-listed tickers the story tags (plain 1–5 letter symbols; foreign listings and private companies are left out). */
