@@ -19,7 +19,7 @@ const CSS = `
 .qdp h3{margin:0 0 4px;font-size:17px}.qdp .sub{color:var(--mu);font-size:13px;line-height:1.5;margin:0 0 12px}
 .qdp table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums lining-nums}
 .qdp th,.qdp td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}.qdp th{font-size:12px;color:var(--mu);font-weight:500}
-.qdp th:first-child,.qdp td:first-child{text-align:left}.qdp .qdp-sc{overflow-x:auto}.qdp .nt{font-size:12.5px;color:var(--mu);line-height:1.55;margin-top:10px}
+.qdp th:first-child,.qdp td:first-child{text-align:left}.qdp .qdp-sc{overflow-x:auto}.qdp .qdp-sc:focus-visible{outline:2px solid var(--q-link,currentColor);outline-offset:2px}.qdp .nt{font-size:12.5px;color:var(--mu);line-height:1.55;margin-top:10px}
 .qdp .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:4px 0 14px}.qdp .sum>div{border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
 .qdp .sum span{display:block;font-size:12px;color:var(--mu)}.qdp .sum b{font-size:18px;font-variant-numeric:tabular-nums}
 .qdp .beat{color:var(--up);font-weight:600}.qdp .miss{color:var(--dn);font-weight:600}
@@ -106,7 +106,7 @@ function earningsHtml(s: string, rows: Row[], bars: Bar[], next?: string | null)
       <div><span>Shares rose after</span><b>${moves.length ? `${up} of ${moves.length}` : '—'}</b><span>reports</span></div>
       <div><span>Next report</span><b>${next ? esc(dstr(next)) : '—'}</b><span>${next ? 'expected (Yahoo Finance)' : 'not announced'}</span></div>
     </div>
-    <div class="qdp-sc"><table><tr><th>Reported</th><th>Quarter</th><th>Revenue</th><th>vs year before</th><th>EPS (GAAP)</th><th>vs year before</th><th>Forecast EPS</th><th>Actual EPS</th><th>Surprise</th><th>Next day</th><th>vs S&amp;P 500</th><th>1 week</th></tr>
+    <div class="qdp-sc" tabindex="0" role="region" aria-label="Earnings history table (scrolls sideways)"><table><tr><th>Reported</th><th>Quarter</th><th>Revenue</th><th>vs year before</th><th>EPS (GAAP)</th><th>vs year before</th><th>Forecast EPS</th><th>Actual EPS</th><th>Surprise</th><th>Next day</th><th>vs S&amp;P 500</th><th>1 week</th></tr>
     ${rows.map(r => `<tr><td>${esc(dstr(r.rel.date))}<br><small class="mu">${r.rel.afterClose ? 'after the close' : 'before the open'}</small></td><td>${esc(r.label)}</td><td>${money(r.rev)}</td><td>${pct(r.revY)}</td><td>${r.eps == null ? '—' : '$' + fmt(r.eps, 2)}</td><td>${pct(r.epsY)}</td>
       <td>${r.est == null ? '—' : '$' + fmt(r.est, 2)}</td><td>${r.act == null ? '—' : '$' + fmt(r.act, 2)}</td><td>${r.surp == null ? '—' : `<span class="${r.surp >= 0 ? 'beat' : 'miss'}">${r.surp >= 0 ? '▲ beat ' : '▼ missed '}${fmt(Math.abs(r.surp * 100), 1)}%</span>`}</td>
       <td class="${r.d1 == null ? '' : r.d1 >= 0 ? 'up' : 'dn'}">${pct(r.d1)}${bar(r.d1)}</td><td>${pct(r.d1x)}</td><td class="${r.w1 == null ? '' : r.w1 >= 0 ? 'up' : 'dn'}">${pct(r.w1)}</td></tr>`).join('')}</table></div>

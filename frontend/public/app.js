@@ -2882,7 +2882,7 @@ document.head.insertAdjacentHTML('beforeend','<style id="v44">'+
 
 /* ===== v45: live Compare, saved live Portfolio, planner fix, friendly AI errors, and the opening page's missing links ===== */
 document.head.insertAdjacentHTML('beforeend','<style id="v45">'+
-'.cmpb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.cmpb .chip{margin:0}.cmpr{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}'+
+'.cmpb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}:root:not([data-theme="light"]) .cmpb .dn{color:#ff8a8c}:root[data-theme="light"] .cmpb .dn{color:#a30f1c}:root[data-theme="light"] .cmpb .up{color:#0f6633}.cmpb .chip{margin:0}.cmpr{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}'+
 '.cmpl{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0}.cmpl span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:980px;background:rgba(var(--fgc),.05);font-size:13.5px}.cmpl i{width:10px;height:10px;border-radius:50%;display:inline-block}.cmpl button{background:none;border:0;color:var(--mu);cursor:pointer;font-size:15px;padding:0 0 0 2px}.cmpl button:hover{color:var(--tx)}'+
 '.cmpt td,.cmpt th{white-space:nowrap}.cmpt td:first-child{color:var(--mu)}.cmpt th a{color:var(--tx)}.cmpt .best{color:var(--ac);font-weight:600}.cmpt tr.sec td{color:var(--ac);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding-top:16px;border-bottom:0}'+
 '.cmps{font-size:12.5px;color:var(--mu);margin-top:10px}.cmpq{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}'+
