@@ -33,7 +33,8 @@
     } catch (e) { /* very old browser */ }
     return out.length ? '?' + out.join('&') : '';
   }
-  function title(p) { return p.indexOf('/app/') === 0 ? 'App: ' + p.slice(5) : document.title; }
+  // The app changes document.title after the address, so on app pages it can still be the previous page's title.
+  function title(p) { return p === '/' ? 'Home' : p.indexOf('/app/') === 0 ? 'App: ' + p.slice(5) : document.title; }
   function gtag() { window.dataLayer.push(arguments); }
 
   // Google's tag sends nothing if it can't write its cookies, so for names starting "_ga" document.cookie reads and

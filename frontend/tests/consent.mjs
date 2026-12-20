@@ -45,6 +45,10 @@ const views = p => p.evaluate(() => (window.dataLayer || []).map(a => [...a]).fi
   const s = await sets(page);
   ok(JSON.stringify(s) === JSON.stringify(['/app/markets?utm_source=ig', '/app/asset/NVDA', '/app/settings'].map(x => HOST + x)), `page addresses: ${s}`);
   ok(await views(page) === 2, 'expected one page_view per page change');
+  await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(500);
+  const home = await page.evaluate(() => window.dataLayer.map(a => [...a]).filter(a => a[0] === 'set').pop()[1]);
+  ok(home.page_title === 'Home' && home.page_location === HOST + '/', `going home was recorded as ${home.page_title}`);
+  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(1200);
   ok(await page.isChecked('#qpvg'), 'Settings does not show Google Analytics as on');
   await page.click('#qpvg'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => window['ga-disable-G-M6882Y55Z5'] === true), 'turning it off in Settings did not stop it');
