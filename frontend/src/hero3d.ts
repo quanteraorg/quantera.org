@@ -150,8 +150,8 @@ export function mountHero3d(open: HTMLElement): void {
   if (!document.getElementById('qh3-css')) document.head.insertAdjacentHTML('beforeend', `<style id="qh3-css">${CSS}</style>`);
   // The tiles show only on wide screens, so phones and tablets don't fetch them at all.
   if (!open.querySelector('.qh3-tiles') && matchMedia('(min-width: 1100px)').matches) {
-    const box = document.createElement('section');
-    box.className = 'qh3-tiles'; box.setAttribute('aria-label', 'Live market prices');
+    const box = document.createElement('div');
+    box.className = 'qh3-tiles'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Live market prices');
     open.appendChild(box);
     void fillTiles(box);
   }
