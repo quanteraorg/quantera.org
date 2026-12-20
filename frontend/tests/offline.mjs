@@ -26,7 +26,7 @@ async function open(browser, mode) {
 }
 // Amounts that are the practice account's own settings, or figures quoted in a research study ("$115.8 billion of
 // quarterly revenue"), not prices of a company
-const ALLOWED = /\$[\d.,]+[\s\u00a0\u202f](?:billion|million|trillion)\b|\$100,000 of (?:virtual|practice)|\$100,000 (?:in )?(?:virtual|practice)|(?:portfolio value|cash|buying power)\s*\$[\d,.]+(?:\s*[▲▼]\s*\$[\d,.]+)?|[+−-]?\$0\.00\b/gi; // and empty totals ($0.00)
+const ALLOWED = /\$[\d.,]+[\s\u00a0\u202f](?:billion|million|trillion)\b|\$100,000 of (?:virtual|practice)|\$100,000 (?:in )?(?:virtual|practice)|(?:portfolio value|cash|buying power)\s*\$[\d,.]+(?:\s*[▲▼]\s*\$[\d,.]+)?|[+−-]?\$0\.00\b|\bCompany [XY]: \$\d+ a share/gi; // and empty totals ($0.00), and the made-up companies in the daily concept question
 const text = page => page.evaluate(() => (document.getElementById('m') || document.body).innerText).then(t => t.replace(ALLOWED, '(practice cash)'));
 const go = async (page, route) => { await page.evaluate(r => { location.hash = '#/' + r; }, route); await page.waitForTimeout(2500); };
 
