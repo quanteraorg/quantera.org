@@ -174,12 +174,17 @@ function personalize(el: HTMLElement, pro: boolean): void {
   const chips = (key: 'topics' | 'industries', list: string[]) => `<div class="chips">${list.map(v => `<button type="button" data-k="${key}" data-v="${esc(v)}" aria-pressed="${(p[key] || []).includes(v)}">${esc(v)}</button>`).join('')}</div>`;
   el.innerHTML = pro
     ? `<label>Default research view<select data-p="depth"><option value="">Detailed analysis (default)</option>${[['overview', 'Overview'], ['method', 'Methodology and data']].map(([v, t]) => `<option value="${v}"${p.depth === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-       <label>Preferred industries</label>${inds.length ? chips('industries', inds) : '<p class="mu">Industries appear as research is published.</p>'}
+       <label>Preferred industries</label>${inds.length ? chips('industries', inds) : '<p class="mu">The list of industries couldn’t be loaded. Please try again later.</p>'}
        <p class="src">Followed companies are your <a href="#/trade">watchlist</a>. ${note()}</p>`
     : `<label>Lesson level<select data-p="level"><option value="">Start from the beginning</option>${['Beginner', 'Intermediate', 'Advanced'].map(v => `<option${p.level === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
        <label>Favorite topics</label>${chips('topics', cats)}<p class="src">Your next lessons and the concept challenge follow these. ${note()}</p>`;
   el.querySelectorAll<HTMLSelectElement>('select[data-p]').forEach(s => s.onchange = () => { const q = prefs(); const k = s.dataset.p as 'level' | 'depth'; if (s.value) (q as Record<string, unknown>)[k] = s.value as Level | Depth; else delete q[k]; setPrefs(q); track('pref_' + k); route(); });
   el.querySelectorAll<HTMLButtonElement>('button[data-k]').forEach(b => b.onclick = () => { const q = prefs(), k = b.dataset.k as 'topics' | 'industries', v = b.dataset.v!, l = new Set(q[k] || []); l.has(v) ? l.delete(v) : l.add(v); q[k] = [...l]; setPrefs(q); b.setAttribute('aria-pressed', String(l.has(v))); track('pref_' + k); });
+}
+/** The same preferences in Settings → Experience: waits for the research list, which supplies the industries. */
+export async function mountPersonalize(el: HTMLElement, pro: boolean): Promise<void> {
+  if (pro && !LIBCACHE) { el.innerHTML = '<p class="mu" role="status">Loading…</p>'; try { LIBCACHE = await library(); } catch { /* shown without industries */ } }
+  if (el.isConnected) personalize(el, pro);
 }
 const note = () => (typeof QAUTH !== 'undefined' && QAUTH && QAUTH.user ? 'Saved to your account.' : 'Saved in this browser only. With a free account it syncs to your other devices. Nothing else is collected.');
 

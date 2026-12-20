@@ -10,9 +10,7 @@ const CSS = `
 .qskip:focus{left:12px}
 .qlink{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .qagree{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;margin:12px 0 0;color:var(--tx)}
-.qagree input{margin:2px 0 0;width:16px;height:16px;flex:none;accent-color:var(--ac)}
-.qpv .opt{display:flex;gap:10px;align-items:flex-start;margin:10px 0;line-height:1.5}.qpv .opt input{margin-top:4px;accent-color:var(--ac)}
-.qpv .links{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13.5px}`;
+.qagree input{margin:2px 0 0;width:16px;height:16px;flex:none;accent-color:var(--ac)}`;
 
 const get = (): 'all' | 'essential' => (window.QPRIV ? window.QPRIV() : 'all');
 const gpc = () => (window.QSIG ? window.QSIG() : (navigator as any).globalPrivacyControl === true || navigator.doNotTrack === '1');
@@ -36,13 +34,13 @@ function choose(v: 'all' | 'essential'): string {
 function settingsPanel(): void {
   if (!/^#\/settings/.test(location.hash) || document.getElementById('qpv')) return;
   const m = document.getElementById('m'); if (!m || !m.firstElementChild) return;
-  const p = document.createElement('div'); p.id = 'qpv'; p.className = 'pan qpv'; p.style.marginTop = '14px';
+  const p = document.createElement('div'); p.id = 'qpv'; p.className = 'pan qpv';
   const v = get();
-  p.innerHTML = `<h3 style="margin:0 0 4px">Privacy</h3>
-    <p class="mu" style="margin:0 0 6px;font-size:13.5px">Quantera sets no cookies and shows no ads. Your watchlist, paper trades and settings stay in this browser unless you create an account.</p>
-    <label class="opt"><input type="checkbox" id="qpvs" ${v === 'all' ? 'checked' : ''} ${gpc() ? 'disabled aria-describedby="qpvsig"' : ''}><span><b>Anonymous statistics and error reports</b><br><span class="mu" style="font-size:13px">Page-view counts (Vercel Web Analytics, no cookies), which features are used (no name or email attached), and reports when a page breaks (Sentry). ${gpc() ? '<span id="qpvsig">Your browser sends a privacy signal (Global Privacy Control or Do Not Track), so these are off and stay off while it is on. To change this, turn the signal off in your browser settings.</span>' : ''}</span></span></label>
-    <label class="opt"><input type="checkbox" id="qpvg" ${window.QGA?.allowed() ? 'checked' : ''} ${gpc() ? 'disabled aria-describedby="qpvsig"' : ''}><span><b>Google Analytics</b><br><span class="mu" style="font-size:13px">Counts page views and where visitors come from. No cookies, and no advertising features.</span></span></label>
-    <div class="links"><a href="/privacy">Privacy policy</a><a href="/cookies">Cookies and storage</a><a href="/terms">Terms of use</a><a href="/accessibility">Accessibility</a></div>`;
+  p.innerHTML = `<h3>Privacy choices</h3>
+    <p class="qs-in">Quantera sets no cookies and shows no ads. Your watchlist, paper trades and settings stay in this browser unless you create an account.</p>
+    <label class="qs-opt"><input type="checkbox" id="qpvs" ${v === 'all' ? 'checked' : ''} ${gpc() ? 'disabled aria-describedby="qpvsig"' : ''}><span><b>Anonymous statistics and error reports</b><small>Page-view counts (Vercel Web Analytics, no cookies), which features are used (no name or email attached), and reports when a page breaks (Sentry). ${gpc() ? '<span id="qpvsig">Your browser sends a privacy signal (Global Privacy Control or Do Not Track), so these are off and stay off while it is on. To change this, turn the signal off in your browser settings.</span>' : ''}</small></span></label>
+    <label class="qs-opt"><input type="checkbox" id="qpvg" ${window.QGA?.allowed() ? 'checked' : ''} ${gpc() ? 'disabled aria-describedby="qpvsig"' : ''}><span><b>Google Analytics</b><small>Counts page views and where visitors come from. No cookies, and no advertising features.</small></span></label>
+    <p class="qs-foot">More in our <a class="qlink" href="/privacy">privacy policy</a> and <a class="qlink" href="/cookies">cookies and storage</a> page.</p>`;
   m.appendChild(p);
   const ga = p.querySelector('#qpvg') as HTMLInputElement;
   (p.querySelector('#qpvs') as HTMLInputElement).onchange = e => { qtoast(choose((e.target as HTMLInputElement).checked ? 'all' : 'essential')); ga.checked = !!window.QGA?.allowed(); };

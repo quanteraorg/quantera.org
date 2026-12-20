@@ -1,0 +1,24 @@
+/* Site footer, shared by the app (index.html), every static page (through seo.css) and the server-built stock pages.
+   The markup is scripts/footer.html; run `node scripts/sync-footer.mjs` after changing it. Sized by its own width
+   (container queries), because in the app it sits beside the side menu. Colours are the page's own tokens. */
+.qft{container:qft/inline-size;border-top:1px solid var(--ln);padding:0;background:none;color:var(--mu);font-size:13.5px;line-height:1.5;text-align:left}
+.qft-in{max-width:1200px;margin:0 auto;padding:44px 32px 32px}
+.qft p,.qft ul{margin:0;padding:0}.qft ul{list-style:none}
+.qft a{color:var(--mu);text-decoration:none}
+.qft a:hover{color:var(--tx);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.qft a:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}
+.qft-top{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(0,2.9fr);gap:40px 64px}
+.qft .qft-logo{display:inline-flex;align-items:center;gap:10px;color:var(--tx);font:400 14px/1 Fraunces,Georgia,serif;letter-spacing:.3em}
+.qft .qft-logo:hover{text-decoration:none}
+.qft-brand>p{margin-top:14px;max-width:34ch;line-height:1.6}
+.qft-brand ul{margin-top:12px}
+.qft-cols{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:32px 28px}
+.qft-cols p{margin-bottom:8px;color:var(--tx);font-size:13.5px;font-weight:600}
+.qft li a{display:inline-block;padding:4px 0;min-height:24px}
+.qft-notes{display:grid;grid-template-columns:1fr 1fr;gap:12px 64px;margin-top:36px;padding-top:20px;border-top:1px solid var(--ln);font-size:12.5px;line-height:1.6}
+.qft-notes b{color:var(--tx);font-weight:600}
+.qft .qft-base{margin-top:20px;font-size:12.5px}
+@container qft (max-width:900px){.qft-top{grid-template-columns:1fr;gap:32px}.qft-brand>p{max-width:56ch}.qft-brand ul{display:flex;flex-wrap:wrap;gap:0 20px}.qft-cols{gap:32px 20px}.qft-cols p,.qft li a{white-space:nowrap}}
+@container qft (max-width:640px){.qft-in{padding:36px 20px 28px}.qft-cols{grid-template-columns:1fr 1fr;justify-content:stretch}.qft li a{padding:6px 0}.qft-notes{grid-template-columns:1fr;margin-top:28px}}
+/* the logo artwork is cream for the dark theme: darken it on light backgrounds so it stays visible */
+:root[data-theme="light"] img[src="/logo-mark.png"]{filter:brightness(.28) sepia(.35) saturate(1.4)}

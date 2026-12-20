@@ -87,6 +87,30 @@ test('Privacy page: lists feedback, and no longer says statistics are totals or 
   assert.ok(!/Settings can.t remove/.test(html), 'still says Settings can\'t remove them');
 });
 
+// ---------- one footer for the whole site ----------
+import { readdirSync, existsSync } from 'node:fs';
+import { FOOTER, appFooter, javaFooter, FILES } from '../scripts/sync-footer.mjs';
+test('Footer: every page, the app and the server-built pages carry the same footer', () => {
+  const pub = new URL('../public/', import.meta.url), out = [];
+  const walk = d => { for (const e of readdirSync(new URL(d, pub), { withFileTypes: true })) e.isDirectory() ? walk(d + e.name + '/') : e.name.endsWith('.html') && d + e.name !== 'index.html' && !readText(new URL(d + e.name, pub), 'utf8').includes(FOOTER) && out.push(d + e.name); };
+  walk('');
+  assert.deepEqual(out, [], 'rebuild these pages (see scripts/sync-footer.mjs)');
+  assert.ok(readText(FILES.index, 'utf8').includes(appFooter), 'index.html: run scripts/sync-footer.mjs');
+  assert.ok(readText(FILES.java, 'utf8').includes(javaFooter), 'Seo.java: run scripts/sync-footer.mjs');
+});
+test('Footer: every link leads to a page, an app route or a section that exists', () => {
+  const pub = new URL('../public/', import.meta.url), server = ['/stocks', '/private-companies'];
+  const code = readText(new URL('app.js', pub), 'utf8') + readdirSync(new URL('../src/', import.meta.url)).map(f => f.endsWith('.ts') ? readText(new URL('../src/' + f, import.meta.url), 'utf8') : '').join('');
+  for (const [, h] of (FOOTER + appFooter).matchAll(/href="([^"]+)"/g)) {
+    if (/^(https:|mailto:)/.test(h) || server.includes(h) || h === '/' || h === '#/') continue;
+    const app = /^\/?#\/([a-z]+)/.exec(h);
+    if (app) { assert.ok(new RegExp(`PAGES\\.${app[1]} ?=`).test(code), `${h}: no such app page`); continue; }
+    const [p, id] = h.split('#'), f = [`.${p}.html`, `.${p}/index.html`].map(x => new URL(x, pub)).find(x => existsSync(x));
+    assert.ok(f, `${h}: no such page`);
+    if (id) assert.ok(readText(f, 'utf8').includes(`id="${id}"`), `${h}: the page has no #${id}`);
+  }
+});
+
 // ---------- DCF starting inputs (Dec 2026 audit D1–D4, F6): one fiscal year, nothing missing becomes zero ----------
 const P3 = ['FY2023', 'FY2024', 'FY2025'].map((label, i) => ({ label, end: `202${3 + i}-12-31` }));
 const L = (key, values) => ({ key, values });

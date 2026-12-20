@@ -83,8 +83,8 @@ function settingsRow(): void {
   if (!/^#\/settings\b/.test(location.hash)) return;
   const m = document.getElementById('m'); if (!m || m.querySelector('#qsnd-set')) return;
   const anchor = m.querySelector('.pan:last-of-type') || m.lastElementChild; if (!anchor) return;
-  anchor.insertAdjacentHTML('afterend', `<div class="pan" id="qsnd-set"><h3 style="margin-top:0">Sounds</h3><p class="mu" style="margin:0 0 10px">Short sounds when you answer a question in the Academy.</p>
-    <label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="qsnd-s" ${soundOn() ? 'checked' : ''}> Play sounds</label></div>`);
+  anchor.insertAdjacentHTML('afterend', `<div class="pan" id="qsnd-set"><h3>Sound</h3>
+    <label class="qs-opt"><input type="checkbox" id="qsnd-s" ${soundOn() ? 'checked' : ''}><span><b>Academy sounds</b><small>Short sounds when you answer a question in a lesson.</small></span></label></div>`);
   (m.querySelector('#qsnd-s') as HTMLInputElement).onchange = e => { SS(K_SOUND, (e.target as HTMLInputElement).checked ? 1 : 0); if ((e.target as HTMLInputElement).checked) sound('correct'); };
 }
 
