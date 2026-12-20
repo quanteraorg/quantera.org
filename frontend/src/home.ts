@@ -6,6 +6,7 @@
 // - A browser-tab title and description for every page (they were all the same before).
 import { library } from './library';
 import { turnstileToken } from './turnstile';
+import { mountHero3d } from './hero3d';
 
 // ---------- About: founders ----------
 // To add an approved photo: put it in frontend/public/founders/ (about 800×600, JPEG or WebP, under 120 KB) and set
@@ -76,6 +77,7 @@ html[data-theme=light] .qfo-ph.empty{background:radial-gradient(120% 90% at 50% 
 
 const CSS = `
 .qh-brand{display:flex;align-items:center;gap:clamp(14px,1.6vw,22px);margin:0 0 clamp(26px,3vw,40px)}.qh-brand .mk{width:clamp(48px,6vw,84px);height:auto;flex:none;opacity:.95}.qh-brand .lk{display:inline-flex;flex-direction:column;gap:clamp(7px,.7vw,10px)}.qh-brand .wm{font:300 clamp(38px,7.4vw,112px)/.9 Fraunces,Georgia,serif;letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:var(--tx)}.qh-brand .rs{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:clamp(12px,1.25vw,18px);font-weight:600;color:var(--ac,#c8a96a);text-transform:uppercase}.qh-brand .rs::before,.qh-brand .rs::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(200,169,106,.6))}.qh-brand .rs::after{background:linear-gradient(90deg,rgba(200,169,106,.6),transparent)}.qh-brand .rs span{letter-spacing:.5em;margin-right:-.5em}
+.hm .hm-open{justify-content:flex-start} /* top-anchored, so swapping in the branded hero doesn't move the text */
 .hm .qh-h1{font:300 clamp(30px,4.2vw,60px)/1.05 Fraunces,Georgia,serif!important;letter-spacing:-.03em!important;margin:0 0 24px!important;color:var(--tx)}
 .hm .qh-h1 em{font-style:italic;color:var(--ac,#c8a96a)}
 .qh-alt{display:inline-block;margin-top:14px;font-size:14px;color:var(--mu)}.qh-alt:hover{color:var(--tx)}
@@ -133,9 +135,14 @@ async function desk(hm: HTMLElement): Promise<void> {
 function newsletter(hm: HTMLElement): void {
   const faq = hm.querySelector('#faq'); if (!faq || hm.querySelector('.qh-nl')) return;
   const sec = document.createElement('section'); sec.className = 'qin'; sec.style.marginBottom = '8px';
+  faq.before(sec);
+  newsletterForm(sec, 'home');
+}
+
+/** The research-updates sign-up, used on the homepage and in Settings → Updates. */
+export function newsletterForm(sec: HTMLElement, source: string): void {
   sec.innerHTML = `<div class="qh-nl"><div><h3>New research, by email</h3><p>One short email when we publish a new study. No spam, no selling your address, unsubscribe any time.</p></div>
     <form novalidate><input class="nm" type="text" placeholder="First name (optional)" aria-label="First name (optional)" autocomplete="given-name" maxlength="40"><input class="em" type="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email"><button class="btn p" type="submit">Notify me</button></form><p class="msg" aria-live="polite"></p></div>`;
-  faq.before(sec);
   const form = sec.querySelector('form') as HTMLFormElement, inp = form.querySelector('input.em') as HTMLInputElement, nm = form.querySelector('input.nm') as HTMLInputElement, msg = sec.querySelector('.msg') as HTMLElement;
   form.onsubmit = async e => {
     e.preventDefault();
@@ -144,7 +151,7 @@ function newsletter(hm: HTMLElement): void {
     let ts: string | null = null;
     try { ts = await turnstileToken(form); } catch { msg.textContent = 'The anti-spam check could not load. Please try again.'; return; }
     try {
-      const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: inp.value.trim(), name: nm.value.trim(), interest: 'research-updates', source: 'home', ...(ts ? { turnstile: ts } : {}) }) });
+      const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: inp.value.trim(), name: nm.value.trim(), interest: 'research-updates', source, ...(ts ? { turnstile: ts } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok) { msg.textContent = 'Thanks. We’ll email you when the next study is published.'; inp.value = ''; nm.value = ''; track('newsletter_join'); }
       else msg.innerHTML = r.status === 503 ? 'Email sign-ups open soon. Meanwhile, follow <a href="https://instagram.com/quantera.research" target="_blank" rel="noopener">@quantera.research</a> for new research.' : esc(j.error || 'That didn’t work. Please try again.');
@@ -154,7 +161,7 @@ function newsletter(hm: HTMLElement): void {
 
 function home(): void {
   const hm = document.querySelector<HTMLElement>('#m .hm'); if (!hm) return;
-  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) hero(open);
+  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) { hero(open); mountHero3d(open); }
   desk(hm); newsletter(hm);
   const doHead = [...hm.querySelectorAll('section > h2')].find(h => /What you can do here/.test(h.textContent || ''));
   if (doHead) { doHead.textContent = 'Tools for your own research'; const sub = doHead.nextElementSibling; if (sub?.classList.contains('sub')) sub.textContent = 'Free to use, no account needed.'; }
@@ -180,6 +187,7 @@ function about(): void {
       <div><b>Facts apart from interpretation</b><p>What happened is labeled separately from what it might mean. Things that happen at the same time are never presented as cause and effect.</p></div>
       <div><b>Checked before publishing</b><p>Every calculation is re-run independently, and every study states its limits.</p></div>
     </div>
+    <p><a href="/methodology">Data sources and methodology</a>: who supplies each kind of data and how delayed it can be.</p>
     <h2>What you’ll find here</h2>
     <ul><li><a href="#/research">Research</a>: our published studies of companies, earnings and market events.</li>
       <li><a href="#/insights">Insights</a>: compare how different companies reacted to the same news, measured against the market and each stock’s normal day.</li>
@@ -190,7 +198,7 @@ function about(): void {
     <p>Learning finance should start from real companies and real events, not abstract definitions. Every lesson links to a company you can open, every ratio explains how it is calculated, and the Academy includes exercises where you interpret what actually happened before seeing the answer.</p>
     <h2>What’s next</h2>
     <p>Our long-term research question is how companies of different sizes react to comparable events: how large the moves are, how long they last and how they recover. We are building that dataset one study at a time, and we hope to open it to other students who want to research with us.</p>
-    <h2>Get in touch</h2>
+    <h2 id="qab-contact">Get in touch</h2>
     <p>Email us at <a href="mailto:quantera.org@gmail.com">quantera.org@gmail.com</a>, or follow and message us on Instagram at <a href="https://instagram.com/quantera.research" target="_blank" rel="noopener">@quantera.research</a>. If you spot an error in our research, please tell us: we correct it and note the change.</p>
     <p class="mu" style="font-size:13.5px">Everything on Quantera is for education. It is not investment advice or a recommendation to buy or sell any security. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/accessibility">Accessibility</a></p></article>`;
 }
@@ -219,8 +227,7 @@ const TITLES: Record<string, [string, string]> = {
   valuation: ['Valuation', 'A discounted cash flow model on real filed figures, with every assumption visible.'],
   private: ['Private company valuations', 'Valuations of 100+ private companies, with how each was worked out.'],
   about: ['About Quantera Research', 'Who runs Quantera, why it exists and how we research.'],
-  settings: ['Settings', 'Theme, layout, privacy choices and your data.'],
-  pricing: ['Pricing', 'Quantera is free.'],
+  settings: ['Settings', 'Your account, preferences, notifications and privacy.'],
   leaderboard: ['Leaderboard', 'Paper trading leaderboard.'],
   options: ['Options basics', 'How options pay off, explained with an interactive chart.'],
   ratios: ['Ratio calculator', 'Work out a company’s main financial ratios from its SEC filings, with each formula shown.'],
@@ -242,7 +249,12 @@ function setMeta(): void {
 export function initHome(): void {
   document.head.insertAdjacentHTML('beforeend', `<style id="qh-css">${CSS}</style>`);
   (TT as Record<string, [string, string]>).about = ['About', 'Quantera Research: who we are and how we work.']; // the router draws this as the page header
-  PAGES.about = () => { track('view_about'); about(); };
+  PAGES.about = (a?: string) => {
+    track('view_about'); about();
+    // #/about/founders and #/about/contact (footer, Settings) open the page at that part
+    const id = a === 'founders' ? 'qfo-h' : a === 'contact' ? 'qab-contact' : '';
+    if (id) setTimeout(() => { const el = document.getElementById(id); if (el) { el.style.scrollMarginTop = '120px'; el.scrollIntoView({ block: 'start' }); } }, 120);
+  };
   const main = document.getElementById('m');
   if (main) { let t = 0; new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(home, 20); }).observe(main, { childList: true }); }
   home();

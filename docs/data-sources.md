@@ -38,6 +38,7 @@ to 24 hours. That value is marked `stale: true` with an `asOf` time, and the sit
 - `finance.yahoo.com`: quote-page links shown as sources in AI answers (not called by the server).
 - `fred.stlouisfed.org`: links to FRED series and releases (not called; data comes from `api.stlouisfed.org`).
 - `www.sec.gov`, `data.sec.gov`: SEC EDGAR, listed above.
+- `instagram.com`: the link to Quantera's own profile in the page footer (never contacted by the server).
 - `schema.org`: the structured-data vocabulary named in page markup (never contacted).
 - Push services for price alerts, contacted only to deliver a notification the visitor asked for: `fcm.googleapis.com`,
   `*.push.services.mozilla.com`, `*.notify.windows.com`, `web.push.apple.com`.

@@ -18,7 +18,7 @@ for (const w of [390, 768, 1440]) {
     await p.goto(BASE + '/' + r); await p.waitForTimeout(2000);
     const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(ov <= 0, `${w}px ${r}: page is ${ov}px wider than the screen`);
-    const s = await p.evaluate(() => ({ top: !!document.querySelector('.qp-top'), goals: document.querySelectorAll('.qp-goals li').length, cx: !!document.querySelector('#qp-cx .op'), ach: document.querySelectorAll('.qp-ach li').length, rq: document.querySelectorAll('.qp-rq button[data-i]').length, np: !!document.querySelector('#qs-notify #qs-np'), text: document.getElementById('m')?.innerText || '' }));
+    const s = await p.evaluate(() => ({ top: !!document.querySelector('.qp-top'), goals: document.querySelectorAll('.qp-goals li').length, cx: !!document.querySelector('#qp-cx .op'), ach: document.querySelectorAll('.qp-ach li').length, rq: document.querySelectorAll('.qp-rq button[data-i]').length, np: !!document.querySelector('#qs-updates #qs-np'), text: document.getElementById('m')?.innerText || '' }));
     if (r === '#/dashboard') { ok(s.top, `${w}px: dashboard has no today row`); ok(s.goals === 2, `${w}px: daily goal should list 2 activities, has ${s.goals}`); ok(s.cx, `${w}px: concept challenge missing on the dashboard`); }
     if (r === '#/progress') { ok(s.ach >= 8, `${w}px: progress page shows ${s.ach} achievements`); ok(/Where your XP comes from/.test(s.text), `${w}px: XP sources table missing`); }
     if (r === '#/leaderboard') { ok(/learning XP/i.test(s.text) && !/return on your paper account/i.test(s.text), `${w}px: leaderboard still describes returns`); }

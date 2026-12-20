@@ -1,4 +1,4 @@
-// Feedback form: "Send feedback" in the footer, and "Spot a wrong number?" links next to financial data.
+// Feedback form: "Send feedback" in the footer and Settings, and "Spot a wrong number?" links next to financial data.
 // Sends to /api/feedback, which validates, rate-limits and stores it server-side only (Supabase table feedback,
 // no public access). The page the person was on is attached so a data report points at the right company.
 // Any element with data-fb="bug|data|idea|other" opens the form with that choice preselected.
@@ -68,6 +68,4 @@ export function initContact(): void {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-fb]');
     if (t) { e.preventDefault(); open(t.dataset.fb || 'data'); }
   });
-  const foot = document.getElementById('sf');
-  if (foot && !foot.querySelector('[data-fb]')) foot.insertAdjacentHTML('beforeend', '<a href="#" data-fb="other">Send feedback</a>');
 }

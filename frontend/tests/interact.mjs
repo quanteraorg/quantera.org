@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 const BASE = process.env.BASE || 'http://localhost:8124';
 const ONLY = process.env.ONLY || ''; // e.g. ONLY=flows to run one part while debugging
 const ROUTES = ['', 'markets', 'world', 'news', 'stocks', 'screener', 'compare', 'ipos', 'asset/AAPL', 'trade/AAPL', 'plan',
-  'portfolio', 'planner', 'learn', 'glossary', 'ai', 'macro', 'calendar', 'about', 'settings', 'options', 'valuation/AAPL',
+  'portfolio', 'planner', 'learn', 'glossary', 'ai', 'macro', 'calendar', 'about', 'settings', 'settings/appearance', 'settings/charts', 'settings/help', 'options', 'valuation/AAPL',
   'asset/AAPL/research', 'lesson/pe', 'report', 'report/AAPL', 'private', 'leaderboard', 'insights', 'research', 'research/nvidia-q2-fy2027-earnings-reaction', 'challenge'];
 // Buttons that leave the page, ask the browser for something, download, or delete data are not clicked blindly.
 const SKIP = /delete|log ?out|sign ?out|reset|clear all|remove all|leave the leaderboard|full ?screen|save chart image|share|notify me|download|export|print|install|continue with google|enable alerts|turn on alerts/i;
@@ -325,7 +325,21 @@ async function flows(browser, size) {
   });
   // settings: theme, privacy switch
   await step('settings', async () => {
-    await go(page, 'settings'); await page.waitForTimeout(800);
+    // every choice must really save. In Nov–Dec 2026 these buttons looked fine and did nothing: the layout had cut them off from their handlers
+    for (const [pane, sel, key, want] of [['appearance', '[data-s=theme][data-v=dark]', 'q_theme', '"dark"'], ['appearance', '[data-s=theme][data-v=light]', 'q_theme', '"light"'],
+      ['experience', '[data-s=mode][data-v=simple]', 'q_mode', '"simple"'], ['experience', '[data-s=mode][data-v=pro]', 'q_mode', '"pro"'],
+      ['charts', '[data-s=review][data-v="0"]', 'q_review', '0'], ['charts', '[data-s=review][data-v="1"]', 'q_review', '1']]) {
+      await go(page, 'settings/' + pane);
+      await page.locator('.qs ' + sel).first().click(); await page.waitForTimeout(400);
+      const got = await page.evaluate(k => localStorage.getItem(k), key);
+      if (got !== want) fail(W('settings'), `${pane}: ${sel} saved ${got}, expected ${want}`);
+      if (!(await page.locator('#qs-' + pane).isVisible())) fail(W('settings'), `${pane}: changing a setting left the section`);
+    }
+    // the menu: opens a section, updates the address, and Back returns
+    await go(page, 'settings'); await page.locator('.qs-nav a[data-qs=security]').click(); await page.waitForTimeout(300);
+    if (!(await page.locator('#qs-security').isVisible()) || (await page.evaluate(() => location.hash)) !== '#/settings/security') fail(W('settings'), 'the menu did not open Security');
+    if (size === 'phone') { await page.locator('#qs-security .qs-back').click(); await page.waitForTimeout(300); if (!(await page.locator('.qs-nav').isVisible())) fail(W('settings'), '"All settings" did not return to the list'); }
+    await go(page, 'settings/data'); await page.waitForTimeout(800);
     const priv = page.locator('#qpvs');
     if (await priv.count()) { await priv.uncheck(); await page.waitForTimeout(200); if ((await page.evaluate(() => localStorage.getItem('q_priv'))) !== '"essential"') fail(W('settings'), 'the privacy switch did not save'); await priv.check(); }
     else fail(W('settings'), 'no privacy switch in Settings');
