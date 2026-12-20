@@ -6,6 +6,7 @@
 // - A browser-tab title and description for every page (they were all the same before).
 import { library } from './library';
 import { turnstileToken } from './turnstile';
+import { mountHero3d } from './hero3d';
 
 // ---------- About: founders ----------
 // To add an approved photo: put it in frontend/public/founders/ (about 800×600, JPEG or WebP, under 120 KB) and set
@@ -155,7 +156,7 @@ function newsletter(hm: HTMLElement): void {
 
 function home(): void {
   const hm = document.querySelector<HTMLElement>('#m .hm'); if (!hm) return;
-  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) hero(open);
+  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) { hero(open); mountHero3d(open); }
   desk(hm); newsletter(hm);
   const doHead = [...hm.querySelectorAll('section > h2')].find(h => /What you can do here/.test(h.textContent || ''));
   if (doHead) { doHead.textContent = 'Tools for your own research'; const sub = doHead.nextElementSibling; if (sub?.classList.contains('sub')) sub.textContent = 'Free to use, no account needed.'; }
