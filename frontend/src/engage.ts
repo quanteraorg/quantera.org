@@ -9,7 +9,7 @@
 //   6. Feedback form: report wrong data, a bug, request a company, suggest a lesson or a feature.
 import { library } from './library';
 import { prefs, setPrefs, PREFKEY, type Level, type Depth } from './prefs';
-import { BentoCard } from './ds/components';
+
 
 declare const GL: [string, string][];
 declare function isSimple(): boolean;
@@ -164,7 +164,7 @@ async function brief(el: HTMLElement, pro: boolean): Promise<void> {
   } catch { /* brief still shows the findings */ }
   const app = `#/research/${encodeURIComponent(a.slug)}`;
   el.innerHTML = `<h4><a href="${app}">${esc(a.title)}</a></h4><p class="mu" style="font-size:13px">${esc((a as { classification?: string }).classification || 'Research')} · Published ${esc(when(a.date))}${(a as { updated?: string }).updated ? ' · Updated ' + esc(when((a as { updated?: string }).updated)) : ''} · ${a.readMinutes || 5} min read</p>
-    ${q ? `<p class="q">${esc(q)}</p>` : ''}<ul>${findings.slice(0, pro ? 4 : 3).map(f => `<li>${esc(f)}</li>`).join('')}</ul>${chart && pro ? chart : ''}
+    ${q ? `<p class="q">${esc(q)}</p>` : ''}<ul>${findings.slice(0, 3).map(f => `<li>${esc(f)}</li>`).join('')}</ul>${chart && pro ? `<details class="qd-what"><summary>Chart from the study</summary>${chart}</details>` : ''}
     <p class="src">${nsrc ? nsrc + ' sources, each linked from the figures it supports. ' : ''}<a href="/research/${esc(a.slug)}?depth=method">Methodology and data</a> · <a href="${app}">Read the full report →</a></p>`;
 }
 
@@ -183,15 +183,14 @@ function personalize(el: HTMLElement, pro: boolean): void {
 }
 const note = () => (typeof QAUTH !== 'undefined' && QAUTH && QAUTH.user ? 'Saved to your account.' : 'Saved in this browser only. With a free account it syncs to your other devices. Nothing else is collected.');
 
-// The dashboard (dash.ts) leaves a ".qd-more" grid below its six blocks; these four cards join the restored
-// ones there, built from the same card component: Continue first, the brief next, Saved and Personalize last.
+// The dashboard's cards (experience.ts) leave empty slots for these: Continue, the weekly brief (top of the research
+// card), Saved research (inside it) and Personalize. Each is filled once.
 function addToDashboard(): void {
-  const m = document.getElementById('m'), g = m?.querySelector<HTMLElement>('.qd .qd-more'); if (!m || !g || g.querySelector('#qe-clb')) return;
-  const pro = !!m.querySelector('.qds-dense');
-  const card = (id: string, label: string, title: string, cls: string, span: 1 | 2, inner = '') => BentoCard({ label, title, span, body: `<div id="${id}" class="${cls}">${inner}</div>` });
-  g.insertAdjacentHTML('afterbegin', card('qe-clb', 'Continue', 'Continue where you left off', 'qx-cl', 1) + card('qe-wbb', 'Research', 'Weekly research brief', 'qx-wb', 2, '<div class="qx-skel"></div><div class="qx-skel" style="width:70%"></div>'));
-  g.insertAdjacentHTML('beforeend', card('qe-svb', 'Research', 'Saved research', '', 1) + card('qe-pfb', 'Settings', 'Personalize', 'qx-pf', 2));
-  cont(m.querySelector('#qe-clb')!); brief(m.querySelector('#qe-wbb')!, pro); saved(m.querySelector('#qe-svb')!); personalize(m.querySelector('#qe-pfb')!, pro);
+  const m = document.getElementById('m'), q = (id: string) => m?.querySelector<HTMLElement>(`.qd #${id}:not([data-qe])`) || null;
+  if (!m) return;
+  const pro = !!m.querySelector('.qds-dense'), mark = (el: HTMLElement) => { el.dataset.qe = '1'; return el; };
+  const c = q('qe-clb'), w = q('qe-wbb'), s = q('qe-svb'), p = q('qe-pfb');
+  if (c) cont(mark(c)); if (w) brief(mark(w), pro); if (s) saved(mark(s)); if (p) { mark(p).classList.add('qx-pf'); personalize(p, pro); }
 }
 
 // ---------- 5. company pages link to research and the concepts behind them ----------

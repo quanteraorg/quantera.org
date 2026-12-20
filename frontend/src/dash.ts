@@ -8,7 +8,7 @@ import {
   BarChartSoft, BentoCard, GradientStatCard, Headline, ListRows, MonoLabel, PillToggle, StatusChip,
   ensureDsCss, signed, wireDs,
 } from './ds/components';
-import { dashTop, wireDashTop } from './progress';
+import { dashTop, wireDashTop, updatesCard } from './progress';
 
 declare function PTL(): { cash: number; pos: Record<string, { q: number; cost: number; ccy?: string }>; hist: unknown[]; start: number };
 declare const WL: Set<string> | undefined;
@@ -19,7 +19,7 @@ const nameOf = (sym: string): string => {
 };
 
 export type View = 'student' | 'professional';
-export interface DashCtx { seg: string; more?: (host: HTMLElement) => void; lessons: { done: number; total: number; next?: { id: string; title: string } } }
+export interface DashCtx { seg: string; more?: (host: HTMLElement) => void; /** Fills the plain-English note under the market chart. */ mktNote?: (el: HTMLElement) => void; lessons: { done: number; total: number; next?: { id: string; title: string } } }
 
 interface Quote { symbol: string; name?: string; price: number | null; change?: number | null; changePct?: number | null; asOf?: string; time?: string; source?: string; currency?: string }
 interface Bar { t: string; c: number }
@@ -62,6 +62,12 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
   const pro = view === 'professional';
   const A = practice(), wl = typeof WL !== 'undefined' && WL ? [...WL] : [];
   const nHold = A ? Object.keys(A.pos).length : 0;
+  // Student: practice figures first. Professional: markets and watchlist first (same blocks, denser).
+  const practiceRow = `<div id="qd-val">${GradientStatCard({ label: 'Practice portfolio', state: 'loading' })}</div>
+        <div id="qd-day">${GradientStatCard({ label: 'Practice day change', state: 'loading' })}</div>
+        <div id="qd-sum" class="qd-cell">${BentoCard({ label: 'Practice', title: 'Practice summary', state: 'loading', what: 'practice summary' })}</div>`;
+  const markets = `<div id="qd-mkt" class="qd-cell qds-span-2">${BentoCard({ label: 'Markets', title: 'Market overview', state: 'loading', what: 'market data' })}</div>
+        <div id="qd-wl" class="qd-cell">${BentoCard({ label: 'Watchlist', title: 'Your watchlist', state: 'loading', what: 'watchlist prices' })}</div>`;
   m.innerHTML = `<div class="qd qds${pro ? ' qds-dense' : ''}">
     <div class="qd-main">
       <div class="qd-top">
@@ -75,30 +81,27 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
         <li><a href="#/learn"><span class="qd-cn">${ctx.lessons.done}</span> of ${ctx.lessons.total} lessons done</a></li>
         <li><a href="#/progress">Your progress →</a></li>
       </ul>
-      <h2 class="qds-sr">Today: your streak, daily goal and updates</h2>
+      <h2 class="qds-sr">Today: your streak and daily goal</h2>
       ${dashTop()}
-      <h2 class="qds-sr">Your practice figures, watchlist, markets and news</h2>
+      <h2 class="qds-sr">Your practice figures, markets, watchlist, news and updates</h2>
       <div class="qds-grid qd-grid">
-        <div id="qd-val">${GradientStatCard({ label: 'Practice portfolio', state: 'loading' })}</div>
-        <div id="qd-day">${GradientStatCard({ label: 'Practice day change', state: 'loading' })}</div>
-        <div id="qd-sum" class="qd-cell">${BentoCard({ label: 'Practice', title: 'Practice summary', state: 'loading', what: 'practice summary' })}</div>
-        <div id="qd-mkt" class="qd-cell qds-span-2">${BentoCard({ label: 'Markets', title: 'Market overview', state: 'loading', what: 'market data' })}</div>
-        <div id="qd-wl" class="qd-cell">${BentoCard({ label: 'Watchlist', title: 'Your watchlist', state: 'loading', what: 'watchlist prices' })}</div>
-        <div id="qd-news" class="qd-cell qds-span-3">${BentoCard({ label: 'News', title: wl.length ? 'News about your watchlist' : 'Market news', state: 'loading', what: 'news' })}</div>
+        ${pro ? markets + practiceRow : practiceRow + markets}
+        <div id="qd-news" class="qd-cell qds-span-2">${BentoCard({ label: 'News', title: wl.length ? 'News about your watchlist' : 'Market news', state: 'loading', what: 'news' })}</div>
+        ${updatesCard()}
       </div>
       ${ctx.more ? '<h2 class="qds-sr">More for you</h2><div class="qds-grid qd-grid qd-more"></div>' : ''}
       <p class="qd-foot">Practice figures use virtual money and are saved ${typeof QAUTH !== 'undefined' && QAUTH && (QAUTH as { user?: unknown }).user ? 'to your account' : 'on this device'}; nothing real is bought or sold. Prices may be delayed up to 15 minutes. For education, not investment advice.</p>
     </div></div>`;
   const root = m.querySelector<HTMLElement>('.qd')!;
   wireDs(root);
-  wireDashTop(root);
   root.addEventListener('click', ev => { if ((ev.target as HTMLElement).closest('[data-qds-retry]')) route(); });
   void practiceBlocks(root, A, pro, ctx);
-  void marketBlock(root, pro);
+  void marketBlock(root, pro, ctx);
   void watchBlock(root, wl, pro);
   void newsBlock(root, wl, pro);
   const more = root.querySelector<HTMLElement>('.qd-more');
   if (more && ctx.more) { try { ctx.more(more); } catch { more.innerHTML = BentoCard({ label: 'More', title: 'More for you', state: 'error', what: 'these blocks', retry: 'route' }); } }
+  wireDashTop(root); // after the lower cards exist: it fills the research card's study list
 }
 
 async function practiceBlocks(root: HTMLElement, A: ReturnType<typeof PTL> | null, pro: boolean, ctx: DashCtx): Promise<void> {
@@ -145,7 +148,7 @@ async function practiceBlocks(root: HTMLElement, A: ReturnType<typeof PTL> | nul
   set(root, 'qd-sum', BentoCard({ label: 'Practice', title: 'Practice summary', body }));
 }
 
-async function marketBlock(root: HTMLElement, pro: boolean): Promise<void> {
+async function marketBlock(root: HTMLElement, pro: boolean, ctx: DashCtx): Promise<void> {
   const list = pro ? [...INDICES, ...MORE] : INDICES, names = Object.fromEntries(list);
   const d = await quotes(list.map(x => x[0]));
   const q = (d?.quotes || []).filter(x => x.price != null && x.changePct != null);
@@ -178,7 +181,8 @@ async function marketBlock(root: HTMLElement, pro: boolean): Promise<void> {
     }).join('')}</tbody></table>` : '';
     host.innerHTML = (bars.length ? BarChartSoft({ title, bars, unit: '%', signedColours: true }) : BarChartSoft({ title, bars: [], state: 'error' })) + table + `<p class="qd-src">${e(note)}</p>`;
   };
-  set(root, 'qd-mkt', `<div id="qd-mkt" class="qd-cell qds-span-2">${BentoCard({ label: 'Markets', title: 'Market overview', body: `<div class="qd-row">${PillToggle({ label: 'Time range', options: ['1D', '1W', '1M'], value: '1D', name: 'qd-range' })}<a href="#/markets">All markets →</a></div><div id="qd-mkt-body"></div>` })}</div>`);
+  set(root, 'qd-mkt', `<div id="qd-mkt" class="qd-cell qds-span-2">${BentoCard({ label: 'Markets', title: 'Market overview', body: `<div class="qd-row">${PillToggle({ label: 'Time range', options: ['1D', '1W', '1M'], value: '1D', name: 'qd-range' })}<a href="#/markets">All markets →</a></div><div id="qd-mkt-body"></div>${ctx.mktNote ? '<details class="qd-what"><summary>What does this mean?</summary><div id="qd-mkn"></div></details>' : ''}` })}</div>`);
+  const mkn = root.querySelector<HTMLElement>('#qd-mkn'); if (mkn && ctx.mktNote) ctx.mktNote(mkn);
   wireDs(root, (g, v) => { if (g === 'qd-range') { track('dash_range_' + v); void paint(v); } });
   await paint('1D');
 }
@@ -196,11 +200,11 @@ async function watchBlock(root: HTMLElement, wl: string[], pro: boolean): Promis
 
 async function newsBlock(root: HTMLElement, wl: string[], pro: boolean): Promise<void> {
   const title = wl.length ? 'News about your watchlist' : 'Market news';
-  const d = await getJSON<{ articles: Story[] }>('/api/news?limit=' + (pro ? 10 : 6) + (wl.length ? '&symbols=' + encodeURIComponent(wl.slice(0, 8).join(',')) : ''));
-  const wrap = (html: string) => `<div id="qd-news" class="qd-cell qds-span-3">${html}</div>`;
+  const d = await getJSON<{ articles: Story[] }>('/api/news?limit=' + (pro ? 6 : 5) + (wl.length ? '&symbols=' + encodeURIComponent(wl.slice(0, 8).join(',')) : ''));
+  const wrap = (html: string) => `<div id="qd-news" class="qd-cell qds-span-2">${html}</div>`;
   if (!d || !d.articles) { set(root, 'qd-news', wrap(BentoCard({ label: 'News', title, state: 'error', what: 'news', retry: 'route' }))); return; }
   if (!d.articles.length) { set(root, 'qd-news', wrap(BentoCard({ label: 'News', title, state: 'empty', what: 'recent stories' }))); return; }
-  const items = d.articles.slice(0, pro ? 10 : 4).map(a => {
+  const items = d.articles.slice(0, pro ? 6 : 4).map(a => {
     const href = a.id ? '#/story/' + encodeURIComponent(a.id) : (a.url || '#');
     const ext = a.id ? '' : ' target="_blank" rel="noopener noreferrer"';
     const syms = (a.symbols || []).slice(0, pro ? 5 : 3).map(s => `<a class="qd-tk" href="#/asset/${encodeURIComponent(s.symbol)}">${e(s.symbol)}</a>`).join('');
@@ -223,6 +227,7 @@ const CSS = `
 .qd-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .qd-crumb{margin:0 0 6px;display:flex;gap:6px;align-items:center;color:var(--q-ink-2)}
 .qd-grid{align-items:start}
+.qd-what{margin-top:10px;font-size:14px;line-height:1.55}.qd-what summary{cursor:pointer;color:var(--q-link);font-weight:600;min-height:24px;display:inline-flex;align-items:center}.qd-what summary:focus-visible{outline:2px solid var(--q-link);outline-offset:2px}.qd-what>div{margin-top:6px}.qd-what p{margin:6px 0}
 .qd-grid>div{display:grid}
 .qd-more .qds-card h4{margin:0}
 .qd-main>*,.qd-grid>*,.qd-grid .qds-card,.qd-grid .qds-card>*{min-width:0}
