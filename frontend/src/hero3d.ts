@@ -162,9 +162,9 @@ export function mountHero3d(open: HTMLElement): void {
   const EV = ['pointermove', 'wheel', 'scroll', 'keydown'] as const;
   const go = () => {
     EV.forEach(t => removeEventListener(t, go));
+    if (document.readyState !== 'complete') { addEventListener('load', go, { once: true }); return; }
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     if (ric) ric(() => { void start3d(open); }, { timeout: 1500 }); else setTimeout(() => { void start3d(open); }, 300);
   };
-  const arm = () => EV.forEach(t => addEventListener(t, go, { once: true, passive: true }));
-  if (document.readyState === 'complete') arm(); else addEventListener('load', arm, { once: true });
+  EV.forEach(t => addEventListener(t, go, { once: true, passive: true }));
 }
