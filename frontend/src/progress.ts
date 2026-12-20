@@ -414,9 +414,9 @@ function goalCard(): string {
     <p class="qp-rew">${all ? `Goal complete: your streak continues${xp ? ` and you earned ${xp} XP today` : ''}.` : `Reward: keeps your streak going${xp ? ` · ${xp} XP earned so far today` : ''}.`} <a href="#/settings/experience" data-onb="1">Change goal</a></p>` });
 }
 const ext = (h: string): string => (h.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : '');
-function updatesCard(): string {
+export function updatesCard(): string {
   const n = notices();
-  return `<div id="qp-upd" class="qp-cell">${BentoCard({ label: 'Updates', title: 'For you', body: `${n.length ? `<ul class="qp-nl">${n.map(x => `<li><div><a href="${e(x.href)}"${ext(x.href)}>${e(x.title)}</a><small>${e(x.body)}</small></div><button type="button" class="qp-nx" data-nx="${e(x.id)}" aria-label="Dismiss: ${e(x.title)}">×</button></li>`).join('')}</ul>` : '<p class="qp-mu">Nothing new. Updates appear here when there’s something real to tell you.</p>'}<p class="qp-src"><a href="#/settings/updates">Choose which updates you get</a></p>` })}</div>`;
+  return `<div id="qp-upd" class="qp-cell">${BentoCard({ label: 'Updates', title: 'What’s new', body: `${n.length ? `<ul class="qp-nl">${n.map(x => `<li><div><a href="${e(x.href)}"${ext(x.href)}>${e(x.title)}</a><small>${e(x.body)}</small></div><button type="button" class="qp-nx" data-nx="${e(x.id)}" aria-label="Dismiss: ${e(x.title)}">×</button></li>`).join('')}</ul>` : '<p class="qp-mu">Nothing new. Updates appear here when there’s something real to tell you.</p>'}<p class="qp-src"><a href="#/settings/updates">Choose which updates you get</a></p>` })}</div>`;
 }
 interface Art { slug: string; title: string; dek?: string; date: string; category?: string; industry?: string; tickers?: string[]; readMinutes?: number; findings?: string[] }
 let ARTS: Art[] | null = null;
@@ -425,14 +425,15 @@ async function discovery(root: HTMLElement): Promise<void> {
   const host = root.querySelector<HTMLElement>('#qp-disc'); if (!host) return;
   const a = await arts(), read = new Set(LS<string[]>('q_rread', [])), p = prefs(), wl = typeof WL !== 'undefined' && WL ? WL : new Set<string>();
   const like = (x: Art) => ((x.tickers || []).some(t => wl.has(t)) ? 2 : 0) + ((p.industries || []).includes(x.industry || '') ? 1 : 0) + ((p.topics || []).includes(x.category || '') ? 1 : 0);
-  const list = [...a].sort((x, y) => (+read.has(x.slug) - +read.has(y.slug)) || (like(y) - like(x)) || y.date.localeCompare(x.date)).slice(0, 3);
-  host.innerHTML = BentoCard({ label: 'Research', title: 'Discover', body: list.length ? `<ul class="qp-dl">${list.map(x => `<li><a href="#/research/${encodeURIComponent(x.slug)}">${e(x.title)}</a><small>${e(x.category || 'Research')} · ${e(nice(x.date, { month: 'short', day: 'numeric', year: 'numeric' }))} · ${x.readMinutes || 5} min${read.has(x.slug) ? ' · read' : ''}${(x.tickers || []).some(t => wl.has(t)) ? ' · on your watchlist' : ''}</small></li>`).join('')}</ul><p class="qp-src">Original Quantera research, with sources. Each study ends with a short understanding check worth 20 XP.</p>` : '<p class="qp-mu">The research library couldn’t load just now.</p>' });
+  const byDate = [...a].sort((x, y) => x.date.localeCompare(y.date)), wk = byDate.length ? byDate[Math.floor((Date.now() / 864e5 + 3) / 7) % byDate.length].slug : ''; // the weekly brief's study (engage.ts)
+  const list = a.filter(x => x.slug !== wk).sort((x, y) => (+read.has(x.slug) - +read.has(y.slug)) || (like(y) - like(x)) || y.date.localeCompare(x.date)).slice(0, 2);
+  host.innerHTML = (list.length ? `<h4 class="qp-h4">More studies</h4><ul class="qp-dl">${list.map(x => `<li><a href="#/research/${encodeURIComponent(x.slug)}">${e(x.title)}</a><small>${e(x.category || 'Research')} · ${e(nice(x.date, { month: 'short', day: 'numeric', year: 'numeric' }))} · ${x.readMinutes || 5} min${read.has(x.slug) ? ' · read' : ''}${(x.tickers || []).some(t => wl.has(t)) ? ' · on your watchlist' : ''}</small></li>`).join('')}</ul><p class="qp-src">Original Quantera research, with sources. Each study ends with a short understanding check worth 20 XP.</p>` : '<p class="qp-mu">The research library couldn’t load just now.</p>');
 }
 /** The engagement row at the top of the dashboard. */
 export function dashTop(): string {
   tick();
   const o = onb(), pers = !o.done ? `<div class="qp-pers" role="note"><span>Answer four quick questions to set your level, interests and daily goal.</span><button type="button" class="qds-btn qds-btn-ghost qds-btn-sm" data-onb="1">Personalize</button></div>` : '';
-  return `${pers}<div class="qds-grid qp-top">${welcomeCard()}${goalCard()}${updatesCard()}<div class="qp-cell qds-span-2">${BentoCard({ label: 'Concept', title: 'Today’s one-minute challenge', body: '<div id="qp-cx"></div>' })}</div><div id="qp-disc" class="qp-cell qds-span-2">${BentoCard({ label: 'Research', title: 'Discover', state: 'loading', what: 'research' })}</div><div class="qp-cell">${pathCard()}</div></div>`;
+  return `${pers}<div class="qds-grid qp-top">${welcomeCard()}${goalCard()}</div>`;
 }
 export function wireDashTop(root: HTMLElement): void {
   root.addEventListener('click', ev => {
@@ -456,11 +457,16 @@ function nextLessons(n = 3): LesRow[] {
   const score = (l: LesRow) => (lv && l.level === lv ? -2 : 0) + (t.includes(l.cat) ? -1 : 0);
   return [...all].sort((a, b) => score(a) - score(b)).slice(0, n);
 }
-function pathCard(): string {
+/** Lessons finished at each level, as bars (the dashboard's lessons card). */
+export function levelBars(): string {
   const all = lessonList(), done = typeof DONE !== 'undefined' ? DONE : new Set<string>();
   const rows = ['Beginner', 'Intermediate', 'Advanced'].map(lv => { const l = all.filter(x => x.level === lv), d = l.filter(x => done.has(x.id)).length; return { lv, d, n: l.length, pct: l.length ? Math.round(d / l.length * 100) : 0 }; });
+  return `<ul class="qp-lp">${rows.map(r => `<li><span>${r.lv}</span>${bar(r.pct, r.lv + ' lessons finished')}<small>${r.d}/${r.n}</small></li>`).join('')}</ul>`;
+}
+/** The learning-path card on the Progress page. */
+function pathCard(): string {
   const nx = nextLessons(2);
-  return BentoCard({ label: 'Academy', title: 'Your learning path', body: `<ul class="qp-lp">${rows.map(r => `<li><span>${r.lv}</span>${bar(r.pct, r.lv + ' lessons finished')}<small>${r.d}/${r.n}</small></li>`).join('')}</ul>
+  return BentoCard({ label: 'Academy', title: 'Your learning path', body: `${levelBars()}
     ${nx.length ? `<p class="qp-mu">Up next: ${nx.map(l => `<a href="#/lesson/${e(l.id)}">${e(l.title)}</a>`).join(' · ')}</p>` : '<p class="qp-mu">Every lesson finished. Impressive.</p>'}` });
 }
 
@@ -582,7 +588,7 @@ const CSS = `
 .qp-cell{display:grid;min-width:0}.qp-cell>.qds-card{min-width:0}
 .qp-bar{height:8px;border-radius:999px;background:var(--q-sunken);overflow:hidden;margin:6px 0}
 .qp-bar>i{display:block;height:100%;border-radius:inherit;background:var(--q-link);transition:width var(--q-dur-slow,.6s) var(--q-ease-out,ease)}
-.qp-mu{color:var(--q-ink-2);font-size:13.5px;line-height:1.55;margin:6px 0 0}.qp-src{color:var(--q-ink-2);font-size:12.5px;margin:10px 0 0}
+.qp-mu{color:var(--q-ink-2);font-size:13.5px;line-height:1.55;margin:6px 0 0}.qp-h4{margin:16px 0 0;font:700 14px/1.3 var(--q-font-text)}.qp-src{color:var(--q-ink-2);font-size:12.5px;margin:10px 0 0}
 .qp-wel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .qp-wl{display:grid;gap:2px;align-content:start;font-size:13px;color:var(--q-ink-2)}.qp-big{font:600 26px/1.1 var(--q-font-display);color:var(--q-ink)}
 .qp-obj{margin:14px 0 10px;font-size:14.5px}.qp-qa{display:flex;flex-wrap:wrap;gap:8px}
