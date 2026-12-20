@@ -88,5 +88,5 @@ jobs:
         run: cd frontend/tests && npm run offline
       - name: Engagement check (onboarding, daily goal, progress page, research check XP, notification settings)
         run: cd frontend/tests && npm run progress
-      - name: Google Analytics consent check (nothing loads before Accept; refusing works everywhere)
+      - name: Google Analytics check (no cookies, clean addresses; every way of refusing works)
         run: cd frontend/tests && npm run consent
