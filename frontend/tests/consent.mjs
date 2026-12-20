@@ -42,7 +42,7 @@ const views = p => p.evaluate(() => (window.dataLayer || []).map(a => [...a]).fi
   await page.click('.qga [data-v=yes]'); await page.waitForTimeout(500);
   ok(t.google.length === 1 && await t.cookies() === 2 && !(await t.bar()), 'Accept did not start Google Analytics');
   await page.evaluate(() => { location.hash = '#/asset/NVDA'; }); await page.waitForTimeout(700);
-  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(1200);
+  await page.evaluate(() => { location.hash = '#/settings/data'; }); await page.waitForTimeout(1200);
   const s = await sets(page);
   ok(JSON.stringify(s) === JSON.stringify(['/app/markets?utm_source=ig', '/app/asset/NVDA', '/app/settings'].map(x => HOST + x)), `page addresses: ${s}`);
   ok(await views(page) === 2, 'expected one page_view per page change');

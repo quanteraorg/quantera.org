@@ -13,7 +13,7 @@
 //   - Achievements are original and each one is a real learning milestone. Share cards carry no financial figures.
 //   - Updates (in-app notices) are generated from real events only: a challenge that is ready, lessons added since
 //     your last visit, a new SEC filing from a company you watch, an achievement, a weekly summary. Each type can be
-//     turned off in Settings → Notifications. No fake urgency, no guilt, no market "alerts".
+//     turned off in Settings → Updates. No fake urgency, no guilt, no market "alerts".
 //   - Usage counts (track) stay anonymous: no ID. Daily and weekly active counts are one counter event per browser per
 //     day or week (active_day, active_week), and returning visits are counted the same way (ret_d1, ret_w1).
 // Everything is saved in this browser and synced to the visitor's account like lesson progress (SYNC).
@@ -411,12 +411,12 @@ function goalCard(): string {
   const g = goals(), all = g.done >= g.size, xp = xpOn(today());
   return BentoCard({ label: 'Daily goal', title: `Today’s research goal: ${g.done}/${g.size}`, body: `${bar(Math.round(g.done / g.size * 100), 'Daily goal progress')}
     <ul class="qp-goals">${g.list.map(x => `<li class="${x.done ? 'ok' : ''}"><span aria-hidden="true">${x.done ? '✓' : '○'}</span><a href="${x.href}">${e(x.text)}</a><small>${x.done ? 'done' : e(x.xp)}</small></li>`).join('')}</ul>
-    <p class="qp-rew">${all ? `Goal complete: your streak continues${xp ? ` and you earned ${xp} XP today` : ''}.` : `Reward: keeps your streak going${xp ? ` · ${xp} XP earned so far today` : ''}.`} <a href="#/settings/notify" data-onb="1">Change goal</a></p>` });
+    <p class="qp-rew">${all ? `Goal complete: your streak continues${xp ? ` and you earned ${xp} XP today` : ''}.` : `Reward: keeps your streak going${xp ? ` · ${xp} XP earned so far today` : ''}.`} <a href="#/settings/experience" data-onb="1">Change goal</a></p>` });
 }
 const ext = (h: string): string => (h.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : '');
 function updatesCard(): string {
   const n = notices();
-  return `<div id="qp-upd" class="qp-cell">${BentoCard({ label: 'Updates', title: 'For you', body: `${n.length ? `<ul class="qp-nl">${n.map(x => `<li><div><a href="${e(x.href)}"${ext(x.href)}>${e(x.title)}</a><small>${e(x.body)}</small></div><button type="button" class="qp-nx" data-nx="${e(x.id)}" aria-label="Dismiss: ${e(x.title)}">×</button></li>`).join('')}</ul>` : '<p class="qp-mu">Nothing new. Updates appear here when there’s something real to tell you.</p>'}<p class="qp-src"><a href="#/settings/notify">Choose which updates you get</a></p>` })}</div>`;
+  return `<div id="qp-upd" class="qp-cell">${BentoCard({ label: 'Updates', title: 'For you', body: `${n.length ? `<ul class="qp-nl">${n.map(x => `<li><div><a href="${e(x.href)}"${ext(x.href)}>${e(x.title)}</a><small>${e(x.body)}</small></div><button type="button" class="qp-nx" data-nx="${e(x.id)}" aria-label="Dismiss: ${e(x.title)}">×</button></li>`).join('')}</ul>` : '<p class="qp-mu">Nothing new. Updates appear here when there’s something real to tell you.</p>'}<p class="qp-src"><a href="#/settings/updates">Choose which updates you get</a></p>` })}</div>`;
 }
 interface Art { slug: string; title: string; dek?: string; date: string; category?: string; industry?: string; tickers?: string[]; readMinutes?: number; findings?: string[] }
 let ARTS: Art[] | null = null;
@@ -566,13 +566,13 @@ function npPanel(): void {
   if (!/^#\/settings/.test(location.hash) || document.getElementById('qs-np')) return;
   const m = document.getElementById('m'); if (!m) return;
   const p = nprefs();
-  m.insertAdjacentHTML('beforeend', `<div class="pan" id="qs-np"><h3>Updates on your dashboard</h3><p class="mu" style="margin:0 0 6px;font-size:13.5px">Short notices in the “For you” card. Each is based on something real; there are no countdowns, guilt messages or market alerts. Turn off any you don’t want.</p>
+  m.insertAdjacentHTML('beforeend', `<div class="pan" id="qs-np"><h3>On your dashboard</h3><p class="qs-in">Short notices in the “For you” card. Each is based on something real; there are no countdowns or market alerts.</p>
     ${NTYPES.map(([k, t, d]) => `<label class="qs-opt"><input type="checkbox" data-np="${k}"${p[k] ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}
-    <label class="qs-opt" style="flex-wrap:wrap"><span style="flex:1 1 200px;min-width:0"><b>Daily goal</b><small>How many activities count as your goal each day.</small></span><select id="qs-goal" aria-label="Daily goal" style="max-width:100%;min-width:0">${SIZES.map(s => `<option value="${s[0]}"${(onb().size || 1) === s[0] ? ' selected' : ''}>${s[1]}: ${s[2].toLowerCase()}</option>`).join('')}</select></label>
-    <p class="mu" style="font-size:13px;margin:6px 0 0">Push reminders on your phone or desktop aren’t available yet: they need a server that sends them on a schedule. Price alerts (above) work separately.</p></div>`);
+    <p class="qs-foot">These appear on the site only. For notifications on this device, use <a class="qlink" href="#/settings/alerts">Price alerts</a>.</p></div>
+    <div class="pan" id="qs-goalp"><h3>Daily goal</h3><label class="qs-opt"><span><b>Goal size</b><small>How many activities count as your goal each day.</small></span><select id="qs-goal" aria-label="Daily goal">${SIZES.map(s => `<option value="${s[0]}"${(onb().size || 1) === s[0] ? ' selected' : ''}>${s[1]}: ${s[2].toLowerCase()}</option>`).join('')}</select></label></div>`);
   const el = document.getElementById('qs-np')!;
   el.querySelectorAll<HTMLInputElement>('input[data-np]').forEach(i => i.onchange = () => { const x = nprefs(); x[i.dataset.np as NType] = i.checked; SS(K.np, x); track(`notif_${i.checked ? 'on' : 'off'}_${i.dataset.np}`); qtoast(i.checked ? 'Turned on.' : 'Turned off.'); });
-  el.querySelector<HTMLSelectElement>('#qs-goal')!.onchange = ev => { const v = +(ev.target as HTMLSelectElement).value; SS(K.onb, { ...onb(), size: v }); track('goal_size_' + v); qtoast('Daily goal updated.'); };
+  document.querySelector<HTMLSelectElement>('#qs-goal')!.onchange = ev => { const v = +(ev.target as HTMLSelectElement).value; SS(K.onb, { ...onb(), size: v }); track('goal_size_' + v); qtoast('Daily goal updated.'); };
 }
 
 const CSS = `

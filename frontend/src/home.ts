@@ -133,9 +133,14 @@ async function desk(hm: HTMLElement): Promise<void> {
 function newsletter(hm: HTMLElement): void {
   const faq = hm.querySelector('#faq'); if (!faq || hm.querySelector('.qh-nl')) return;
   const sec = document.createElement('section'); sec.className = 'qin'; sec.style.marginBottom = '8px';
+  faq.before(sec);
+  newsletterForm(sec, 'home');
+}
+
+/** The research-updates sign-up, used on the homepage and in Settings → Updates. */
+export function newsletterForm(sec: HTMLElement, source: string): void {
   sec.innerHTML = `<div class="qh-nl"><div><h3>New research, by email</h3><p>One short email when we publish a new study. No spam, no selling your address, unsubscribe any time.</p></div>
     <form novalidate><input class="nm" type="text" placeholder="First name (optional)" aria-label="First name (optional)" autocomplete="given-name" maxlength="40"><input class="em" type="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email"><button class="btn p" type="submit">Notify me</button></form><p class="msg" aria-live="polite"></p></div>`;
-  faq.before(sec);
   const form = sec.querySelector('form') as HTMLFormElement, inp = form.querySelector('input.em') as HTMLInputElement, nm = form.querySelector('input.nm') as HTMLInputElement, msg = sec.querySelector('.msg') as HTMLElement;
   form.onsubmit = async e => {
     e.preventDefault();
@@ -144,7 +149,7 @@ function newsletter(hm: HTMLElement): void {
     let ts: string | null = null;
     try { ts = await turnstileToken(form); } catch { msg.textContent = 'The anti-spam check could not load. Please try again.'; return; }
     try {
-      const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: inp.value.trim(), name: nm.value.trim(), interest: 'research-updates', source: 'home', ...(ts ? { turnstile: ts } : {}) }) });
+      const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: inp.value.trim(), name: nm.value.trim(), interest: 'research-updates', source, ...(ts ? { turnstile: ts } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok) { msg.textContent = 'Thanks. We’ll email you when the next study is published.'; inp.value = ''; nm.value = ''; track('newsletter_join'); }
       else msg.innerHTML = r.status === 503 ? 'Email sign-ups open soon. Meanwhile, follow <a href="https://instagram.com/quantera.research" target="_blank" rel="noopener">@quantera.research</a> for new research.' : esc(j.error || 'That didn’t work. Please try again.');
@@ -180,6 +185,7 @@ function about(): void {
       <div><b>Facts apart from interpretation</b><p>What happened is labeled separately from what it might mean. Things that happen at the same time are never presented as cause and effect.</p></div>
       <div><b>Checked before publishing</b><p>Every calculation is re-run independently, and every study states its limits.</p></div>
     </div>
+    <p><a href="/methodology">Data sources and methodology</a>: who supplies each kind of data and how delayed it can be.</p>
     <h2>What you’ll find here</h2>
     <ul><li><a href="#/research">Research</a>: our published studies of companies, earnings and market events.</li>
       <li><a href="#/insights">Insights</a>: compare how different companies reacted to the same news, measured against the market and each stock’s normal day.</li>
@@ -190,7 +196,7 @@ function about(): void {
     <p>Learning finance should start from real companies and real events, not abstract definitions. Every lesson links to a company you can open, every ratio explains how it is calculated, and the Academy includes exercises where you interpret what actually happened before seeing the answer.</p>
     <h2>What’s next</h2>
     <p>Our long-term research question is how companies of different sizes react to comparable events: how large the moves are, how long they last and how they recover. We are building that dataset one study at a time, and we hope to open it to other students who want to research with us.</p>
-    <h2>Get in touch</h2>
+    <h2 id="qab-contact">Get in touch</h2>
     <p>Email us at <a href="mailto:quantera.org@gmail.com">quantera.org@gmail.com</a>, or follow and message us on Instagram at <a href="https://instagram.com/quantera.research" target="_blank" rel="noopener">@quantera.research</a>. If you spot an error in our research, please tell us: we correct it and note the change.</p>
     <p class="mu" style="font-size:13.5px">Everything on Quantera is for education. It is not investment advice or a recommendation to buy or sell any security. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/accessibility">Accessibility</a></p></article>`;
 }
@@ -219,8 +225,7 @@ const TITLES: Record<string, [string, string]> = {
   valuation: ['Valuation', 'A discounted cash flow model on real filed figures, with every assumption visible.'],
   private: ['Private company valuations', 'Valuations of 100+ private companies, with how each was worked out.'],
   about: ['About Quantera Research', 'Who runs Quantera, why it exists and how we research.'],
-  settings: ['Settings', 'Theme, layout, privacy choices and your data.'],
-  pricing: ['Pricing', 'Quantera is free.'],
+  settings: ['Settings', 'Your account, preferences, notifications and privacy.'],
   leaderboard: ['Leaderboard', 'Paper trading leaderboard.'],
   options: ['Options basics', 'How options pay off, explained with an interactive chart.'],
   ratios: ['Ratio calculator', 'Work out a company’s main financial ratios from its SEC filings, with each formula shown.'],
@@ -242,7 +247,12 @@ function setMeta(): void {
 export function initHome(): void {
   document.head.insertAdjacentHTML('beforeend', `<style id="qh-css">${CSS}</style>`);
   (TT as Record<string, [string, string]>).about = ['About', 'Quantera Research: who we are and how we work.']; // the router draws this as the page header
-  PAGES.about = () => { track('view_about'); about(); };
+  PAGES.about = (a?: string) => {
+    track('view_about'); about();
+    // #/about/founders and #/about/contact (footer, Settings) open the page at that part
+    const id = a === 'founders' ? 'qfo-h' : a === 'contact' ? 'qab-contact' : '';
+    if (id) setTimeout(() => { const el = document.getElementById(id); if (el) { el.style.scrollMarginTop = '120px'; el.scrollIntoView({ block: 'start' }); } }, 120);
+  };
   const main = document.getElementById('m');
   if (main) { let t = 0; new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(home, 20); }).observe(main, { childList: true }); }
   home();

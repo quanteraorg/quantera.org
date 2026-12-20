@@ -24,8 +24,7 @@ HEAD_JS = ("<script>try{var t=JSON.parse(localStorage.getItem(\"q_theme\"));if(t
            "var sig=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';var ok=!sig&&(v?v==='all':true);"
            "if(ok){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};var s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s)}})()</script><script defer src=\"/ga.js\"></script>")
 
-FOOT = ('<footer>For education, not investment advice. <a href="/about">About Quantera</a> · <a href="/privacy">Privacy</a> · '
-        '<a href="/cookies">Cookies</a> · <a href="/terms">Terms</a> · <a href="/accessibility">Accessibility</a></footer>')
+FOOT = open(os.path.join(os.path.dirname(__file__), 'footer.html'), encoding='utf-8').read().strip()  # one footer for the whole site (see sync-footer.mjs)
 
 
 def page(slug, title, desc, body):
@@ -42,7 +41,7 @@ def page(slug, title, desc, body):
             '</head><body><a href="#main" style="position:absolute;left:-999px" onfocus="this.style.left=\'12px\'" onblur="this.style.left=\'-999px\'">Skip to content</a>'
             '<header><a class="logo" href="/"><img src="/logo-mark.png" alt="" width="26" height="26">QUANTERA</a><nav><a href="/research">Research</a><a href="/stocks">Stocks</a>'
             '<a href="/private-companies">Private companies</a><a href="/learn">Learn</a><a class="cta" href="/#/markets">Open the app</a></nav></header>'
-            f'<main id="main"><h1>{t}</h1>' + ('' if slug == 'about' else f'<p>Last updated {PRIVACY_UPDATED if slug in ("privacy", "cookies") else UPDATED}.</p>') + f'\n{body}\n</main>{FOOT}</body></html>\n')
+            f'<main id="main"><h1>{t}</h1>' + ('' if slug == 'about' else f'<p>Last updated {PRIVACY_UPDATED if slug in ("privacy", "cookies", "methodology") else UPDATED}.</p>') + f'\n{body}\n</main>{FOOT}</body></html>\n')
 
 
 PRIVACY = f"""
@@ -216,7 +215,7 @@ def founder_card(f):
             f'<p class="qfo-k">Contributes to</p><ul class="qfo-tags" aria-label="{n} contributes to">{tags}</ul>{links}</div></article>')
 
 
-FOUNDERS_HTML = ('<div class="qab"><section class="qfo" aria-labelledby="qfo-h"><p class="qfo-ey">The founders</p><h2 id="qfo-h">Who we are</h2>\n'
+FOUNDERS_HTML = ('<div class="qab"><section class="qfo" id="founders" aria-labelledby="qfo-h"><p class="qfo-ey">The founders</p><h2 id="qfo-h">Who we are</h2>\n'
                  '<p>Quantera was founded by twin brothers <b>Aarav Gupta</b> and <b>Aryan Gupta</b>, who are students. They research, write, design and build Quantera together, and its responsibilities are shared rather than formally divided.</p>\n'
                  '<div class="qfo-grid">' + ''.join(founder_card(f) for f in FOUNDERS) + '</div>\n'
                  '<p>Quantera is an independent initiative: we are not a bank, broker, investment adviser or research firm, and we have no outside investors or institutional partners.</p></section>\n'
@@ -225,6 +224,12 @@ FOUNDERS_HTML = ('<div class="qab"><section class="qfo" aria-labelledby="qfo-h">
                  + ''.join(f'<li><span class="n" aria-hidden="true">0{i + 1}</span><b>{t}</b><p>{d}</p></li>' for i, (t, d) in enumerate(PILLARS))
                  + '</ol>\n<p class="qfo-note">This is an ambition we are working toward, not a finished product. Some of it is on the site today; much of it is still being built.</p></section></div>')
 
+
+RULES = """<li><b>Primary sources first.</b> Company filings with the SEC, official releases and exchange data come before news coverage or opinion.</li>
+<li><b>No source, no number.</b> If we can’t verify a figure, we say it wasn’t found rather than estimate it.</li>
+<li><b>Facts apart from interpretation.</b> What happened is labeled separately from what it might mean. Things that happen at the same time are never presented as cause and effect.</li>
+<li><b>Checked before publishing.</b> Every calculation is re-run independently, and every study states its limits.</li>
+<li><b>Dated and corrected.</b> Every study shows when it was published. When newer results or events change the picture, we add a dated update note at the top rather than silently rewriting it.</li>"""
 
 ABOUT = f"""
 <p><b>Quantera Research is a student-led financial research, education and technology initiative.</b> We study how companies and markets react to the news, publish what we find with every source shown, and build free tools so anyone can check the work.</p>
@@ -235,11 +240,8 @@ ABOUT = f"""
 <p>We wanted one place where the research comes first, every number shows where it came from, and learning is built in rather than bolted on.</p>
 {FOUNDERS_HTML}
 <h2>How we research</h2>
-<ul><li><b>Primary sources first.</b> Company filings with the SEC, official releases and exchange data come before news coverage or opinion.</li>
-<li><b>No source, no number.</b> If we can’t verify a figure, we say it wasn’t found rather than estimate it.</li>
-<li><b>Facts apart from interpretation.</b> What happened is labeled separately from what it might mean. Things that happen at the same time are never presented as cause and effect.</li>
-<li><b>Checked before publishing.</b> Every calculation is re-run independently, and every study states its limits.</li>
-<li><b>Dated and corrected.</b> Every study shows when it was published. When newer results or events change the picture, we add a dated update note at the top rather than silently rewriting it.</li></ul>
+<ul>{RULES}</ul>
+<p>More on our <a href="/methodology">data sources and methodology</a>.</p>
 <h2>What you’ll find here</h2>
 <ul><li><a href="/research">Research</a>: our published studies of companies, earnings and market events.</li>
 <li><a href="/insights">Insights</a>: how we compare the way different companies react to the same news, measured against the market and each stock’s normal day.</li>
@@ -250,13 +252,45 @@ ABOUT = f"""
 <p>Learning finance should start from real companies and real events, not abstract definitions. Every lesson links to a company you can open, every ratio explains how it is calculated, and the Academy includes exercises where you interpret what actually happened before seeing the answer.</p>
 <h2>What’s next</h2>
 <p>Our long-term research question is how companies of different sizes react to comparable events: how large the moves are, how long they last and how they recover. We are building that dataset one study at a time, and we hope to open it to other students who want to research with us.</p>
-<h2>Get in touch</h2>
+<h2 id="contact">Get in touch</h2>
 <p>Email us at {EMAIL}, or follow and message us on Instagram at {INSTAGRAM}. If you spot an error in our research, please tell us: we correct it and note the change.</p>
 <p>Everything on Quantera is for education. It is not investment advice or a recommendation to buy or sell any security.</p>
 """
 
+METHOD = f"""
+<div class="toc"><a href="#sources">Where the data comes from</a><a href="#delay">How current it is</a><a href="#figures">How figures are worked out</a><a href="#research">How we research</a><a href="#ai">AI content</a><a href="#corrections">Corrections</a></div>
+<p>This page lists who supplies the data on Quantera, how current it is, and how we turn it into research. Quantera isn’t affiliated with or endorsed by any of these providers.</p>
+<h2 id="sources">Where the data comes from</h2>
+<table><tr><th>Data</th><th>Source</th><th>Good to know</th></tr>
+<tr><td>Financial statements and filings</td><td>SEC EDGAR</td><td>Figures US-listed companies report to the US Securities and Exchange Commission. Each column links to the filing it came from.</td></tr>
+<tr><td>Stock and fund prices</td><td>Finnhub, Yahoo Finance and Twelve Data; Alpha Vantage as a fallback</td><td>Can be delayed by 15 minutes or more. Pages show the source and the time of the price.</td></tr>
+<tr><td>World indexes, currencies and commodities</td><td>Yahoo Finance</td><td>Delayed.</td></tr>
+<tr><td>Company profiles, key ratios and analyst estimates</td><td>Yahoo Finance and Finnhub</td><td>Estimates are other people’s forecasts, not facts and not ours.</td></tr>
+<tr><td>Economic data and release dates</td><td>FRED, Federal Reserve Bank of St. Louis</td><td>Official US series, linked to the original.</td></tr>
+<tr><td>News</td><td>Marketaux, Finnhub and Yahoo Finance</td><td>Every story names its publisher and links to the original.</td></tr>
+<tr><td>Private company valuations</td><td>Forge Global, through Yahoo Finance</td><td>Estimates based on funding rounds and reported deals. Not market prices.</td></tr></table>
+<h2 id="delay">How current it is</h2>
+<ul><li><b>Prices aren’t real time.</b> They can be delayed by 15 minutes or more, and outside market hours you see the last available price.</li>
+<li><b>If a source is down,</b> we may show the last figure we received, for up to 24 hours. The site says when prices may be out of date.</li>
+<li><b>Company financials</b> change only when a company files. Trailing ratios mix past results with today’s price.</li></ul>
+<p>Don’t use Quantera for a decision that depends on a live price. Check it with your broker or the exchange.</p>
+<h2 id="figures">How figures are worked out</h2>
+<ul><li><b>Ratios</b> show their formula and inputs on the <a href="/#/ratios">ratio calculator</a> and beside the figure on company pages.</li>
+<li><b>Valuations</b> use a discounted cash flow model on filed figures. Every assumption is visible and you can change it. A small change can move the result a lot, so treat it as a range.</li>
+<li><b>Reactions to news</b> compare a stock’s move with the market’s and with its own normal day. The method and its limits are on the <a href="/insights">Insights</a> page.</li></ul>
+<h2 id="research">How we research</h2>
+<ul>{RULES}</ul>
+<p>Published studies are in the <a href="/research">research library</a>. Each lists its sources and limits.</p>
+<h2 id="ai">AI content</h2>
+<p>Answers and reports written by AI are marked as AI. They can be wrong, so check important facts against the sources listed with them. More in our <a href="/terms#ai">terms</a>.</p>
+<h2 id="corrections">Corrections</h2>
+<p>If a number looks wrong, use <a href="/#/settings/help">Send feedback</a> or email {EMAIL}. Tell us which figure, and where you saw the right one. When we correct a study, we note the change.</p>
+<p>Quantera is for education and research. It isn’t <a href="/terms#advice">investment advice</a>.</p>
+"""
+
 PAGES = [
     ('about', 'About Quantera Research', 'Who runs Quantera Research, why it exists, how its research is checked and what you can do on the site.', ABOUT),
+    ('methodology', 'Data sources and methodology', 'Who supplies the data on Quantera, how delayed it can be, how figures are worked out and how we research.', METHOD),
     ('privacy', 'Privacy policy', 'What Quantera collects, why, who it is shared with, how long it is kept and how to remove it.', PRIVACY),
     ('terms', 'Terms of use', 'The rules for using Quantera: education not advice, data limits, AI content, prices and refunds.', TERMS),
     ('cookies', 'Cookies and storage', 'Quantera sets no cookies unless you accept Google Analytics. What it stores in your browser, and why.', COOKIES),
