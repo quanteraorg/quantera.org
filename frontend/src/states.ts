@@ -15,6 +15,7 @@ body,.big,.k,h1,h2,h3,td,th,.p,.sv,.pill,#tape,.hl,.hmv,.cmpt{font-variant-numer
 .qcpk{min-height:24px;min-width:24px;display:inline-flex;align-items:center;justify-content:center}
 @media(min-width:801px){.sw:has(.qcpk) input{padding-right:58px!important}}
 @media(max-width:800px){.qcpk{display:none!important}}
+#m table th[scope=row]>a{text-decoration:underline;text-underline-offset:2px} /* row-name links in tables (e.g. Bitcoin on phone Markets) must not rely on colour alone */
 #m .big .pill{padding:5px 12px;line-height:1.35;margin-left:6px;vertical-align:middle}.unit button{min-height:24px;min-width:24px}
 .qh1{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .qstalenote{display:flex;align-items:center;gap:6px;margin:4px 0 10px;font-size:12.5px;color:var(--mu)}.qstalenote i{width:6px;height:6px;border-radius:50%;background:#e8a07a;display:inline-block}`;
