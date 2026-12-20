@@ -6,6 +6,7 @@
 // - A browser-tab title and description for every page (they were all the same before).
 import { library } from './library';
 import { turnstileToken } from './turnstile';
+import { mountHero3d } from './hero3d';
 
 // ---------- About: founders ----------
 // To add an approved photo: put it in frontend/public/founders/ (about 800×600, JPEG or WebP, under 120 KB) and set
@@ -76,6 +77,7 @@ html[data-theme=light] .qfo-ph.empty{background:radial-gradient(120% 90% at 50% 
 
 const CSS = `
 .qh-brand{display:flex;align-items:center;gap:clamp(14px,1.6vw,22px);margin:0 0 clamp(26px,3vw,40px)}.qh-brand .mk{width:clamp(48px,6vw,84px);height:auto;flex:none;opacity:.95}.qh-brand .lk{display:inline-flex;flex-direction:column;gap:clamp(7px,.7vw,10px)}.qh-brand .wm{font:300 clamp(38px,7.4vw,112px)/.9 Fraunces,Georgia,serif;letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:var(--tx)}.qh-brand .rs{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:clamp(12px,1.25vw,18px);font-weight:600;color:var(--ac,#c8a96a);text-transform:uppercase}.qh-brand .rs::before,.qh-brand .rs::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(200,169,106,.6))}.qh-brand .rs::after{background:linear-gradient(90deg,rgba(200,169,106,.6),transparent)}.qh-brand .rs span{letter-spacing:.5em;margin-right:-.5em}
+.hm .hm-open{justify-content:flex-start} /* top-anchored, so swapping in the branded hero doesn't move the text */
 .hm .qh-h1{font:300 clamp(30px,4.2vw,60px)/1.05 Fraunces,Georgia,serif!important;letter-spacing:-.03em!important;margin:0 0 24px!important;color:var(--tx)}
 .hm .qh-h1 em{font-style:italic;color:var(--ac,#c8a96a)}
 .qh-alt{display:inline-block;margin-top:14px;font-size:14px;color:var(--mu)}.qh-alt:hover{color:var(--tx)}
@@ -159,7 +161,7 @@ export function newsletterForm(sec: HTMLElement, source: string): void {
 
 function home(): void {
   const hm = document.querySelector<HTMLElement>('#m .hm'); if (!hm) return;
-  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) hero(open);
+  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) { hero(open); mountHero3d(open); }
   desk(hm); newsletter(hm);
   const doHead = [...hm.querySelectorAll('section > h2')].find(h => /What you can do here/.test(h.textContent || ''));
   if (doHead) { doHead.textContent = 'Tools for your own research'; const sub = doHead.nextElementSibling; if (sub?.classList.contains('sub')) sub.textContent = 'Free to use, no account needed.'; }

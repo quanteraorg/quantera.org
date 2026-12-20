@@ -57,7 +57,9 @@ try {
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.goto(BASE + '/');
-      await page.waitForTimeout(2500);
+      // Without /api, app.js shows a placeholder and redraws the page 5 s after load (app.js "setTimeout(...route(), 5000)").
+      // Start after that, or the home page can be checked mid fade-in, when axe sees half-transparent text.
+      await page.waitForTimeout(6000);
       for (const r of ROUTES) {
         errors.length = 0;
         await page.evaluate(r => { location.hash = '#/' + r; }, r);

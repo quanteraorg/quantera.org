@@ -42,6 +42,7 @@ import { initTerminal } from './terminal';
 import { initEngage } from './engage';
 import { initDesignSystem } from './designsystem';
 import { initSettings } from './settings';
+import { initTransitions } from './transitions';
 import { initProgress } from './progress';
 
 initStates();
@@ -86,4 +87,5 @@ initTerminal();
 initEngage();
 initDesignSystem();
 initSettings();
+initTransitions();
 initProgress();
