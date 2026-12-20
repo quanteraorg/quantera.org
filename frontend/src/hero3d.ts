@@ -145,6 +145,22 @@ async function start3d(open: HTMLElement): Promise<void> {
   }
 }
 
+// Wait for the page to finish loading and for the visitor's first mouse move, scroll or key press (anywhere, any
+// time, even before the hero is redrawn), then for an idle moment: the 3D code is never parsed while the page is still
+// loading, or for a tab nobody is looking at.
+let target: HTMLElement | null = null, interacted = false, queued = false;
+const EV = ['pointermove', 'wheel', 'scroll', 'keydown'] as const;
+const onFirst = () => { interacted = true; EV.forEach(t => removeEventListener(t, onFirst)); schedule(); };
+EV.forEach(t => addEventListener(t, onFirst, { passive: true }));
+function schedule(): void {
+  if (!interacted || queued || !target) return;
+  if (document.readyState !== 'complete') { addEventListener('load', schedule, { once: true }); return; }
+  queued = true;
+  const run = () => { queued = false; if (target?.isConnected) void start3d(target); };
+  const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (ric) ric(run, { timeout: 1500 }); else setTimeout(run, 300);
+}
+
 /** Called each time the homepage hero is drawn. */
 export function mountHero3d(open: HTMLElement): void {
   if (!document.getElementById('qh3-css')) document.head.insertAdjacentHTML('beforeend', `<style id="qh3-css">${CSS}</style>`);
@@ -157,14 +173,6 @@ export function mountHero3d(open: HTMLElement): void {
   }
   if (live && live.open !== open) teardown();
   if (live || why2d()) return;
-  // Wait for the page to finish loading and for the visitor's first mouse move, scroll or key press, then for an idle
-  // moment: the 3D code is never parsed while the page is still loading, or for a tab nobody is looking at.
-  const EV = ['pointermove', 'wheel', 'scroll', 'keydown'] as const;
-  const go = () => {
-    EV.forEach(t => removeEventListener(t, go));
-    if (document.readyState !== 'complete') { addEventListener('load', go, { once: true }); return; }
-    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    if (ric) ric(() => { void start3d(open); }, { timeout: 1500 }); else setTimeout(() => { void start3d(open); }, 300);
-  };
-  EV.forEach(t => addEventListener(t, go, { once: true, passive: true }));
+  target = open;
+  schedule();
 }
