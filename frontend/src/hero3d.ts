@@ -2,7 +2,7 @@
 // - Frosted tiles with real, live market figures (HTML, with source and time, or an error state) beside the hero
 //   on wide screens.
 // - On capable desktops only, a decorative 3D tile field (hero3d-scene.ts, Three.js) loads after the page has
-//   loaded and gone idle. The pointer tilts it and the tiles, scrolling drifts it, and the headline gets a slight
+//   loaded and the visitor first moves the mouse, scrolls or presses a key. The pointer tilts it and the tiles, scrolling drifts it, and the headline gets a slight
 //   depth parallax. Every word stays HTML; nothing is hidden while it loads, so it never delays the main content.
 // - Everyone else gets the static 2D version: phones and tablets, reduced motion (system or Settings), 3D effects
 //   off in Settings, save-data, fewer than 4 CPU cores or under 4 GB of memory, no WebGL2, or a scene that runs
@@ -157,6 +157,14 @@ export function mountHero3d(open: HTMLElement): void {
   }
   if (live && live.open !== open) teardown();
   if (live || why2d()) return;
-  const go = () => { const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback; if (ric) ric(() => { void start3d(open); }, { timeout: 2500 }); else setTimeout(() => { void start3d(open); }, 600); };
-  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  // Wait for the page to finish loading and for the visitor's first mouse move, scroll or key press, then for an idle
+  // moment: the 3D code is never parsed while the page is still loading, or for a tab nobody is looking at.
+  const EV = ['pointermove', 'wheel', 'scroll', 'keydown'] as const;
+  const go = () => {
+    EV.forEach(t => removeEventListener(t, go));
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (ric) ric(() => { void start3d(open); }, { timeout: 1500 }); else setTimeout(() => { void start3d(open); }, 300);
+  };
+  const arm = () => EV.forEach(t => addEventListener(t, go, { once: true, passive: true }));
+  if (document.readyState === 'complete') arm(); else addEventListener('load', arm, { once: true });
 }
