@@ -149,7 +149,7 @@ async function start3d(open: HTMLElement): Promise<void> {
 export function mountHero3d(open: HTMLElement): void {
   if (!document.getElementById('qh3-css')) document.head.insertAdjacentHTML('beforeend', `<style id="qh3-css">${CSS}</style>`);
   if (!open.querySelector('.qh3-tiles')) {
-    const box = document.createElement('aside');
+    const box = document.createElement('section');
     box.className = 'qh3-tiles'; box.setAttribute('aria-label', 'Live market prices');
     open.appendChild(box);
     void fillTiles(box);
