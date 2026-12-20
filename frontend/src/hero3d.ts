@@ -100,9 +100,11 @@ const cssVar = (n: string, fb: string): string => {
 };
 
 async function start3d(open: HTMLElement): Promise<void> {
-  if (live || why2d() || !open.isConnected) return;
+  if (live || why2d()) return;
   const { createScene } = await import('./hero3d-scene');
-  if (live || !open.isConnected || why2d()) return;
+  // The homepage redraws its hero as data arrives; use whichever hero is on the page now.
+  if (!open.isConnected) { const now = currentHero(); if (!now) return; open = now; }
+  if (live || why2d()) return;
   const canvas = document.createElement('canvas');
   canvas.className = 'qh3-cv'; canvas.setAttribute('aria-hidden', 'true');
   (document.getElementById('tr') || document.body.firstChild)?.after(canvas);
@@ -149,14 +151,15 @@ async function start3d(open: HTMLElement): Promise<void> {
 // time, even before the hero is redrawn), then for an idle moment: the 3D code is never parsed while the page is still
 // loading, or for a tab nobody is looking at.
 let target: HTMLElement | null = null, interacted = false, queued = false;
+const currentHero = (): HTMLElement | null => (target && target.isConnected ? target : document.querySelector<HTMLElement>('.hm .hm-open'));
 const EV = ['pointermove', 'wheel', 'scroll', 'keydown'] as const;
 const onFirst = () => { interacted = true; EV.forEach(t => removeEventListener(t, onFirst)); schedule(); };
 EV.forEach(t => addEventListener(t, onFirst, { passive: true }));
 function schedule(): void {
-  if (!interacted || queued || !target) return;
+  if (!interacted || queued || !currentHero()) return;
   if (document.readyState !== 'complete') { addEventListener('load', schedule, { once: true }); return; }
   queued = true;
-  const run = () => { queued = false; if (target?.isConnected) void start3d(target); };
+  const run = () => { queued = false; const el = currentHero(); if (el) void start3d(el); };
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
   if (ric) ric(run, { timeout: 1500 }); else setTimeout(run, 300);
 }
