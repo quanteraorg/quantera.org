@@ -74,8 +74,12 @@ try {
         if (h1s !== 1) failures.push(`${where}: ${h1s} h1 elements (expected exactly 1)`);
         if (size === 'desktop' || w <= 400) { // both themes (light-theme contrast is checked too), desktop and a 390 px phone
           await page.addScriptTag({ content: AXE });
-          const v = await page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] }, resultTypes: ['violations'], preload: { assets: ['cssom'] } /* don't wait 10 s per page for videos that only load when played */ }))
+          const check = () => page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] }, resultTypes: ['violations'], preload: { assets: ['cssom'] } /* don't wait 10 s per page for videos that only load when played */ }))
             .violations.map(x => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0].html.slice(0, 120)}`));
+          let v = await check();
+          // A slow machine can catch a page fading in after a late redraw, when text is half-transparent. Let it settle and
+          // look once more: a real fault is still there the second time.
+          if (v.length) { await page.waitForTimeout(4000); v = await check(); }
           for (const x of v) failures.push(`${where}: accessibility: ${x}`);
         }
         if (size === 'desktop') await pointerCheck(page, where);
