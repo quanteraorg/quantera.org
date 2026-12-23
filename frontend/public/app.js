@@ -2804,8 +2804,8 @@ document.head.insertAdjacentHTML('beforeend',`<style id="qhm-css">
 .qhm{max-width:1240px!important}.hm.qhm section{margin:0 0 clamp(48px,6vw,80px)}
 .qhm-h{padding:clamp(120px,17vh,190px) 0 clamp(10px,3vw,36px)}.qhm-h h1{font-size:clamp(44px,7.4vw,100px);line-height:1;margin:0 0 22px}
 .hm.qhm .lead{font-size:clamp(17px,1.6vw,21px);line-height:1.5;max-width:600px;margin:0 0 28px;color:var(--mu)}
-.qhm-a{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.qhm-a .btn{margin:0!important;min-height:52px!important;padding:0 22px;font-size:15.5px;display:inline-flex;align-items:center}
-.qhm-s{position:relative;display:flex;gap:8px;flex:0 1 560px;min-width:0}.qhm-s input#qhm-q{flex:1;min-width:0;height:52px;font-size:16.5px;padding:0 22px!important;border:1px solid var(--mu)!important;border-radius:99px!important;background:var(--s1)!important;color:var(--tx)}
+.qhm-a{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.qhm-a .btn{margin:0!important;min-height:50px!important;padding:0 22px;font-size:15.5px;display:inline-flex;align-items:center}
+.qhm-s{position:relative;display:flex;gap:8px;flex:0 1 560px;min-width:0}.qhm-s input#qhm-q{flex:1;min-width:0;height:50px;font-size:16.5px;padding:0 22px!important;border:1px solid var(--mu)!important;border-radius:99px!important;background:var(--s1)!important;color:var(--tx)}
 .qhm-sg{position:absolute;z-index:40;top:58px;left:0;right:0;background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:6px;box-shadow:0 14px 34px -18px rgba(0,0,0,.4)}
 .qhm-sg div{display:flex;gap:12px;padding:11px 12px;border-radius:8px;cursor:pointer}.qhm-sg b{min-width:64px}.qhm-sg span{color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qhm-sg div:hover,.qhm-sg [aria-selected=true]{background:var(--s2)}
 .qhm .fine{font-size:13.5px;color:var(--mu);margin:16px 0 0}
@@ -2818,7 +2818,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="qhm-css">
 .qhm-c small{color:var(--mu);font-size:12.5px}.qhm-c h3{font-size:18px!important;line-height:1.35!important;margin:4px 0 8px}.qhm-c p{margin:0;color:var(--mu);font-size:14.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width:900px){.qhm-3,.qhm-m{grid-template-columns:minmax(0,1fr)}.qhm-h{padding-top:108px}.qhm-3{gap:12px}}
 @media (max-width:560px){.qhm-s{flex:1 1 100%}.qhm-a>.btn{width:100%;justify-content:center}}
-.wtb td:nth-child(2){text-align:left}
+.wtb td:nth-child(2){text-align:left}.pill.pill span{color:inherit}
 </style>`);
 PAGES.home=()=>{$('#m').innerHTML=`<div class="hm qhm">
  <section class="qhm-h qin"><h1>See why stocks move.</h1>
