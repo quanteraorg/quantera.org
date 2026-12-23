@@ -3069,5 +3069,11 @@ PAGES.stub=()=>{const r=decodeURIComponent((location.hash.split('/')[1]||'')).sl
  <p class="mu" style="margin:0 0 20px">It may have moved. Search for a stock or page with <b>${/Mac|iPhone|iPad/.test(navigator.platform||'')?'⌘':'Ctrl'} K</b>, or pick a section:</p>
  <div class="pre" style="justify-content:center"><a class="btn p" href="#/markets">Markets</a><a class="btn" href="#/stocks">Stocks</a><a class="btn" href="#/trade">Paper trade</a><a class="btn" href="#/learn">Academy</a></div></div>`;setTimeout(()=>{const h=document.querySelector("#m .phero");if(h)h.remove()},0)};
 
+/* Preferred shares (GOOGN is Alphabet's Series B preferred): a different security with its own price and dividend. The company
+   page would mix that price with the ordinary shares' financials, so say what it is and link to the ordinary shares. */
+const PREFOF=s=>{s=String(s||'').toUpperCase();if(!/^[A-Z]{4}[MNOP]$/.test(s))return '';const b=s.slice(0,4);return b=='GOOG'?'GOOGL':MockProvider.universe.some(u=>u[0]==b)&&!MockProvider.universe.some(u=>u[0]==s)?b:''};
+const as52=PAGES.asset;PAGES.asset=s=>{const b=PREFOF(s);if(!b){as52(s);return}
+ $('#m').innerHTML=`<h2>${esc(String(s).toUpperCase())} is not the ordinary share</h2><p class="mu">Quantera covers ordinary shares.</p><div class="pan" style="max-width:640px"><p style="margin-top:0;line-height:1.6">This ticker format is used for a company’s preferred shares. They are a separate security with their own price and dividend, so showing them next to the company’s financials would be misleading.</p><a class="btn p" href="#/asset/${b}">Open ${b} instead</a></div>`};
+
 /* ===== v51 moved to frontend/src/states.ts (TypeScript module, loaded as /assets/modules.js) ===== */
 if(/^https?:/.test(location.protocol)&&!QLIVE.ok&&!/^#?\/?$/.test(location.hash)){$('#m').innerHTML=SKEL();setTimeout(()=>{if(!QLIVE.ok)route()},5000)}else route();

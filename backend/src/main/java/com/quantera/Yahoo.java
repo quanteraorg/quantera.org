@@ -460,6 +460,10 @@ final class Yahoo {
                 Map<String, Object> x = q.get(ySym(s));
                 if (x == null) continue;
                 x = new LinkedHashMap<>(x);
+                // Same quote as the Markets and stock pages where the server keeps one warm, so the two can't disagree
+                Map<String, Object> warm = which.equals("popular") ? Providers.SNAP.get(s) : null;
+                if (warm != null && num(warm.get("price")) != null && num(warm.get("changePct")) != null)
+                    for (String k : List.of("price", "change", "changePct", "prevClose", "asOf", "time", "source")) if (warm.get(k) != null) x.put(k, warm.get(k));
                 x.put("symbol", s); x.put("sector", sector.getOrDefault(s, Providers.SECTOR.get(s))); x.put("spark", Providers.spark(s));
                 items.add(x);
             }
