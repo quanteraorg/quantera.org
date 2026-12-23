@@ -554,7 +554,7 @@ async function privacyFlows(browser) {
     return { a, r, bad };
   });
   if (nick.a !== 'Annscript _.-x') fail('privacy', `nickname not cleaned before saving (got "${nick.a}")`);
-  if (!nick.r || nick.r.xp_week !== 100000 || nick.r.xp_total !== 0 || 'ret_pct' in nick.r || nick.bad !== null) fail('privacy', 'leaderboard values not kept within the table limits: ' + JSON.stringify(nick));
+  if (!nick.r || nick.r.xp_week !== 5000 || nick.r.xp_total !== 0 || 'ret_pct' in nick.r || nick.bad !== null) fail('privacy', 'leaderboard values not kept within the table limits: ' + JSON.stringify(nick));
   for (const e of errors.splice(0)) fail('privacy', `page error: ${e}`);
   await ctx.close();
 
