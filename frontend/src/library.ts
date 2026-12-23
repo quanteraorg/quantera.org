@@ -75,7 +75,7 @@ async function libPage(): Promise<void> {
   const cos = [...new Set(lib.articles.flatMap(a => a.tickers || []))].sort();
   const opt = (v: string, cur: string, label = v) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
   box.innerHTML = `<div class="qrl-top"><input type="search" id="qrlq" placeholder="Search studies: a company, ticker or topic" aria-label="Search the research library" value="${esc(query)}"></div>
-    <div class="qrl-cats"><button class="chip" data-c="">All</button><button class="chip" data-c="★">★ Saved</button>${lib.categories.map(c => `<button class="chip" data-c="${esc(c)}"${used.has(c) ? '' : ' title="No studies in this category yet"'}>${esc(c)}</button>`).join('')}</div>
+    <div class="qrl-cats"><button class="chip" data-c="">All</button><button class="chip" data-c="★">★ Saved</button>${lib.categories.filter(c => used.has(c)).map(c => `<button class="chip" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="qrl-f"><label>Type <select id="qrlk"><option value="">All types</option>${kinds.map(k => opt(k[0], kind)).join('')}</select></label><label>Industry <select id="qrli"><option value="">All industries</option>${inds.map(i => opt(i, industry)).join('')}</select></label><label>Company <select id="qrlco"><option value="">All companies</option>${cos.map(c => opt(c, company)).join('')}</select></label><label>Sort <select id="qrls">${opt('published', sort, 'Newest first')}${opt('updated', sort, 'Recently updated')}</select></label></div>
     <p class="mu qrl-n" id="qrln" role="status" aria-live="polite"></p>
     <div class="qrl-list"></div>

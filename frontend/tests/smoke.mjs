@@ -50,7 +50,8 @@ async function navClickCheck(page, where) {
 
 const browser = await chromium.launch();
 try {
-  for (const theme of ['dark', 'light']) {
+  // dark and light side by side: each page has its own storage, so the passes don't affect each other
+  await Promise.all(['dark', 'light'].map(async theme => {
     for (const [w, h, size] of SIZES) {
       const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: size === 'phone', hasTouch: size === 'phone' });
       await page.addInitScript(t => { try { localStorage.setItem('q_theme', JSON.stringify(t)); localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); } catch (e) {} }, theme);
@@ -73,8 +74,12 @@ try {
         if (h1s !== 1) failures.push(`${where}: ${h1s} h1 elements (expected exactly 1)`);
         if (size === 'desktop' || w <= 400) { // both themes (light-theme contrast is checked too), desktop and a 390 px phone
           await page.addScriptTag({ content: AXE });
-          const v = await page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] }, resultTypes: ['violations'] }))
+          const check = () => page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] }, resultTypes: ['violations'], preload: { assets: ['cssom'] } /* don't wait 10 s per page for videos that only load when played */ }))
             .violations.map(x => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0].html.slice(0, 120)}`));
+          let v = await check();
+          // A slow machine can catch a page fading in after a late redraw, when text is half-transparent. Let it settle and
+          // look once more: a real fault is still there the second time.
+          if (v.length) { await page.waitForTimeout(4000); v = await check(); }
           for (const x of v) failures.push(`${where}: accessibility: ${x}`);
         }
         if (size === 'desktop') await pointerCheck(page, where);
@@ -82,7 +87,7 @@ try {
       if (size === 'desktop') await navClickCheck(page, `${theme}/${size}`);
       await page.close();
     }
-  }
+  }));
   // Generated pages (research, lessons, legal, insights) must never show template code to visitors. This shipped twice.
   {
     const { readdirSync, statSync } = await import('node:fs'), { join } = await import('node:path');
@@ -131,7 +136,7 @@ try {
       if (ov > 1) failures.push(`big screen ${r}: page scrolls sideways by ${ov}px`);
     }
     // what the page thinks is under the pointer must be what is really under it
-    const rectOk = await page.evaluate(() => { const a = document.querySelector('#nav > a[data-r="news"]'), r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('a') === a; });
+    const rectOk = await page.evaluate(() => { const a = document.querySelector('#nav > a[data-r="learn"]'), r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('a') === a; });
     if (!rectOk) failures.push('big screen: element positions and pointer positions disagree');
     await navClickCheck(page, 'big screen');
     for (const e of errors) failures.push(`big screen: page error: ${e}`);

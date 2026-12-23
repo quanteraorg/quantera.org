@@ -44,6 +44,7 @@ import { initDesignSystem } from './designsystem';
 import { initSettings } from './settings';
 import { initTransitions } from './transitions';
 import { initProgress } from './progress';
+import { initMenus } from './menus';
 
 initStates();
 initMotion();
@@ -89,3 +90,4 @@ initDesignSystem();
 initSettings();
 initTransitions();
 initProgress();
+initMenus(); // last: the final word on what each section holds

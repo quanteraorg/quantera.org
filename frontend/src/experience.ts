@@ -239,7 +239,7 @@ function chooser(): void {
         <ul><li>Research studies with methods and sources</li><li>Market, watchlist and economic data tables</li><li>SEC financial statements and valuation tools</li><li>Every chart indicator and order type</li></ul>
         <div class="act"><button class="btn p" data-pick="professional">Choose Professional</button><button class="btn" data-pv="professional">Preview</button></div></div>
     </div>
-    <div class="qx-foot"><span>Both use the same data and research. You can switch at any time at the top of the page or in Settings.</span><button type="button" data-x="later">Decide later</button></div></div>`;
+    <div class="qx-foot"><span>Both use the same data and research. You can change this at any time in Settings.</span><button type="button" data-x="later">Decide later</button></div></div>`;
   document.body.appendChild(ov);
   const prev = document.activeElement as HTMLElement | null;
   const close = (remember = true) => { ov.remove(); removeEventListener('keydown', key, true); if (remember && !saved()) SS('q_mnd', Math.max(1, LS<number>('q_mnd', 0))); prev?.focus?.(); };
@@ -442,12 +442,6 @@ export function initExperience(): void {
   SYNC.push(CXKEY);
   PAGES.dashboard = (a?: string) => dashboard(a);
   if (typeof HUB !== 'undefined') HUB.dashboard = 'dashboard';
-  // Main menu: Dashboard first.
-  const addNav = () => {
-    const nav = document.getElementById('nav'); if (!nav || nav.querySelector('a[data-r=dashboard]')) return;
-    nav.insertAdjacentHTML('afterbegin', '<a href="#/dashboard" data-r="dashboard"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>');
-  };
-  addNav(); setTimeout(addNav, 400);
   const after = () => {
     const r = location.hash.split('/')[1] || '';
     if (r === 'dashboard') document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', (a as HTMLElement).dataset.r === 'dashboard'));

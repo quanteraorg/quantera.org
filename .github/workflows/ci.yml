@@ -100,3 +100,5 @@ jobs:
         run: cd frontend/tests && npm run signin
       - name: Honest labels (last close, 24-hour crypto, AI hidden when down, shared story links)
         run: cd frontend/tests && npm run labels
+      - name: Menus and phone layout (five sections, More tools, no XP in Professional, nothing over the phone menu)
+        run: cd frontend/tests && npm run menus

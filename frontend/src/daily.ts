@@ -57,6 +57,7 @@ function burst(from: Element): void {
 }
 
 function header(d: Daily): string {
+  if (XPOFF()) return `<div class="qd-h"><div class="qd-t"><b>${d.day === today() && d.done ? 'Today’s challenge is done' : 'Today’s challenge'}</b><span>One news story, two quick questions. About two minutes.</span></div></div>`;
   const xp = totalXP(), lv = named(xp), st = streak(), pct = d.day === today() && d.done ? 100 : 0;
   return `<div class="qd-h"><div class="qd-ring" style="--p:${pct}" title="Daily goal"><span>${pct === 100 ? '✓' : '◎'}</span></div>
     <div class="qd-t"><b>${pct === 100 ? 'Daily goal complete' : 'Today’s challenge'}</b><span>${pct === 100 ? 'Come back tomorrow to keep your streak going.' : 'One news story, two quick questions. About two minutes.'}</span>
@@ -90,7 +91,7 @@ export function renderDaily(host: HTMLElement): void {
   box.id = 'qdaily';
   host.prepend(box);
   if (d.day === today() && d.done) {
-    box.innerHTML = header(d) + `<div class="qd-done"><div class="mu">Today you earned</div><div class="big">+${d.xp} XP</div><div class="mu">New challenge tomorrow. Meanwhile, try a lesson or the Chart Gym.</div></div>`;
+    box.innerHTML = header(d) + `<div class="qd-done">${XPOFF() ? '' : `<div class="mu">Today you earned</div><div class="big">+${d.xp} XP</div>`}<div class="mu">New challenge tomorrow. Meanwhile, try a lesson or the Chart Gym.</div></div>`;
     return;
   }
   box.innerHTML = header(d) + `<div class="qd-b"><div class="qd-step">Loading today’s story…</div></div>`;
@@ -131,7 +132,7 @@ export function renderDaily(host: HTMLElement): void {
         body().querySelectorAll<HTMLButtonElement>('.qd-o').forEach(x => { x.disabled = true; const k = Number(x.dataset.i); if (k === ans) x.classList.add('good'); else if (x === b) x.classList.add('bad'); });
         if (right) burst(b);
         (window as any).qKes?.(right ? 'correct' : 'wrong');
-        body().insertAdjacentHTML('beforeend', `<div class="qd-fb">${right ? 'Correct! +10 XP' : `Not quite: the answer is <b>${esc(opts[ans])}</b>.`}<br><span class="mu">${esc(l[9])}</span>
+        body().insertAdjacentHTML('beforeend', `<div class="qd-fb">${right ? (XPOFF() ? 'Correct.' : 'Correct! +10 XP') : `Not quite: the answer is <b>${esc(opts[ans])}</b>.`}<br><span class="mu">${esc(l[9])}</span>
           <div class="qd-next"><button class="btn p">${qi + 1 < quiz.length ? 'Next question →' : 'Finish'}</button> <a class="btn" href="#/lesson/${esc(l[0])}">Open the lesson</a></div></div>`);
         (body().querySelector('.qd-next .btn') as HTMLButtonElement).onclick = next;
       });
@@ -141,10 +142,10 @@ export function renderDaily(host: HTMLElement): void {
       s.day = today(); s.done = true; s.xp = xp; s.total += xp; s.days += firstToday ? 1 : 0; s.matched += matchedToday ? 1 : 0; s.hist = [...s.hist, today()].slice(-60);
       SS(KEY, s);
       try { ACT_('daily'); } catch { /* streak is optional */ }
-      (window as any).qKes?.('done', `Today’s challenge done: <b>+${xp} XP</b>. See you tomorrow!`);
+      (window as any).qKes?.('done', XPOFF() ? 'Today’s challenge is done.' : `Today’s challenge done: <b>+${xp} XP</b>. See you tomorrow!`);
       track('daily_done');
-      box.innerHTML = header(s) + `<div class="qd-done"><div class="mu">Challenge complete</div><div class="big">+${xp} XP</div><div class="mu">${streak()}-day streak. See you tomorrow!</div></div>`;
-      burst(box.querySelector('.big') as Element);
+      box.innerHTML = header(s) + `<div class="qd-done"><div class="mu">Challenge complete</div>${XPOFF() ? '' : `<div class="big">+${xp} XP</div><div class="mu">${streak()}-day streak. See you tomorrow!</div>`}</div>`;
+      const big = box.querySelector('.big'); if (big) burst(big);
       try { checkBadges(); } catch { /* badges are optional */ }
     };
     story ? showNews() : showQuiz(0);
@@ -154,7 +155,7 @@ export function renderDaily(host: HTMLElement): void {
 /** Compact "today's challenge" strip for the home page. */
 function homeStrip(host: Element): void {
   const d = load(), done = d.day === today() && d.done, st = streak();
-  host.insertAdjacentHTML('beforebegin', `<section id="qdhome"><div class="pan qdh"><span style="font-size:26px">${done ? '✓' : '◎'}</span><div><b>${done ? 'Today’s challenge done' : 'Today’s 2-minute challenge'}</b><div class="mu">${done ? `+${d.xp} XP · come back tomorrow` : 'Read one real news story, make a call, then two quick questions.'}${st ? ` · ${st}-day streak` : ''}</div></div><a class="btn ${done ? '' : 'p'}" href="#/learn">${done ? 'See progress' : 'Start'}</a></div></section>`);
+  host.insertAdjacentHTML('beforebegin', `<section id="qdhome"><div class="pan qdh"><span style="font-size:26px">${done ? '✓' : '◎'}</span><div><b>${done ? 'Today’s challenge done' : 'Today’s 2-minute challenge'}</b><div class="mu">${done ? (XPOFF() ? 'Come back tomorrow' : `+${d.xp} XP · come back tomorrow`) : 'Read one real news story, make a call, then two quick questions.'}${st && !XPOFF() ? ` · ${st}-day streak` : ''}</div></div><a class="btn ${done ? '' : 'p'}" href="#/learn">${done ? 'See progress' : 'Start'}</a></div></section>`);
 }
 
 export function initDaily(): void {
