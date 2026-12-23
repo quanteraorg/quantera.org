@@ -50,6 +50,7 @@ const jobs = [
     ok(nav[1] > 800, 'the menu is at the bottom of the phone screen');
     const over = () => p.evaluate(top => [...document.querySelectorAll('body *')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.position === 'fixed' && c.pointerEvents !== 'none' && c.visibility !== 'hidden' && !e.closest('#nav') && e.tagName !== 'CANVAS' && r.width > 1 && r.right > 0 && r.bottom > top + 1 && r.top < innerHeight; }).map(e => e.id || e.className), nav[0]);
     ok(!(await over()).length, 'stock page: something covers the bottom menu: ' + await over());
+    await p.waitForSelector('.qphtr', { timeout: 15000 }).catch(() => {}); // drawn once the quote is in
     const float = await p.evaluate(top => [...document.querySelectorAll('body *')].filter(e => getComputedStyle(e).position === 'fixed' && /trade/i.test(e.innerText || '') && !e.closest('#nav') && e.getBoundingClientRect().top < top && e.getBoundingClientRect().width).length, nav[0]);
     ok(!float && (await p.vis('.qphtr')).length === 1, 'the Trade button is in the page, not floating over the figures');
     await p.evaluate(() => { qtoast('A message'); QSHEET('<h4>A card</h4><p>Text</p>'); }); await p.waitForTimeout(700); ok(!(await over()).length, 'a message or card covers the bottom menu: ' + await over());

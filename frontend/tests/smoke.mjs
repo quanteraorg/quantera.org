@@ -50,7 +50,8 @@ async function navClickCheck(page, where) {
 
 const browser = await chromium.launch();
 try {
-  for (const theme of ['dark', 'light']) {
+  // dark and light side by side: each page has its own storage, so the passes don't affect each other
+  await Promise.all(['dark', 'light'].map(async theme => {
     for (const [w, h, size] of SIZES) {
       const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: size === 'phone', hasTouch: size === 'phone' });
       await page.addInitScript(t => { try { localStorage.setItem('q_theme', JSON.stringify(t)); localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); } catch (e) {} }, theme);
@@ -82,7 +83,7 @@ try {
       if (size === 'desktop') await navClickCheck(page, `${theme}/${size}`);
       await page.close();
     }
-  }
+  }));
   // Generated pages (research, lessons, legal, insights) must never show template code to visitors. This shipped twice.
   {
     const { readdirSync, statSync } = await import('node:fs'), { join } = await import('node:path');

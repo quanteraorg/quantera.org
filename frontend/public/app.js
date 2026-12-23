@@ -2617,7 +2617,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .qsheet .mopt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}.qsheet .mopt button{text-align:left;border:1px solid var(--ln);background:var(--s2);color:var(--tx);border-radius:12px;padding:11px 12px;cursor:pointer;font:inherit;font-size:13.5px;line-height:1.35}.qsheet .mopt button:hover{border-color:rgba(var(--acc),.6)}.qsheet .mopt small{display:block;color:var(--mu);font-size:12px;margin-top:3px}
 @media(max-width:800px){.qsheet{left:16px;right:16px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.qsheet{animation:none}}
-@media(min-width:801px){body.cine header .sw{flex:0 1 300px!important;margin-left:auto!important}}@media(min-width:801px) and (max-width:1499px){body.cine header .sw{display:none!important}body.cine header #modet{margin-left:auto!important}}
+@media(min-width:801px){body.cine header .sw{flex:0 1 300px!important;margin-left:auto!important}}@media(min-width:801px) and (max-width:1499px){body.cine header .sw{display:none!important}body.cine header .thm{margin-left:auto!important}}
 @media(max-width:800px){header{flex-wrap:wrap!important;row-gap:0!important}header .sw{flex:1 1 auto!important;min-width:0!important}#tape{order:9;flex:0 0 100%!important;width:auto!important;margin:8px 0 -10px!important}}
 html.is-phone header{flex-wrap:wrap!important;row-gap:0!important}html.is-phone header .sw{flex:1 1 auto!important;min-width:0!important}html.is-phone #tape{order:9;flex:0 0 100%!important;width:auto!important;margin:8px 0 -10px!important}
 </style>`);
