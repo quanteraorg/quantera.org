@@ -700,6 +700,14 @@ const rt13=route;route=function(){const v=document.querySelector('video#sv2'),vt
 /* ===== v14: live data layer (switches on only when the /api routes exist, e.g. on Vercel) ===== */
 /* market starts on: until the server says otherwise, pages ask for real prices and show an honest "couldn’t load" state if none arrive, never the built-in example prices */
 const QLIVE={ok:false,ai:false,market:true,news:false,intraday:false,marketOpen:false,ohlc:{},ib:{},ov:{},fail:{},failMsg:{},volm:{},quote:{}};
+/* Background refreshes share one rule (QPOLL): nothing while the tab is hidden; every 3 minutes or more while the US market
+   is closed; every 5 minutes once nobody has touched the page for 5 minutes; and a catch-up as soon as the page is looked at again. */
+const JFC=new Map();let QACT=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{QACT=Date.now()},{passive:true,capture:true}));
+const QPOLLS=new Set(),QPGAP=(ms,o)=>Math.max(ms,!QLIVE.marketOpen&&!o.always?Math.max(ms*3,180000):0,Date.now()-QACT>300000?300000:0);
+const QPOLL=(fn,ms,o={})=>{const p={fn,ms,last:Date.now(),alive:o.alive||(()=>true)};const run=()=>{p.last=Date.now();try{fn()}catch(e){}};
+ p.run=run;p.t=setInterval(()=>{if(!p.alive())return QSTOP(p.t);if(document.hidden||Date.now()-p.last<QPGAP(ms,o)-500)return;run()},Math.min(ms,30000));QPOLLS.add(p);return p.t};
+const QSTOP=id=>{clearInterval(id);for(const p of QPOLLS)if(p.t===id)QPOLLS.delete(p)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;for(const p of [...QPOLLS]){if(!p.alive()){QSTOP(p.t);continue}if(Date.now()-p.last>p.ms)p.run()}});
 const QHK=['market','news','ai','intraday'],QHC=(()=>{try{const h=JSON.parse(localStorage.getItem('q_hl'));return h&&Date.now()-h.at<7*864e5?h:null}catch(e){return null}})();const QHSET=j=>{QLIVE.ok=true;QLIVE.market=!!j.market;QLIVE.news=!!j.news;QLIVE.ai=!!j.ai;QLIVE.intraday=!!j.intraday;QLIVE.marketOpen=!!j.marketOpen;QLIVE.turnstile=typeof j.turnstile=='string'?j.turnstile:(QLIVE.turnstile||'');document.body.classList.add('live')};if(QHC)QHSET(QHC);
 (typeof fetch=='function'?fetch('/api/health'):Promise.reject()).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok){QHSET(j);try{localStorage.setItem('q_hl',JSON.stringify({market:!!j.market,news:!!j.news,ai:!!j.ai,intraday:!!j.intraday,marketOpen:!!j.marketOpen,at:Date.now()}))}catch(e){}if(!QHC||QHK.some(k=>!!j[k]!=!!QHC[k]))route()}}).catch(()=>{});
 const h0=Data.hist;Data.hist=function(s,n=1260){const b=QLIVE.ohlc[s];if(!b)return [];/* never a synthetic series, whatever QLIVE.market says *//* live mode: no invented history, an empty chart until real prices load */const c=b.map(x=>x.c);while(c.length<n)c.unshift(c[0]);return c.slice(-n)};
@@ -707,7 +715,7 @@ const applyLive=(s,bars,ov)=>{const px=bars[bars.length-1].c,U=MockProvider.univ
 /* 'Live data' only for a price stamped in the last 30 minutes; otherwise say it's the last price and when (e.g. a weekend close). */
 const LIVEWORD=q=>{const t=q&&q.time?Date.parse(q.time):NaN;if(isNaN(t)||Date.now()-t<30*6e4)return'Live data';return'Last price, '+new Date(t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' New York time'};
 const liveTag=s=>{const e=[...document.querySelectorAll('#m div.mu')].find(x=>x.textContent.startsWith('Mock data'));if(e&&QLIVE.market)e.textContent=QLIVE.ohlc[s]?LIVEWORD(QLIVE.quote[s])+(QLIVE.quote[s]&&QLIVE.quote[s].source?' via '+QLIVE.quote[s].source:'')+(QLIVE.quote[s]&&QLIVE.quote[s].currency&&QLIVE.quote[s].currency!='USD'?' · prices in '+QLIVE.quote[s].currency:''):'Live data unavailable ('+(QLIVE.failMsg[s]||'error')+').'};
-const a14=PAGES.asset,hs_=()=>decodeURIComponent(location.hash.split('/')[2]||''),jf=u=>fetch(u).then(r=>r.json().then(b=>({ok:r.ok,b}))),EMPTY=m=>`<div class="mu" style="padding:26px 4px;line-height:1.6">${m}</div>`;
+const a14=PAGES.asset,hs_=()=>decodeURIComponent(location.hash.split('/')[2]||''),jf=u=>{const n=Date.now();for(const [k,v] of JFC)if(n-v.t>4000)JFC.delete(k);let c=JFC.get(u);if(!c){c={t:n,p:fetch(u).then(r=>r.json().then(b=>({ok:r.ok,b})))};c.p.catch(()=>JFC.delete(u));JFC.set(u,c)}return c.p.then(x=>({ok:x.ok,b:typeof structuredClone=='function'?structuredClone(x.b):JSON.parse(JSON.stringify(x.b))}))},EMPTY=m=>`<div class="mu" style="padding:26px 4px;line-height:1.6">${m}</div>`;
 /* Indexes, crypto, futures and currencies have no SEC filings and no ticker-tagged news: skip the filings request, and search the news by name instead */
 const NOSEC=s=>/[\^=]|-USD$/.test(String(s||'')),NOSECP=()=>Promise.resolve({ok:false,b:{}}),
  NEWSNM={'^GSPC':'S&P 500','^NDX':'Nasdaq 100','^IXIC':'Nasdaq','^DJI':'Dow Jones','^RUT':'Russell 2000','^VIX':'VIX volatility','^TNX':'Treasury yields','BTC-USD':'Bitcoin','ETH-USD':'Ethereum','SOL-USD':'Solana','GC=F':'gold price','SI=F':'silver price','CL=F':'oil price','NG=F':'natural gas price'},
@@ -844,7 +852,7 @@ PAGES.trade=arg=>{track('view_trade');let sym=String(arg&&arg!='trade'?arg:LS('q
  window.WSAA_=op=>{const v=+$('#wap').value;if(!(v>0))return;const A=LS('q_al',[]);A.push({sym,op,px:v});SS('q_al',A);try{if(window.Notification&&Notification.permission=='default')Notification.requestPermission()}catch(e){}track('alert_set');alerts()};
  window.WSAD_=i=>{const A=LS('q_al',[]);A.splice(i,1);SS('q_al',A);alerts()};
  AddBox($('#wsq'),s=>load(s),'Symbol search (or just start typing)');AddBox($('#wsa'),async s=>{s=String(s).trim().toUpperCase();if(!SYMOK(s))return;if(QLIVE.market)await ensureLive(s);WL.add(s);saveWL();wl();head()},'Add to watchlist');
- if(QLIVE.market&&!QLIVE.ohlc[sym]){all();load(sym)}else{TV($('#wsc'),sym);all()}refresh();tick=setInterval(refresh,QLIVE.marketOpen?20000:60000);const oh=stopHero;stopHero=()=>{oh();clearInterval(tick)}};
+ if(QLIVE.market&&!QLIVE.ohlc[sym]){all();load(sym)}else{TV($('#wsc'),sym);all()}refresh();tick=QPOLL(refresh,20000);const oh=stopHero;stopHero=()=>{oh();QSTOP(tick)}};
 let rz_=0;const confirmReset_=()=>{if(Date.now()-rz_<4000){SS('q_pt',PT0);rz_=0;qtoast('Paper account reset to $100,000.');route();return 1}rz_=Date.now();qtoast('Click Reset again within 4 seconds to clear all paper positions and orders.');return 0};
 addEventListener('keydown',e=>{if(!/^#\/trade/.test(location.hash)||e.ctrlKey||e.metaKey||e.altKey||e.key.length!=1||!/[a-z]/i.test(e.key)||/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||'')))return;const i=document.querySelector('#wsq input');if(i){i.focus();i.value='';}});
 PAGES.terminal=a=>{let f=a=='preview';try{f=f||localStorage.getItem('q_term_preview')=='1'}catch(e){}if(!f){go('#/trade');return}const me=PAGES.terminal,w=n=>{if(PAGES.terminal!==me)route();else if(n<60)setTimeout(()=>w(n+1),50);else go('#/trade')};w(0)};
@@ -1146,8 +1154,8 @@ const ai19=PAGES.ai;PAGES.ai=()=>{ai19();const pv=document.querySelector('#m .pv
  const redraw=()=>{const cl=$('#cl');if(!cl)return;cl.innerHTML=CHAT.map(m=>m.r=='user'?`<div style="text-align:right;margin:10px 0"><span style="display:inline-block;background:var(--s2);border-radius:14px;padding:9px 14px;max-width:80%;text-align:left">${esc(m.t)}</span></div>`:`<div style="margin:12px 0"><div class="tag" style="margin-bottom:6px">Quantera Assistant</div><div style="line-height:1.6">${m.t?fm(m.t).replace(/\n/g,'<br>'):'<span class="mu">Looking that up…</span>'}</div>${(m.u||[]).length?`<div class="mu" style="font-size:12px;margin-top:6px">Used: ${m.u.join(' · ')}</div>`:''}</div>`).join('');$('#qs').style.display=CHAT.length?'none':'flex'};
  /* Use the assistant when no AI is configured, or after the AI reports it is unavailable */
  if(!QLIVE.ai||AIDOWN){$('#cs').onclick=go2;$('#ci').onkeydown=e=>{if(e.key=='Enter')go2()};window.AQ_=x=>{$('#ci').value=x;go2()};if(CHAT.length)redraw()}};
-/* Detect an unavailable AI once, quietly, so the AI page and story explanations switch to the assistant */
-fetch('/api/explain',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lens:'tldr',title:'ping'})}).then(r=>{if(r.status==503){AIDOWN=1;if(/^#\/ai\b/.test(location.hash))route()}}).catch(()=>{});
+/* Whether AI is up comes from /api/health (it reports a refused key as off). A real question that gets 503 switches the AI page
+   to the assistant; there is no test question on every page load any more, which used up the daily AI allowance. */
 /* ===== v20: live prices everywhere + news that explains itself ===== */
 /* 1. Replace the prototype's sample prices with live ones for every symbol the server keeps warm */
 let SNAPQ=[];
@@ -1155,7 +1163,7 @@ const chg0=Data.chg.bind(Data);Data.chg=s=>{const q=QLIVE.quote[s];return q&&q.c
 const liveSync=()=>jf('/api/snapshot').then(({ok,b})=>{if(!ok||!b.quotes.length)return;SNAPQ=b.quotes;let n=0;
  b.quotes.forEach(q=>{QLIVE.quote[q.symbol]=Object.assign({},QLIVE.quote[q.symbol],q);const u=MockProvider.universe.find(x=>x[0]==q.symbol);if(u&&q.price){u[4]=+q.price;n++}});
  if(n&&!/^#\/(trade|practice|chartschool|story)/.test(location.hash))route()}).catch(()=>{});
-(function waitLive(t){if(QLIVE.ok){if(QLIVE.market)liveSync();setInterval(()=>{if(QLIVE.market&&!document.hidden)liveSync()},60000);return}if(t<40)setTimeout(()=>waitLive(t+1),250)})(0);
+(function waitLive(t){if(QLIVE.ok){if(QLIVE.market)liveSync();QPOLL(()=>{if(QLIVE.market)liveSync()},60000);return}if(t<40)setTimeout(()=>waitLive(t+1),250)})(0);
 /* 2. News: color the words that matter, tag the topic, and explain why it matters */
 const NCAT=[['Earnings',/\b(earnings|eps|quarter(ly)?|q[1-4]\b|revenue|profit|results|guidance|outlook|forecast)/i,'#c8a96a','Earnings show whether a company is growing faster or slower than expected. Stocks often move most on guidance, the company\'s own forecast.'],
  ['Fed & rates',/\b(fed|federal reserve|powell|rate (cut|hike)|interest rates?|inflation|cpi|pce|yields?|treasur(y|ies)|bond)/i,'#4c8dff','Interest rates change what every stock is worth: higher rates make future profits worth less today, and cheaper money tends to lift growth stocks.'],
@@ -1579,7 +1587,7 @@ const mk25=PAGES.markets;PAGES.markets=()=>{mk25();if(!QLIVE.market)return;
  const strip=b=>{const el=document.getElementById('mwl');if(!el)return;const L=[...(b.world||[]),...(b.assets||[])];if(!L.length)return;el.innerHTML=L.map(x=>`<a class="pan card" href="#/trade/${encodeURIComponent(x.symbol)}"><div class="mu" style="font-size:12px">${esc(x.name)}</div><div style="font-size:18px;font-weight:600;margin:4px 0">${x.symbol=='^TNX'?fmt(+x.price,3)+'%':fmt(+x.price,+x.price<10?4:2)}</div>${pill(+x.changePct||0)}</a>`).join('')};
  const cards=b=>{[...(b.indices||[]),...(b.crypto||[])].map(MKV).forEach(x=>{const r=[...document.querySelectorAll('#mi tr[data-k]')].find(e=>e.dataset.k==x.k);if(!r)return;r.querySelector('.mkv').textContent=x.v;r.querySelector('.mkp').innerHTML=x.c!=null&&!isNaN(x.c)?pill(x.c):'—'});const u=document.getElementById('mup');if(u&&b.updated)u.textContent='Updated '+new Date(b.updated).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
  jf('/api/markets').then(({ok,b})=>{if(ok)setTimeout(()=>strip(b),400)}).catch(()=>{});
- const tick=setInterval(()=>{if(!document.getElementById('mi')){clearInterval(tick);return}if(document.hidden)return;jf('/api/markets').then(({ok,b})=>{if(ok){cards(b);strip(b)}}).catch(()=>{});jf('/api/snapshot').then(({ok,b})=>{if(ok&&b.quotes&&b.quotes.length){SNAPQ=b.quotes;b.quotes.forEach(q=>QLIVE.quote[q.symbol]=Object.assign({},QLIVE.quote[q.symbol],q))}}).catch(()=>{})},QLIVE.marketOpen?30000:120000)};
+ QPOLL(()=>{jf('/api/markets').then(({ok,b})=>{if(ok){cards(b);strip(b)}}).catch(()=>{});jf('/api/snapshot').then(({ok,b})=>{if(ok&&b.quotes&&b.quotes.length){SNAPQ=b.quotes;b.quotes.forEach(q=>QLIVE.quote[q.symbol]=Object.assign({},QLIVE.quote[q.symbol],q))}}).catch(()=>{})},30000,{alive:()=>!!document.getElementById('mi')})};
 
 /* ===== v24a: Paper trading rebuilt like TradingView's trading panel: Buy/Sell buttons, market/limit/stop orders, take profit and stop loss,
    orders that wait for their price, account summary, positions you can close, history with realized P/L, and plain-English explanations ===== */
@@ -1700,7 +1708,7 @@ PAGES.trade=arg=>{track('view_trade');let sym=String(arg&&arg!='trade'?arg:LS('q
  window.WSAA_=op=>{const v=+$('#wap').value;if(!(v>0))return;const A=LS('q_al',[]);A.push({sym,op,px:v});SS('q_al',A);try{if(window.Notification&&Notification.permission=='default')Notification.requestPermission()}catch(e){}track('alert_set');alerts()};
  window.WSAD_=i=>{const A=LS('q_al',[]);A.splice(i,1);SS('q_al',A);alerts()};
  AddBox($('#wsq'),s=>load(s),'Search any stock, ETF, index or commodity');AddBox($('#wsa'),async s=>{s=String(s).trim().toUpperCase();if(!SYMOK(s))return;if(QLIVE.market)await ensureLive(s);WL.add(s);saveWL();wl();head()},'Add to watchlist');
- if(QLIVE.market&&!QLIVE.ohlc[sym]){all();load(sym)}else{TV($('#wsc'),sym);all()}refresh();tick=setInterval(refresh,QLIVE.marketOpen?15000:60000);const oh=stopHero;stopHero=()=>{oh();clearInterval(tick)}};
+ if(QLIVE.market&&!QLIVE.ohlc[sym]){all();load(sym)}else{TV($('#wsc'),sym);all()}refresh();tick=QPOLL(refresh,15000);const oh=stopHero;stopHero=()=>{oh();QSTOP(tick)}};
 
 /* ===== v24b: All stocks (every listed company, country by country), IPOs worldwide, and a much bigger news feed ===== */
 Object.assign(HUB,{stocks:'research',ipos:'research'});HL.research='#/stocks';SUBT.research=[['All stocks','stocks'],['IPOs','ipos'],['Screener','screener'],['Compare','compare']];
@@ -1833,7 +1841,7 @@ const GEOSET={
 const GEOCAT=a=>{const t=(a&&(a.title||'')+' '+(a.summary||a.description||a.snippet||''))||'';for(const k of ['war','trade','oil','rates','politics'])if(GEOSET[k].re.test(t))return k;return null};
 let GEOQ={},GEOT=0;const GEOSYMS=[...new Set(Object.values(GEOSET).flatMap(g=>g.a.map(x=>x[0])))];
 const geoLoad=()=>{if(!QLIVE.market||Date.now()-GEOT<60000)return;GEOT=Date.now();jf('/api/quotes?symbols='+GEOSYMS.slice(0,25).map(encodeURIComponent).join(',')).then(({ok,b})=>{if(ok)b.quotes.forEach(q=>GEOQ[q.symbol]=q)}).catch(()=>{})};
-(function geoWait(n){if(QLIVE.ok){geoLoad();setInterval(geoLoad,60000);return}if(n<60)setTimeout(()=>geoWait(n+1),500)})(0);
+(function geoWait(n){if(QLIVE.ok){geoLoad();QPOLL(geoLoad,60000);return}if(n<60)setTimeout(()=>geoWait(n+1),500)})(0);
 const GEOMV=x=>{const q=GEOQ[x[0]];if(!q||q.changePct==null)return null;const c=+q.changePct;return {c,ok:x[2]?(x[2]=='up'?c>0:c<0):null,v:x[0]=='^TNX'?fmt(+q.price,2)+'%':x[0]=='^VIX'?fmt(+q.price,1):null}};
 const GEOIMPACT=a=>{const k=GEOCAT(a);if(!k)return'';const g=GEOSET[k],M=g.a.map(x=>[x,GEOMV(x)]).filter(z=>z[1]);
  const exp=M.filter(z=>z[1].ok!=null),hit=exp.filter(z=>z[1].ok).length;
@@ -2063,7 +2071,7 @@ const PUSHSYNC=async()=>{if(!LS('q_push',0))return;const s=await pushSub();if(!s
  if(srv){const ids=new Set(srv.map(x=>x.id));for(const x of srv){const loc=A.find(a=>a.sid==x.id);if(!loc||(loc.fired&&!x.fired_at)){if(!x.fired_at)await ppost('/api/push/delete',{subscription:s,id:x.id}).catch(()=>{});if(loc){delete loc.sid;ch=1}}else if(x.fired_at&&!loc.fired){loc.fired=Date.parse(x.fired_at)||Date.now();ch=1}}for(const a of A)if(a.sid&&!ids.has(a.sid)){delete a.sid;ch=1}}
  for(const a of A)if(!a.fired&&!a.sid){const r=await ppost('/api/push/alerts',{subscription:s,symbol:a.sym,op:a.op,price:a.px}).catch(()=>null);if(r&&r.id!=null){a.sid=r.id;ch=1}}
  if(ch)SS('q_al',A)};
-(function pw(n){if(QLIVE.ok){PUSHSYNC().catch(()=>{});setInterval(()=>PUSHSYNC().catch(()=>{}),30000);return}if(n<60)setTimeout(()=>pw(n+1),500)})(0);
+(function pw(n){if(QLIVE.ok){PUSHSYNC().catch(()=>{});QPOLL(()=>PUSHSYNC().catch(()=>{}),30000);return}if(n<60)setTimeout(()=>pw(n+1),500)})(0);
 const PUSHBAR=()=>LS('q_push',0)?'<div class="pushbar">Background alerts are on: you’ll be notified even when Quantera is closed. <a onclick="PUSHOFF_()">Turn off</a></div>':'<div class="pushbar"><button class="chip" onclick="PUSHON_()">Notify me even when Quantera is closed</button></div>';
 let pbT=0;new MutationObserver(()=>{clearTimeout(pbT);pbT=setTimeout(()=>{const w=document.getElementById('wal');if(w&&!w.querySelector('.pushbar'))w.insertAdjacentHTML('beforeend',PUSHBAR())},100)}).observe(document.getElementById('m'),{childList:true,subtree:true});
 /* Price alerts card on My Quantera */
@@ -2253,7 +2261,7 @@ const TPSET=()=>{const t=document.getElementById('tape'),b=document.getElementBy
   if(!t){document.querySelector('header').insertAdjacentHTML('beforeend','<div id="tape" role="region" tabindex="0" aria-label="Market prices"><div class="tt"></div><button id="tpb" onclick="TPP_()"></button></div>');t=document.getElementById('tape');TPSET()}
   const sig=I.map(x=>x.sym).join();if(sig==TPSIG){I.forEach(x=>t.querySelectorAll(`a[data-s="${CSS.escape(x.sym)}"]`).forEach(a=>{const c=a.children;c[1].textContent=fmt(x.px);c[2].className=x.pc>=0?'up':'dn';c[2].textContent=(x.pc>=0?'▲ ':'▼ ')+fmt(Math.abs(x.pc))+'%'}));return}
   TPSIG=sig;const h=I.map(tapeLink).join('');const tt=t.querySelector('.tt');tt.innerHTML=h}).catch(()=>{if(!document.getElementById('tape'))setTimeout(tapeLoad,5000)})};
-(function tw(n){if(QLIVE.ok){tapeLoad();setInterval(tapeLoad,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.getElementById('tape'))tapeLoad()});return}if(n<400)setTimeout(()=>tw(n+1),250)})(0);
+(function tw(n){if(QLIVE.ok){tapeLoad();QPOLL(tapeLoad,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.getElementById('tape'))tapeLoad()});return}if(n<400)setTimeout(()=>tw(n+1),250)})(0);
 /* ---------- research scorecard: plain rules anyone can check ---------- */
 const CLOSES=s=>(QLIVE.ohlc[s]||[]).map(x=>x.c).filter(v=>v!=null);
 const SCORE=(s,F)=>{const K=F.key||{},R=F.annual||[],H=CLOSES(s),px=(QLIVE.quote[s]&&QLIVE.quote[s].price)||F.price||H[H.length-1],pct=v=>v==null?'—':fmt(v*100,1)+'%',c=F.financialCurrency||F.currency,N=(l,v,r,ok)=>[l,v,r,v==null||v=='—'?null:ok];

@@ -13,6 +13,7 @@
     "colours": "node colours.mjs",
     "progress": "node progress.mjs",
     "consent": "node consent.mjs",
+    "polling": "node polling.mjs",
     "limits": "node limits.mjs",
     "signin": "node signin.mjs"
   },

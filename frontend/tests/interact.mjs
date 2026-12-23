@@ -275,8 +275,11 @@ async function flows(browser, size) {
     await page.fill('.qcs', 'volatility'); await page.waitForTimeout(150);
     const shown = await page.evaluate(() => [...document.querySelectorAll('#m .tvp button[data-g="in"]')].filter(b => b.style.display !== 'none').map(b => b.dataset.v).sort().join(','));
     if (shown !== 'atr,bb,kc') fail(W('indicator search'), `"volatility" showed ${shown || 'nothing'}`);
-    await page.fill('.qcs', 'adx'); await page.locator('#m .tvp button[data-v="adx"]').click(); await page.waitForTimeout(300);
-    if (!(await page.evaluate(() => document.querySelector('#m .tvp button[data-v="adx"]')?.classList.contains('on')))) fail(W('ADX'), 'clicking ADX after searching did not switch it on');
+    // an earlier step may have left ADX switched on (Professional view remembers chart indicators), so check that the click flips it
+    const adxOn = () => page.evaluate(() => !!document.querySelector('#m .tvp button[data-v="adx"]')?.classList.contains('on'));
+    await page.fill('.qcs', 'adx'); if (await adxOn()) { await page.locator('#m .tvp button[data-v="adx"]').click(); await page.waitForTimeout(300); if (await adxOn()) fail(W('ADX'), 'clicking ADX after searching did not switch it off'); await page.fill('.qcs', 'adx'); }
+    await page.locator('#m .tvp button[data-v="adx"]').click(); await page.waitForTimeout(300);
+    if (!(await adxOn())) fail(W('ADX'), 'clicking ADX after searching did not switch it on');
     await page.fill('.qcs', ''); await page.keyboard.press('Escape');
     const fe = page.locator('#m .tvtool[title^="Fibonacci extension"]').first();
     if (!(await fe.count())) fail(W('Fibonacci extension'), 'tool missing');
