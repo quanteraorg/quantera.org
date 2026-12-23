@@ -19,11 +19,12 @@ async function open(path, { marketOpen, ai }) {
     if (u.pathname === '/api/article') return u.searchParams.get('id') === STORY.id ? J(STORY) : J({ error: 'This story is no longer available here' }, 404);
     if (u.pathname === '/api/reaction/tracker') return J(TRK);
     const a = answer(r.request().url(), r.request().method());
-    if (/^\/api\/quotes?$/.test(u.pathname)) try { const b = JSON.parse(a.body); [b, ...(b.quotes || [])].forEach(q => { if (q.price) q.time = now; }); return J(b); } catch { /* as recorded */ }
+    if (!/ohlc|candles|intraday/.test(u.pathname) && typeof a.body === 'string') a.body = a.body.replace(/"time":"\d{4}-[^"]*"/g, `"time":"${now}"`); // every price source says "just now"
     try { await r.fulfill(a); } catch { /* navigated away */ }
   });
   await p.goto(BASE + '/' + path);
   if (/asset/.test(path)) await p.waitForFunction(() => /(Live data|Last close|Last price)[^\n]* via /.test(document.getElementById('m').innerText), null, { timeout: 20000 }).catch(() => {});
+  if (/insights/.test(path)) await p.waitForFunction(() => /news stories/.test(document.getElementById('m').innerText), null, { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(3000); p.text = () => p.evaluate(() => document.getElementById('m').innerText); return p;
 }
 const jobs = [
