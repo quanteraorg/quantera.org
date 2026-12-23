@@ -32,8 +32,8 @@ async function open(w, h, route, before, ai = true) {
 }
 for (const w of [801, 900, 1012, 1131, 1280, 1330, 1440]) { // the floating homepage menu must not cover other header controls
   const p = await open(w, 848, '');
-  const hit = await p.evaluate(() => { const n = document.getElementById('nav').getBoundingClientRect(); return ['.logo', '#modet', '#thm', '#acct'].filter(s => { const e = document.querySelector('header ' + s), r = e?.getBoundingClientRect(); return r && r.width && r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top; }); });
-  ok(!hit.length, `${w}px homepage: the menu covers ${hit.join(', ')}`);
+  const hit = await p.evaluate(() => { const n = document.getElementById('nav').getBoundingClientRect(); return ['.logo', '#modet', '#thm', '#acct'].filter(s => { const e = document.querySelector('header ' + s), r = e?.getBoundingClientRect(); return r && r.width && r.left < n.right + 8 && r.right > n.left - 8 && r.top < n.bottom && r.bottom > n.top; }); });
+  ok(!hit.length, `${w}px homepage: the menu covers or touches ${hit.join(', ')}`);
   if (OUT) await p.screenshot({ path: `${OUT}/home-${w}.png` });
   await p.close();
 }
