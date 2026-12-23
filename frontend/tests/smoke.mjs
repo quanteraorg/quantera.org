@@ -131,7 +131,7 @@ try {
       if (ov > 1) failures.push(`big screen ${r}: page scrolls sideways by ${ov}px`);
     }
     // what the page thinks is under the pointer must be what is really under it
-    const rectOk = await page.evaluate(() => { const a = document.querySelector('#nav > a[data-r="news"]'), r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('a') === a; });
+    const rectOk = await page.evaluate(() => { const a = document.querySelector('#nav > a[data-r="learn"]'), r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('a') === a; });
     if (!rectOk) failures.push('big screen: element positions and pointer positions disagree');
     await navClickCheck(page, 'big screen');
     for (const e of errors) failures.push(`big screen: page error: ${e}`);

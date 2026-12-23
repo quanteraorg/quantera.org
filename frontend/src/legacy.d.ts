@@ -18,7 +18,9 @@ declare const LES: [string, string, string, string, string, string, string, stri
 declare const BADGES: [string, string, string, string, (d: any) => boolean][];
 declare const DONE: Set<string>;
 declare const PAGES: Record<string, (arg?: string) => void>;
-declare const SUBT: Record<string, [string, string][]>;
+declare const SUBT: Record<string, [string, string, number?][]>;
+/** Professional mode: XP, levels, streaks and badges are counted quietly but never shown. */
+declare function XPOFF(): boolean;
 /** Route → navigation hub, and route → [title, subtitle]. */
 declare const HUB: Record<string, string>;
 declare const TT: Record<string, [string, string]>;

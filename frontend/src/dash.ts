@@ -79,9 +79,9 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
         <li><a href="#/trade"><span class="qd-cn">${wl.length}</span> on your watchlist</a></li>
         <li><a href="#/portfolio"><span class="qd-cn">${nHold}</span> practice holding${nHold === 1 ? '' : 's'}</a></li>
         <li><a href="#/learn"><span class="qd-cn">${ctx.lessons.done}</span> of ${ctx.lessons.total} lessons done</a></li>
-        <li><a href="#/progress">Your progress →</a></li>
+        ${XPOFF() ? '' : '<li><a href="#/progress">Your progress →</a></li>'}
       </ul>
-      <h2 class="qds-sr">Today: your streak and daily goal</h2>
+      <h2 class="qds-sr">${XPOFF() ? 'Studies to read' : 'Today: your streak and daily goal'}</h2>
       ${dashTop()}
       <h2 class="qds-sr">Your practice figures, markets, watchlist, news and updates</h2>
       <div class="qds-grid qd-grid">

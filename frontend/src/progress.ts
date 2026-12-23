@@ -111,7 +111,7 @@ function applyFreeze(): void {
   s.l = y; f.n--; f.used = [...f.used, y].slice(-30);
   SS('q_streak', s); SS(K.frz, f);
   track('streak_freeze_used');
-  setTimeout(() => qtoast(`A streak freeze covered yesterday. Your ${s.c}-day streak is safe.`), 1500);
+  if (!XPOFF()) setTimeout(() => qtoast(`A streak freeze covered yesterday. Your ${s.c}-day streak is safe.`), 1500);
 }
 
 // ---------- today's goal ----------
@@ -171,7 +171,7 @@ function checkAch(): void {
   fresh.forEach((a, i) => {
     track('ach_' + a.id);
     notice('ach-' + a.id, 'milestones', `Achievement: ${a.name}`, a.desc, '#/progress#qp-ach');
-    setTimeout(() => { qtoast(`<b>${e(a.icon)} ${e(a.name)}</b> unlocked. <a href="#/progress#qp-ach">See it</a>`); celebrate(); }, 600 + i * 1800);
+    if (!XPOFF()) setTimeout(() => { qtoast(`<b>${e(a.icon)} ${e(a.name)}</b> unlocked. <a href="#/progress#qp-ach">See it</a>`); celebrate(); }, 600 + i * 1800);
   });
 }
 function celebrate(): void {
@@ -226,6 +226,7 @@ export const NTYPES: [NType, string, string][] = [
   ['milestones', 'Milestones', 'Achievements and streak freezes you earn.'],
   ['weekly', 'Weekly summary', 'On your first visit each week: last week’s XP and learning days.'],
 ];
+const XPTYPES: NType[] = ['challenge', 'milestones', 'weekly']; // about XP and streaks: Student only
 interface Notice { id: string; type: NType; title: string; body: string; href: string; at: string }
 interface NSeen { les?: number; fil?: Record<string, string>; fday?: string; wk?: string; x?: string[]; list?: Notice[] }
 export const nprefs = (): Record<NType, boolean> => ({ challenge: true, lessons: true, filings: true, milestones: true, weekly: true, ...LS<Partial<Record<NType, boolean>>>(K.np, {}) });
@@ -238,9 +239,9 @@ function notice(id: string, type: NType, title: string, body: string, href: stri
 export function notices(): Notice[] {
   const p = nprefs(), s = nseen(), out: Notice[] = [], t = today();
   const d = LS<{ day?: string; done?: boolean }>('q_daily', {});
-  if (p.challenge && !(d.day === t && d.done) && !(s.x || []).includes('ch-' + t)) out.push({ id: 'ch-' + t, type: 'challenge', title: 'Today’s challenge is ready', body: 'One real news story and two questions. About three minutes.', href: '#/learn', at: t });
+  if (p.challenge && !XPOFF() && !(d.day === t && d.done) && !(s.x || []).includes('ch-' + t)) out.push({ id: 'ch-' + t, type: 'challenge', title: 'Today’s challenge is ready', body: 'One real news story and two questions. About three minutes.', href: '#/learn', at: t });
   const cutoff = addDays(t, -14);
-  for (const n of s.list || []) if (p[n.type] && n.at >= cutoff && !(s.x || []).includes(n.id)) out.push(n);
+  for (const n of s.list || []) if (p[n.type] && !(XPOFF() && XPTYPES.includes(n.type)) && n.at >= cutoff && !(s.x || []).includes(n.id)) out.push(n);
   return out.slice(0, 6);
 }
 function dismiss(id: string): void { const s = nseen(); s.x = [...(s.x || []), id].slice(-200); SS(K.ns, s); }
@@ -361,7 +362,7 @@ export function onboarding(): void {
     if (step === 4) {
       const g = GOALS.find(x => x[0] === st.goal) || GOALS[0], path = st.level === 'Advanced' ? ['dcf', 'Discounted cash flow'] : st.level === 'Intermediate' ? ['pe', 'Price-to-earnings'] : ['intro', 'Introduction to investing'];
       const les = typeof LES !== 'undefined' ? LES.find(l => l[0] === path[0]) : undefined;
-      box.innerHTML = `<h2 id="qp-oh">You’re set.</h2><p class="qp-sub">Here’s where we suggest you start. Your daily goal is ${st.size === 1 ? 'one activity' : st.size + ' activities'}; finishing it keeps your streak going.</p>
+      box.innerHTML = `<h2 id="qp-oh">You’re set.</h2><p class="qp-sub">Here’s where we suggest you start. ${st.mode === 'pro' ? '' : `Your daily goal is ${st.size === 1 ? 'one activity' : st.size + ' activities'}; finishing it keeps your streak going.`}</p>
         <ol class="qp-path"><li><b>First challenge:</b> today’s 3-minute challenge, one real news story and two questions. <a href="#/learn" data-go="1">Start it</a></li>
         <li><b>Your path:</b> the lesson “${e(les ? les[1] : path[1])}”. <a href="#/lesson/${e(les ? les[0] : 'intro')}" data-go="1">Open it</a></li>
         <li><b>Your goal:</b> ${e(g[1])}. <a href="${g[2]}" data-go="1">Go there</a></li></ol>
@@ -432,7 +433,8 @@ async function discovery(root: HTMLElement): Promise<void> {
 /** The engagement row at the top of the dashboard. */
 export function dashTop(): string {
   tick();
-  const o = onb(), pers = !o.done ? `<div class="qp-pers" role="note"><span>Answer four quick questions to set your level, interests and daily goal.</span><button type="button" class="qds-btn qds-btn-ghost qds-btn-sm" data-onb="1">Personalize</button></div>` : '';
+  const o = onb(), pers = !o.done ? `<div class="qp-pers" role="note"><span>${XPOFF() ? 'Answer four quick questions to set your interests.' : 'Answer four quick questions to set your level, interests and daily goal.'}</span><button type="button" class="qds-btn qds-btn-ghost qds-btn-sm" data-onb="1">Personalize</button></div>` : '';
+  if (XPOFF()) return pers; // Professional: no levels, streaks or daily goals
   return `${pers}<div class="qds-grid qp-top">${welcomeCard()}${goalCard()}</div>`;
 }
 export function wireDashTop(root: HTMLElement): void {
@@ -500,6 +502,11 @@ async function lbBlock(host: HTMLElement): Promise<void> {
 function page(): void {
   const m = document.getElementById('m'); if (!m) return;
   tick(); ensureDsCss();
+  if (XPOFF()) {
+    const done = typeof DONE !== 'undefined' ? DONE.size : 0, read = LS<string[]>('q_rread', []).length;
+    m.innerHTML = `<div class="qds qp"><p class="qp-lead">Professional doesn’t show XP, levels or streaks. What you’ve done is still saved: ${done} lesson${done === 1 ? '' : 's'} finished and ${read} ${read === 1 ? 'study' : 'studies'} read.</p>${pathCard()}<p class="qp-mu">Prefer goals and levels? Choose Student in <a href="#/settings/experience">Settings</a>.</p></div>`;
+    return;
+  }
   const xp = totalXP(), lv = level(xp), src = sources(), s = streakRaw(), now = streakNow(), f = frz(), got = unlocked(), fx = facts(), rec = recommend();
   const miles = [3, 7, 14, 30, 60, 100];
   m.innerHTML = `<div class="qds qp">
@@ -548,7 +555,7 @@ async function researchCheck(): Promise<void> {
   const opts = [{ t: right, ok: true }, ...wrong.map(t => ({ t, ok: false }))].sort((a, b) => ((a.t.length * 7 + h) % 5) - ((b.t.length * 7 + h) % 5));
   const done = LS<Record<string, { ok: boolean; day: string; i?: number }>>(K.rq, {})[slug];
   const box = document.createElement('section'); box.className = 'qp-rq'; box.setAttribute('aria-labelledby', 'qp-rqh');
-  box.innerHTML = `<h2 id="qp-rqh">Check your understanding</h2><p>Which of these is a finding from <b>this</b> study? <span class="qp-mu">The other two come from other Quantera studies. One try per study, worth 20 XP.</span></p>
+  box.innerHTML = `<h2 id="qp-rqh">Check your understanding</h2><p>Which of these is a finding from <b>this</b> study? <span class="qp-mu">The other two come from other Quantera studies. One try per study${XPOFF() ? '' : ', worth 20 XP'}.</span></p>
     <div class="qp-rqo">${opts.map((o, i) => `<button type="button" data-i="${i}">${e(o.t)}</button>`).join('')}</div><p class="qp-rqr" role="status" aria-live="polite"></p>`;
   const anchor = art.querySelector('p.mu:last-child'); anchor ? anchor.before(box) : art.appendChild(box);
   const show = (pick: number) => {
@@ -563,7 +570,7 @@ async function researchCheck(): Promise<void> {
     l[slug] = { ok, day: today(), i }; SS(K.rq, l);
     show(i); track('research_check_' + (ok ? 'right' : 'wrong'));
     try { ACT_('research'); } catch { /* streak helper may not exist */ }
-    tick(); (window as unknown as { qKes?: (k: string, t?: string) => void }).qKes?.(ok ? 'correct' : 'tip', ok ? '+20 XP for checking your understanding.' : '+5 XP for trying. Read the key findings again.');
+    tick(); (window as unknown as { qKes?: (k: string, t?: string) => void }).qKes?.(ok ? 'correct' : 'tip', XPOFF() ? (ok ? 'That’s in the key findings.' : 'Read the key findings again.') : ok ? '+20 XP for checking your understanding.' : '+5 XP for trying. Read the key findings again.');
   });
 }
 
@@ -573,9 +580,9 @@ function npPanel(): void {
   const m = document.getElementById('m'); if (!m) return;
   const p = nprefs();
   m.insertAdjacentHTML('beforeend', `<div class="pan" id="qs-np"><h3>On your dashboard</h3><p class="qs-in">Short notices in the “For you” card. Each is based on something real; there are no countdowns or market alerts.</p>
-    ${NTYPES.map(([k, t, d]) => `<label class="qs-opt"><input type="checkbox" data-np="${k}"${p[k] ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}
+    ${NTYPES.filter(([k]) => !(XPOFF() && XPTYPES.includes(k))).map(([k, t, d]) => `<label class="qs-opt"><input type="checkbox" data-np="${k}"${p[k] ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}
     <p class="qs-foot">These appear on the site only. For notifications on this device, use <a class="qlink" href="#/settings/alerts">Price alerts</a>.</p></div>
-    <div class="pan" id="qs-goalp"><h3>Daily goal</h3><label class="qs-opt"><span><b>Goal size</b><small>How many activities count as your goal each day.</small></span><select id="qs-goal" aria-label="Daily goal">${SIZES.map(s => `<option value="${s[0]}"${(onb().size || 1) === s[0] ? ' selected' : ''}>${s[1]}: ${s[2].toLowerCase()}</option>`).join('')}</select></label></div>`);
+    <div class="pan" id="qs-goalp"${XPOFF() ? ' hidden' : ''}><h3>Daily goal</h3><label class="qs-opt"><span><b>Goal size</b><small>How many activities count as your goal each day.</small></span><select id="qs-goal" aria-label="Daily goal">${SIZES.map(s => `<option value="${s[0]}"${(onb().size || 1) === s[0] ? ' selected' : ''}>${s[1]}: ${s[2].toLowerCase()}</option>`).join('')}</select></label></div>`);
   const el = document.getElementById('qs-np')!;
   el.querySelectorAll<HTMLInputElement>('input[data-np]').forEach(i => i.onchange = () => { const x = nprefs(); x[i.dataset.np as NType] = i.checked; SS(K.np, x); track(`notif_${i.checked ? 'on' : 'off'}_${i.dataset.np}`); qtoast(i.checked ? 'Turned on.' : 'Turned off.'); });
   document.querySelector<HTMLSelectElement>('#qs-goal')!.onchange = ev => { const v = +(ev.target as HTMLSelectElement).value; SS(K.onb, { ...onb(), size: v }); track('goal_size_' + v); qtoast('Daily goal updated.'); };
