@@ -90,3 +90,5 @@ jobs:
         run: cd frontend/tests && npm run progress
       - name: Google Analytics check (no cookies, clean addresses; every way of refusing works)
         run: cd frontend/tests && npm run consent
+      - name: Background refresh check (nothing while hidden; slower when idle or the market is closed)
+        run: cd frontend/tests && npm run polling

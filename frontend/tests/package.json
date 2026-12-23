@@ -12,7 +12,8 @@
     "syntax": "node -e \"new Function(require('fs').readFileSync('../public/app.js','utf8'))\"",
     "colours": "node colours.mjs",
     "progress": "node progress.mjs",
-    "consent": "node consent.mjs"
+    "consent": "node consent.mjs",
+    "polling": "node polling.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.2",
