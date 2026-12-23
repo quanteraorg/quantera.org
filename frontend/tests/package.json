@@ -5,7 +5,8 @@
   "description": "Browser tests for frontend/public: smoke (errors, overflow, accessibility), interact (every button, flows, loading and error states on recorded data) and live (real API check). Not part of the deployed site.",
   "scripts": {
     "smoke": "node smoke.mjs",
-    "interact": "node interact.mjs",
+    "interact": "node interact.mjs && node trust.mjs",
+    "trust": "node trust.mjs",
     "offline": "node offline.mjs",
     "unit": "node --test unit.mjs",
     "live": "node live-api.mjs",

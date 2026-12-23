@@ -250,7 +250,7 @@ const CSS = `
 .qd-nt:hover{text-decoration:underline}
 .qd-nm{font-size:12px;color:var(--q-ink-2);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .qd-tk{font:500 11px/1 var(--q-font-mono);padding:3px 7px;border-radius:999px;background:var(--q-info-soft);color:var(--q-info-ink);text-decoration:none}
-.qd .qds-card a,.qd .qd-src a{color:var(--q-link)}
+.qd .qds-card a:not(.qds-btn):not(.btn),.qd .qd-src a{color:var(--q-link)}
 @media(max-width:1000px){.qds-dense .qd-news{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.qd-news,.qds-dense .qd-news{grid-template-columns:1fr}}
 `;
