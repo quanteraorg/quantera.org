@@ -13,7 +13,10 @@
     "colours": "node colours.mjs",
     "progress": "node progress.mjs",
     "consent": "node consent.mjs",
-    "hostile": "node hostile.mjs"
+    "hostile": "node hostile.mjs",
+    "polling": "node polling.mjs",
+    "limits": "node limits.mjs",
+    "signin": "node signin.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.2",
