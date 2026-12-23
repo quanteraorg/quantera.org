@@ -3,4 +3,4 @@
 set -e
 rm -rf out && mkdir out
 javac -d out $(find src -name "*.java")
-java -cp out com.quantera.TestMain
+java -Xmx256m -XX:+UseSerialGC -cp out com.quantera.TestMain  # the production heap, so a memory regression fails here

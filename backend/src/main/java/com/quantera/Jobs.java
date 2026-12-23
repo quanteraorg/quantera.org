@@ -91,8 +91,10 @@ final class Jobs {
     /** Names of the jobs running right now, for the stall log. */
     static List<String> running() {
         List<String> out = new ArrayList<>();
-        long now = System.currentTimeMillis();
-        for (Job j : ALL.values()) if (j.startedAt > 0) out.add(j.name + " " + (now - j.startedAt) / 1000 + "s");
+        for (Job j : ALL.values()) {
+            long started = j.startedAt; // read once: a job can start or finish while this runs
+            if (started > 0) out.add(j.name + " " + Math.max(0, System.currentTimeMillis() - started) / 1000 + "s"); // the clock is read after startedAt, so never negative
+        }
         return out;
     }
 
@@ -124,7 +126,7 @@ final class Jobs {
                     STALLS++; LAST_STALL_MS = gapMs;
                     Runtime rt = Runtime.getRuntime();
                     System.out.println("[stall] process paused " + gapMs + " ms; GC " + (gc - gcLast) + " ms; heap " + (rt.totalMemory() - rt.freeMemory()) / 1_048_576 + "/" + rt.maxMemory() / 1_048_576
-                            + " MB; requests in flight " + Main.IN_FLIGHT.get() + "; heavy slots busy " + (Main.SEO_MAX_BUILDS - Main.SEO_BUILDS.availablePermits()) + "; jobs " + running());
+                            + " MB; cache " + Providers.CACHE.size() + " entries ~" + Providers.CACHE.weight() / 1_048_576 + " MB; requests in flight " + Main.IN_FLIGHT.get() + "; heavy slots busy " + (Main.SEO_MAX_BUILDS - Main.SEO_BUILDS.availablePermits()) + "; jobs " + running());
                 }
                 last = now; gcLast = gc;
             }
