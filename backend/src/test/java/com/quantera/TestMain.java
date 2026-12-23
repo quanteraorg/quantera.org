@@ -1235,6 +1235,40 @@ public class TestMain {
             t("turnstile: if Cloudflare can't be reached, the message is accepted (rate limits still apply)", tsDown.code == 200);
             System.clearProperty("TURNSTILE_SITE_KEY"); System.clearProperty("TURNSTILE_SECRET_KEY"); System.clearProperty("TURNSTILE_VERIFY_URL");
         }
+        { // Memory: the cache stays under its budget, whatever is put in it (the server used to run out of heap and freeze)
+            long[] now = {1_000_000_000L};
+            Support.Cache c = new Support.Cache(5L * 1_048_576, () -> now[0]);
+            java.util.function.IntFunction<List<Object>> bars = n -> { List<Object> b = new ArrayList<>(n); for (int i = 0; i < n; i++) b.add(Json.obj("t", "2026-01-" + i, "o", 1.0 + i, "h", 2.0, "l", 0.5, "c", 1.5, "v", 100.0)); return b; };
+            for (int i = 0; i < 300; i++) c.put("i" + i, bars.apply(200)); // about 200 KB each by the estimate: 60 MB in all
+            t("cache: many large values stay under the byte budget, newest kept", c.weight() <= 5L * 1_048_576 && c.size() < 300 && c.peek("i299") != null && c.peek("i0") == null);
+            c.clear();
+            for (int i = 0; i < 60; i++) { c.put("hS" + i + "1", "full"); c.put("hS" + i + "0", "compact"); }
+            t("cache: full price histories have their own cap of 40; compact ones don't", c.groupSize("hfull") == 40 && c.peek("hS591") != null && c.peek("hS01") == null && c.peek("hS00") != null);
+            c.clear();
+            for (int i = 0; i < 20; i++) c.put("k" + i, bars.apply(200));
+            c.peek("k0"); // recently used, so not the first to go
+            for (int i = 20; i < 40; i++) c.put("k" + i, bars.apply(200));
+            t("cache: least recently used entries are evicted first", c.peek("k0") != null && c.peek("k1") == null);
+            c.clear();
+            c.put("dir", List.of("directory")); c.get("q1", 60_000, () -> "quote"); c.get("long1", 48 * 3600_000L, () -> "kept");
+            now[0] += 25 * 3600_000L; c.put("fresh", "x"); // a store after a minute sweeps entries nobody can use any more
+            t("cache: entries past their useful age are dropped; long-lived and pinned ones stay", c.peek("q1") == null && c.peek("long1") != null && c.peek("dir") != null && c.peek("fresh") != null);
+            c.clear();
+            Object huge = c.get("huge", 60_000, () -> bars.apply(20_000));
+            t("cache: a value bigger than a quarter of the budget is served but not kept", huge != null && c.peek("huge") == null && c.weight() == 0);
+            c.put("q2", Json.obj("price", 10.0)); now[0] += 120_000;
+            Object stv = c.get("q2", 60_000, () -> { throw new Support.UpstreamException("busy", 503); });
+            t("cache: stale-if-error still serves the last good value, marked stale", stv instanceof Map<?, ?> stm && Boolean.TRUE.equals(stm.get("stale")) && Double.valueOf(10.0).equals(stm.get("price")));
+            // A few hundred different stocks' full histories through the shared cache, as stock pages load them: without
+            // the budget this is over 1 GB; test.sh runs with the production heap (-Xmx256m), so it would run out of memory.
+            Providers.CACHE.clear();
+            boolean oom = false;
+            try { for (int i = 0; i < 300; i++) Providers.CACHE.get("hSTRESS" + i + "1", 6 * 3600_000L, () -> Json.obj("symbol", "S", "bars", bars.apply(10_000))); }
+            catch (OutOfMemoryError e) { oom = true; }
+            Runtime rt = Runtime.getRuntime();
+            t("cache: 300 stocks' full histories fit in the production heap (cache " + Providers.CACHE.weight() / 1_048_576 + " MB est., heap max " + rt.maxMemory() / 1_048_576 + " MB)", !oom && Providers.CACHE.weight() <= 80L * 1_048_576 && Providers.CACHE.groupSize("hfull") <= 40);
+            Providers.CACHE.clear();
+        }
         System.out.println("\n" + pass + " passed, " + fail + " failed");
         app.stop(0); fake.stop(0);
         System.exit(fail == 0 ? 0 : 1);
