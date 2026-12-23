@@ -123,15 +123,17 @@ function reportBody(r: Report): string {
 async function renderOne(host: HTMLElement, sym: string, full: boolean): Promise<void> {
   const box = document.createElement('div'); box.className = 'qdr-body'; box.dataset.s = sym;
   host.querySelector('.qdr-body')?.remove(); host.appendChild(box);
-  box.innerHTML = `<div class="qdr-cards">${aiCard(null, 'loading')}<div class="qdr-card"><div class="qdr-sk" style="height:70px"></div></div><div class="qdr-card"><div class="qdr-sk" style="height:70px"></div></div></div><div id="qdrt"></div><div id="qdrr"></div>`;
+  const aiOff = QLIVE.ok && !QLIVE.ai; // the AI provider is refusing requests: show the parts that don't need it, with no error
+  box.innerHTML = `<div class="qdr-cards">${aiOff ? '' : aiCard(null, 'loading')}<div class="qdr-card"><div class="qdr-sk" style="height:70px"></div></div><div class="qdr-card"><div class="qdr-sk" style="height:70px"></div></div></div><div id="qdrt"></div><div id="qdrr"></div>`;
   const [t, f] = await Promise.all([tech(sym), fund(sym)]);
   if (!box.isConnected) return;
   const T: Tech | null = t.ok ? t.b : null, F: Fund | null = f.ok ? f.b : null;
   const cards = box.querySelector('.qdr-cards') as HTMLElement;
   const paint = (ai: string) => { cards.innerHTML = ai + analystCard(F) + techCard(T, t.b?.error); };
-  paint(aiCard(null, 'loading'));
+  paint(aiOff ? '' : aiCard(null, 'loading'));
   (box.querySelector('#qdrt') as HTMLElement).innerHTML = T ? techTable(T) : '';
   const rr = box.querySelector('#qdrr') as HTMLElement;
+  if (aiOff) return;
   rr.innerHTML = `<div class="qdr-sk" style="margin-top:14px;height:${full ? 320 : 160}px"></div>`;
   const r = await report(sym);
   if (!box.isConnected) return;

@@ -877,9 +877,43 @@ final class Providers {
                 more.addAll(yn);
             }
             if (mx.isEmpty() && more.isEmpty() && err != null) throw err;
-            return merge(mx, more, 300);
+            List<Object> feed = fixSymbols(merge(mx, more, 300));
+            remember(feed);
+            return feed;
         });
         return withMoves(new ArrayList<>(base.subList(0, Math.min(lim, base.size()))));
+    }
+
+    /** Tickers news providers use for a company's other securities, shown as its ordinary shares: GOOGN trades near $40 with its
+     *  own yield, so linking Alphabet news to it showed the wrong price. */
+    static final Map<String, String> SAME_COMPANY = Map.of("GOOGN", "GOOGL");
+    static List<Object> fixSymbols(List<Object> articles) {
+        List<Object> out = new ArrayList<>();
+        for (Object o : articles) {
+            Map<String, Object> a = map(o);
+            if (list(a.get("symbols")).stream().noneMatch(s -> SAME_COMPANY.containsKey(String.valueOf(map(s).get("symbol"))))) { out.add(o); continue; }
+            Map<String, Object> bySym = new LinkedHashMap<>();
+            for (Object s : list(a.get("symbols"))) {
+                Map<String, Object> x = new LinkedHashMap<>(map(s));
+                x.put("symbol", SAME_COMPANY.getOrDefault(String.valueOf(x.get("symbol")), String.valueOf(x.get("symbol"))));
+                bySym.putIfAbsent(String.valueOf(x.get("symbol")), x);
+            }
+            Map<String, Object> copy = new LinkedHashMap<>(a); copy.put("symbols", new ArrayList<>(bySym.values())); out.add(copy);
+        }
+        return out;
+    }
+
+    /** Recent stories by id, so a shared or refreshed story link still opens. Finnhub and Yahoo have no "one story" lookup. */
+    static final int KEEP_STORIES = 1500;
+    private static final Map<String, Object> STORIES = Collections.synchronizedMap(new LinkedHashMap<>(256, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Object> e) { return size() > KEEP_STORIES; }
+    });
+    static void remember(List<Object> feed) { for (Object o : feed) { String id = str(map(o).get("id")); if (id != null) STORIES.put(id, o); } }
+    static int storiesKept() { return STORIES.size(); }
+    static Map<String, Object> recentStory(String id) {
+        Object o = STORIES.get(id);
+        if (o == null) throw new UpstreamException("This story is no longer available here", 404);
+        return map(withMoves(List.of(o)).get(0));
     }
 
     /** Adds today's price move to each tagged US stock ("AAPL +0.25%"). Only with Finnhub, so news never spends the small Alpha Vantage quota. */

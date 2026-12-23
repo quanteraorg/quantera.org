@@ -668,6 +668,27 @@ public class TestMain {
             Map<String, Object> dsm = Tracker.summarise(dup);
             t("tracker: one company's move on one day counts once, however many stories tagged it", Integer.valueOf(2).equals(dsm.get("measured")) && Integer.valueOf(2).equals(dsm.get("events")));
         }
+        {
+            String[] keep = {"Why Applied Materials Stock Dropped Today", "Nvidia’s credit downgrade tightens financing risks for neoclouds: analysis", "Hive CEO says efficient machines keep mining margin near 18%"};
+            String[] drop = {"Zoom +645%, Peloton +531%, GameStop +1,745%: 5 Stocks That Could Be The Next Fad", "Franklin Templeton Grew Its 13F Portfolio 2.5%, With Microsoft, Apple and Nvidia on Top",
+                    "Three 401(k) Rollover Choices That Are Hard To Undo", "Is $2 Million Enough To Retire At 65?", "This Vanguard ETF Holds Apple", "Three AI Stocks To Buy, Including Nvidia", "Sector Update: Tech Stocks Decline"};
+            List<Object> rows = new ArrayList<>();
+            for (String h : keep) rows.add(Json.obj("event_key", h, "headline", h, "symbol", "A", "day0", "2026-12-01", "named", true));
+            for (String h : drop) rows.add(Json.obj("event_key", h, "headline", h, "symbol", "B", "day0", "2026-12-01", "named", true));
+            rows.add(Json.obj("event_key", "n", "headline", "Why Vita Coco Stock Rallied Today", "symbol", "NVDA", "day0", "2026-12-01", "named", false));
+            List<Object> left = Tracker.aboutCompany(rows);
+            t("tracker: only stories about the company count (named in the headline, not a round-up)", left.size() == keep.length && left.stream().allMatch(o -> "A".equals(m(o).get("symbol"))));
+        }
+        {
+            List<Object> f = Providers.fixSymbols(List.of(Json.obj("id", "fh1", "title", "Alphabet", "symbols", List.of(Json.obj("symbol", "GOOGN"), Json.obj("symbol", "GOOGL"), Json.obj("symbol", "META")))));
+            t("news: GOOGN is shown as GOOGL, once", l(m(f.get(0)).get("symbols")).size() == 2 && "GOOGL".equals(m(l(m(f.get(0)).get("symbols")).get(0)).get("symbol")));
+            List<Object> many = new ArrayList<>();
+            for (int i = 0; i < Providers.KEEP_STORIES + 50; i++) many.add(Json.obj("id", "fh" + (900000 + i), "title", "Story " + i, "symbols", List.of()));
+            Providers.remember(many);
+            boolean gone = false; try { Providers.recentStory("fh900000"); } catch (Support.UpstreamException e) { gone = e.code == 404; }
+            t("story links: a recent story opens by its id; the oldest are dropped and give a clear 404",
+                    ("Story " + (Providers.KEEP_STORIES + 49)).equals(Providers.recentStory("fh" + (900000 + Providers.KEEP_STORIES + 49)).get("title")) && gone && Providers.storiesKept() <= Providers.KEEP_STORIES);
+        }
         t("listed: a private company matches its new listing by whole-word name, not a look-alike",
                 Listed.nameMatches("Anthropic", "ANTHROPIC PBC-CL A") && Listed.nameMatches("Anthropic", "Anthropic, PBC Class A Common Stock")
                 && !Listed.nameMatches("Ramp", "LiveRamp Holdings") && !Listed.nameMatches("Anthropic", "ANTHROPICX CORP") && !Listed.nameMatches("", "ANY"));

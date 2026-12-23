@@ -191,8 +191,8 @@ final class Reaction {
             boolean smallerMovedMore = cb < cs;
             out.add(Json.obj("factor", "Company size", "kind", "pattern", "weight", smallerMovedMore ? Math.min(1.5, Math.log10(cs / cb)) : 0.3,
                     "text", smallerMovedMore
-                            ? String.format("%s (%s) is about %.0f× smaller than %s (%s). Smaller companies usually react more to the same news: one product, contract or rule can be a large share of their business, fewer analysts and funds follow them, and their shares trade less, so prices adjust in bigger steps.", B, fmtCap(cb), cs / cb, S, fmtCap(cs))
-                            : String.format("%s (%s) is the larger company yet moved more than %s (%s), so size alone doesn't explain this gap: the news was probably more important to %s's business.", B, fmtCap(cb), S, fmtCap(cs), B)));
+                            ? String.format("%s (%s today) is about %.0f× smaller than %s (%s today). Smaller companies usually react more to the same news: one product, contract or rule can be a large share of their business, fewer analysts and funds follow them, and their shares trade less, so prices adjust in bigger steps.", B, fmtCap(cb), cs / cb, S, fmtCap(cs))
+                            : String.format("%s (%s today) is the larger company yet moved more than %s (%s today), so size alone doesn't explain this gap: the news was probably more important to %s's business.", B, fmtCap(cb), S, fmtCap(cs), B)));
         }
         // 4. how directly the news is about the company
         boolean nb = Boolean.TRUE.equals(big.get("namedInHeadline")), ns = Boolean.TRUE.equals(small.get("namedInHeadline"));
@@ -207,7 +207,7 @@ final class Reaction {
         // 6. valuation
         double pb = d(big.get("pe")), ps = d(small.get("pe"));
         if (pb > 0 && ps > 0 && Math.max(pb, ps) / Math.min(pb, ps) >= 1.5) out.add(Json.obj("factor", "Valuation", "kind", "pattern", "weight", pb > ps ? 0.8 : 0.3,
-                "text", String.format("%s trades at %.0f times earnings and %s at %.0f. %s", B, pb, S, ps,
+                "text", String.format("Today %s trades at %.0f times earnings and %s at %.0f (their P/E on the date of the news may have been different). %s", B, pb, S, ps,
                         pb > ps ? "A higher valuation means more of the price rests on future growth, so news that changes the outlook tends to move it more." : "The more expensive stock moved less, so valuation isn't the main driver here.")));
         // 7. run-up before the news
         double ub = d(big.get("runUp20d")), us = d(small.get("runUp20d"));
