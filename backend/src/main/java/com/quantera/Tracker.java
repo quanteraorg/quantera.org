@@ -56,7 +56,7 @@ final class Tracker {
             Map<String, Object> a = map(o);
             List<String> syms = tickers(a);
             String at = str(a.get("publishedAt")), title = str(a.get("title"));
-            if (syms.size() < 2 || at == null || title == null) continue;
+            if (syms.size() < 2 || at == null || title == null || ROUNDUP.matcher(title).find()) continue;
             if (!sessionClosed(at, java.time.ZonedDateTime.now(Reaction.NY))) continue;
             seen++;
             String k = key(a);
@@ -137,13 +137,31 @@ final class Tracker {
         double[] r = new double[p.size()]; for (int i = 0; i < idx.length; i++) r[idx[i]] = i; return r;
     }
 
+    /** Headlines about many companies at once, funds or personal finance: a company named in one isn't what the story is about. */
+    static final java.util.regex.Pattern ROUNDUP = java.util.regex.Pattern.compile(
+            "\\b(13f|401\\(?k\\)?|etfs?|index funds?|mutual funds?|portfolio|retire(d|ment)?|dividend stocks|sector update|stocks? to (buy|watch|own|sell)|(\\d+|two|three|four|five|six|seven|eight|nine|ten)( [\\w-]+){0,4} (stocks|things|picks))\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Only the rows where the story is about the company: the headline names it and isn't a round-up. News providers also tag
+     *  companies a story barely mentions ("Is $2 Million Enough To Retire At 65?" was tagged AVGO); those say nothing about reactions. */
+    static List<Object> aboutCompany(List<Object> rows) {
+        List<Object> out = new ArrayList<>();
+        for (Object o : rows) {
+            String h = str(map(o).get("headline"));
+            if (Boolean.TRUE.equals(map(o).get("named")) && h != null && !ROUNDUP.matcher(h).find()) out.add(o);
+        }
+        return out;
+    }
+
     static Map<String, Object> view() {
         if (!Store.on()) throw new UpstreamException("The reaction tracker isn't connected yet", 503);
-        List<Object> rows = list(Store.rest("GET", "reaction_events?select=event_key,headline,day0,symbol,market_cap,move_pct,abnormal_pct,typical_day,sigmas,named&market_cap=not.is.null&order=day0.desc&limit=2000", null));
+        List<Object> all = list(Store.rest("GET", "reaction_events?select=event_key,headline,day0,symbol,market_cap,move_pct,abnormal_pct,typical_day,sigmas,named&market_cap=not.is.null&order=day0.desc&limit=2000", null));
+        List<Object> rows = aboutCompany(all);
         Map<String, Object> s = summarise(rows);
+        s.put("leftOut", all.size() - rows.size());
         s.put("recent", rows.subList(0, Math.min(rows.size(), 400)));
         s.put("lastRun", lastRun); s.put("lastCandidates", lastCandidates); s.put("lastAdded", lastAdded);
-        s.put("method", "Every few hours Quantera takes news stories that tag two or more US-listed companies, waits until the first trading session after the story has closed, and measures each company's reaction: the part the whole market explains (beta × the S&P 500's move) and the company-specific part, measured against the company's own normal day. Size is the company's market value when measured.");
+        s.put("method", "Every few hours Quantera takes news stories that tag two or more US-listed companies, waits until the first trading session after the story has closed, and measures each company's reaction: the part the whole market explains (beta × the S&P 500's move) and the company-specific part, measured against the company's own normal day. A company counts only when the headline names it; round-ups, fund stories and personal-finance articles are left out. One company on one day counts once, however many stories named it. Size is the company's market value when measured.");
         s.put("caveat", "These are observations of what happened after news, not proof that the news caused the move: other news, earnings or market events the same day can also move a stock. The stories come from Quantera's news providers, so the sample reflects what they cover. Education, not investment advice.");
         return s;
     }

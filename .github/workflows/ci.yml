@@ -98,3 +98,5 @@ jobs:
         run: cd frontend/tests && npm run limits
       - name: Sign-in check (links only work in the browser that asked; no tokens from the address; account switches asked)
         run: cd frontend/tests && npm run signin
+      - name: Honest labels (last close, 24-hour crypto, AI hidden when down, shared story links)
+        run: cd frontend/tests && npm run labels

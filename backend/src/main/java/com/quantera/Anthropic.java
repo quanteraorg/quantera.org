@@ -120,6 +120,19 @@ final class Anthropic {
      *  fix that needs no restart (credits added) is picked up. A successful call clears the problem at once. */
     static boolean aiHealthy() { return AI_PROBLEM == null || System.currentTimeMillis() - AI_PROBLEM_AT > 30 * 60_000L; }
 
+    static volatile boolean AI_TESTED = false;
+    /** Asks the AI provider one tiny question after a start, then again only while it is refusing requests, so /api/health can say
+     *  "ai": false without a visitor hitting the error first, and turns true again soon after the owner fixes it. */
+    static void startCheck() {
+        if (!Providers.aiOn()) return;
+        Jobs.every("ai-check", false, 20, 25 * 60, java.util.concurrent.TimeUnit.SECONDS, Anthropic::check);
+    }
+    static void check() {
+        if (AI_TESTED && AI_PROBLEM == null) return;
+        AI_TESTED = true;
+        try { complete("Answer with one word.", "Say OK.", 64); } catch (UpstreamException e) { /* a refusal is recorded by aiProblem */ }
+    }
+
     /** Turns an Anthropic error response into a clear message (logged too); never includes the key. */
     static UpstreamException apiError(HttpResponse<String> r) {
         String type = "", msg = "";

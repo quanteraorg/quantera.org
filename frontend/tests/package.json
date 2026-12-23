@@ -16,7 +16,8 @@
     "hostile": "node hostile.mjs",
     "polling": "node polling.mjs",
     "limits": "node limits.mjs",
-    "signin": "node signin.mjs"
+    "signin": "node signin.mjs",
+    "labels": "node labels.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.2",
