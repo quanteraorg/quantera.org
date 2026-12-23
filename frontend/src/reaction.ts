@@ -19,7 +19,7 @@ interface Res {
 export interface Ask { symbols: string[]; at: string; headline?: string }
 
 const CSS = `
-.qrx{margin-top:4px}.qrx .qrx-hd{font-family:Fraunces,Georgia,serif;font-weight:300;font-size:clamp(22px,2.4vw,28px);line-height:1.2;margin:0 0 4px}
+.qrx{margin-top:4px}.qrx .qrx-hd{font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:clamp(22px,2.4vw,28px);line-height:1.2;margin:0 0 4px}
 .qrx .qrx-sub{color:var(--mu);font-size:13.5px;margin:0 0 16px}
 .qrx-bars{display:grid;gap:14px;margin:6px 0 18px}
 .qrx-b{display:grid;grid-template-columns:minmax(92px,150px) minmax(0,1fr) 84px;gap:12px;align-items:center}
@@ -27,7 +27,7 @@ const CSS = `
 .qrx-trk{position:relative;height:30px;border-radius:8px;background:rgba(var(--fgc),.04);overflow:hidden}
 .qrx-zero{position:absolute;top:0;bottom:0;width:1px;background:rgba(var(--fgc),.35)}
 .qrx-band{position:absolute;top:0;bottom:0;background:rgba(var(--fgc),.07);border-left:1px dashed rgba(var(--fgc),.25);border-right:1px dashed rgba(var(--fgc),.25)}
-.qrx-seg{position:absolute;top:7px;height:16px}.qrx-seg.m{background:rgba(142,151,168,.75)}.qrx-seg.up{background:#22c55e}.qrx-seg.dn{background:#e86a6a}
+.qrx-seg{position:absolute;top:15px;height:10px;border-radius:2px}.qrx-seg.m{top:5px}.qrx-seg.m{background:rgba(142,151,168,.75)}.qrx-seg.up{background:#22c55e}.qrx-seg.dn{background:#e86a6a}
 .qrx-b .val{text-align:right;font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}.qrx-b .val small{display:block;font-size:11.5px;color:var(--mu);font-weight:400}
 .qrx-key{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mu);margin:-6px 0 16px}.qrx-key i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .qrx-why{display:grid;gap:10px;margin:8px 0 18px}.qrx-r{border:1px solid var(--ln);border-radius:12px;padding:12px 14px;background:var(--s1)}
@@ -66,7 +66,7 @@ function remember(r: Res): void {
   SS(HIST, pts.slice(-120));
 }
 
-function bars(r: Res): string {
+export function bars(r: Pick<Res, 'companies'>): string {
   const span = Math.max(2, ...r.companies.map(c => Math.max(Math.abs(c.move), Math.abs(c.market ?? 0) + Math.abs(c.abnormal ?? 0), c.typicalDay ?? 0))) * 1.08;
   const X = (v: number) => 50 + (v / span) * 50; // percent across the track, zero in the middle
   return `<div class="qrx-bars">${r.companies.map(c => {

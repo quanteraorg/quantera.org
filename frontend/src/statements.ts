@@ -43,7 +43,7 @@ const CSS = `
 #qst tr.t td{font-weight:600}#qst tr.t td:first-child{color:var(--tx)}
 #qst td.neg{color:var(--dn)}#qst td.na{color:var(--mu)}
 #qst td{vertical-align:middle;background:transparent}#qst td.g{font-size:13px}#qst td.sp{min-width:96px}#qst td.sp svg{display:block;width:84px!important;height:24px!important;max-width:none!important;margin-left:auto}
-#qst sup{color:var(--ac);font-size:10px;margin-left:2px}
+#qst sup{color:var(--tx);font-size:10px;margin-left:2px}
 #qst .qst-notes{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--mu);line-height:1.55}
 #qst .qst-more{margin-top:10px}#qst .qst-warn{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(var(--acc),.35);background:rgba(var(--acc),.06);font-size:13.5px;line-height:1.5}
 #qst .qst-load{height:220px;border-radius:12px;background:linear-gradient(90deg,var(--s1),rgba(var(--fgc),.05),var(--s1));background-size:200% 100%;animation:sktm 1.3s linear infinite}

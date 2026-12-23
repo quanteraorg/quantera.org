@@ -25,7 +25,7 @@ const CSS = `
 .qd-stats{display:flex;gap:10px;flex-wrap:wrap}.qd-stat{padding:8px 12px;border-radius:12px;background:rgba(var(--fgc),.05);text-align:center;min-width:76px}
 .qd-stat b{display:block;font-size:18px}.qd-stat small{color:var(--mu);font-size:11.5px}
 .qd-lv{height:6px;border-radius:99px;background:rgba(var(--fgc),.08);overflow:hidden;margin-top:6px}.qd-lv i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .8s cubic-bezier(.22,1,.36,1)}
-.qd-b{padding:20px}.qd-step{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ac);margin-bottom:8px}
+.qd-b{padding:20px}.qd-step{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx);margin-bottom:8px}
 .qd-q{font-size:18px;line-height:1.45;margin:0 0 6px}.qd-src{color:var(--mu);font-size:13px;margin-bottom:14px}
 .qd-opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .qd-o{border:1px solid var(--ln);background:rgba(var(--fgc),.03);color:var(--tx);border-radius:14px;padding:14px;text-align:left;cursor:pointer;font:inherit;font-size:15px;transition:transform .12s,border-color .2s,background .2s}
@@ -153,10 +153,6 @@ export function renderDaily(host: HTMLElement): void {
 }
 
 /** Compact "today's challenge" strip for the home page. */
-function homeStrip(host: Element): void {
-  const d = load(), done = d.day === today() && d.done, st = streak();
-  host.insertAdjacentHTML('beforebegin', `<section id="qdhome"><div class="pan qdh"><span style="font-size:26px">${done ? '✓' : '◎'}</span><div><b>${done ? 'Today’s challenge done' : 'Today’s 2-minute challenge'}</b><div class="mu">${done ? (XPOFF() ? 'Come back tomorrow' : `+${d.xp} XP · come back tomorrow`) : 'Read one real news story, make a call, then two quick questions.'}${st && !XPOFF() ? ` · ${st}-day streak` : ''}</div></div><a class="btn ${done ? '' : 'p'}" href="#/learn">${done ? 'See progress' : 'Start'}</a></div></section>`);
-}
 
 export function initDaily(): void {
   document.head.insertAdjacentHTML('beforeend', `<style id="qdaily-css">${CSS}</style>`);
@@ -166,11 +162,7 @@ export function initDaily(): void {
   BADGES.push(['reader2', '★', 'Market reader', 'Match the market’s move on 5 daily stories', () => load().matched >= 5]);
   const learn = PAGES.learn;
   PAGES.learn = (a?: string) => { learn(a); const host = document.querySelector('#m .body') as HTMLElement || document.getElementById('m'); if (host && !document.getElementById('qdaily')) renderDaily(host); };
-  const home = PAGES.home;
-  PAGES.home = (a?: string) => { home(a); const fst = document.querySelector('.hm section:last-child'); if (fst && !document.getElementById('qdhome')) homeStrip(fst); };
   // the page on screen was drawn before this module loaded: add to it without redrawing
   const host = document.querySelector('#m .body') as HTMLElement | null;
   if (/^#\/learn\/?$/.test(location.hash) && host && !document.getElementById('qdaily')) renderDaily(host);
-  const fst = document.querySelector('.hm section:last-child');
-  if (fst && !document.getElementById('qdhome')) homeStrip(fst);
 }

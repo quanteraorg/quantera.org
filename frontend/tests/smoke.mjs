@@ -50,7 +50,8 @@ async function navClickCheck(page, where) {
 
 const browser = await chromium.launch();
 try {
-  for (const theme of ['dark', 'light']) {
+  // dark and light side by side: each page has its own storage, so the passes don't affect each other
+  await Promise.all(['dark', 'light'].map(async theme => {
     for (const [w, h, size] of SIZES) {
       const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: size === 'phone', hasTouch: size === 'phone' });
       await page.addInitScript(t => { try { localStorage.setItem('q_theme', JSON.stringify(t)); localStorage.setItem('q_mnd', '1'); localStorage.setItem('q_ga', '"no"'); } catch (e) {} }, theme);
@@ -82,7 +83,7 @@ try {
       if (size === 'desktop') await navClickCheck(page, `${theme}/${size}`);
       await page.close();
     }
-  }
+  }));
   // Generated pages (research, lessons, legal, insights) must never show template code to visitors. This shipped twice.
   {
     const { readdirSync, statSync } = await import('node:fs'), { join } = await import('node:path');
@@ -93,12 +94,11 @@ try {
     const idx = readFileSync(join(root, 'research/index.html'), 'utf8');
     for (const m of idx.matchAll(/href="\/research\/([a-z0-9-]+)"/g)) { try { statSync(join(root, 'research', m[1] + '.html')); } catch { failures.push(`research index links to a missing report: ${m[1]}`); } }
   }
-  // First visit to the homepage: no pop-up; the two inline Student / Professional cards offer the choice instead
-  // (the cards need market data, so interact.mjs checks them on recorded data).
+  // First visit to the homepage: no pop-up.
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(BASE + '/'); await page.waitForTimeout(2500);
-    if (await page.locator('.qx-ov,.qp-ov').count()) failures.push('first visit: a pop-up opened on the homepage (the inline cards replace it)');
+    if (await page.locator('.qx-ov,.qp-ov').count()) failures.push('first visit: a pop-up opened on the homepage');
     await page.close();
   }
   // First visit to the dashboard: the short onboarding (which includes the Student / Professional choice) opens as an accessible dialog, takes focus, closes with Escape and stays closed.

@@ -49,9 +49,9 @@ const go = async (page, route) => { await page.evaluate(r => { location.hash = '
 async function clickEverything(browser, size) {
   const { ctx, page, errors } = await newPage(browser, size);
   await page.goto(BASE + '/'); await page.waitForTimeout(2000);
-  // Homepage: the two inline Student / Professional cards (they replaced the first-visit pop-up in Dec 2026)
-  if (!(await page.waitForSelector('.qx-paths .qx-card.st', { timeout: 8000 }).catch(() => null)) || !(await page.locator('.qx-paths .qx-card.pr').count()))
-    fail(`${size} homepage`, 'the Student / Professional cards are missing');
+  // Homepage: the move of the week and the study cards draw (home.mjs checks the details)
+  if (!(await page.waitForSelector('#qhm-mv .btn', { timeout: 8000 }).catch(() => null)) || !(await page.locator('#qhm-st .qhm-c').count()))
+    fail(`${size} homepage`, 'the move of the week or the study cards are missing');
   // Visual Learning Lab: lesson calculators draw a labelled picture and link to a real company's sourced figures
   await go(page, 'lesson/pe');
   const lab = await page.evaluate(() => ({ svg: document.querySelector('#wo .qlab svg[role=img]')?.getAttribute('aria-label') || '', real: !!document.querySelector('.qcase a[href^="#/"]') }));

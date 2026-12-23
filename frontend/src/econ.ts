@@ -7,7 +7,7 @@ const CSS = `
 #qecon ol{list-style:none;margin:0;padding:0}#qecon li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--ln)}
 #qecon li:last-child{border-bottom:0}#qecon time{font-variant-numeric:tabular-nums;color:var(--mu);font-size:13.5px}#qecon time b{display:block;color:var(--tx);font-size:14.5px}
 #qecon .n{font-weight:600}#qecon .w{display:block;color:var(--mu);font-size:13px;line-height:1.5;margin-top:2px}
-#qecon .soon{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid rgba(var(--acc),.45);color:var(--ac)}
+#qecon .soon{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid rgba(var(--acc),.45);color:var(--tx)}
 #qecon .note{font-size:12.5px;color:var(--mu);margin-top:10px}
 @media(max-width:560px){#qecon li{grid-template-columns:minmax(0,1fr)}}`;
 

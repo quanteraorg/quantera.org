@@ -102,3 +102,5 @@ jobs:
         run: cd frontend/tests && npm run labels
       - name: Menus and phone layout (five sections, More tools, no XP in Professional, nothing over the phone menu)
         run: cd frontend/tests && npm run menus
+      - name: Homepage and design rules (five sections, search first, real move of the week, ivory, no purple)
+        run: cd frontend/tests && npm run home

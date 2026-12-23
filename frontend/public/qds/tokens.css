@@ -2,7 +2,7 @@
    New names only (--q-*), so loading this file changes nothing on existing pages. Components in src/ds use them.
    Colour roles (owner decision; this is a financial site):
      green (--q-up)   = gain only          red (--q-dn)   = loss or risk only
-     purple (--q-info)= neutral or info    gold (--q-gold)= brand accent      blue (--q-link) = links and focus
+     slate (--q-info) = neutral or info    gold (--q-gold)= brand accent      blue (--q-link) = links and focus
    No coral, orange or teal anywhere: coral reads as "down". Gains and losses always carry a sign (+/−) and an arrow too.
    "-ink" values are for text and pass WCAG AA (4.5:1) on every surface of their theme; see docs/design-tokens.md. */
 :root{
@@ -23,11 +23,11 @@
 /* Light theme values (the default). .qds-light lets a block show light inside a dark page (design gallery). */
 :root,.qds-light{
   color-scheme:light;
-  --q-canvas:#E2E3E6;--q-surface:#F4F5F7;--q-raised:#FFFFFF;--q-sunken:#D8DADE;
+  --q-canvas:#f7f5f0;--q-surface:#FFFFFF;--q-raised:#FFFFFF;--q-sunken:#ECE8DF;
   --q-ink:#121318;--q-ink-2:#464A55;--q-hairline:rgba(18,19,24,.10);--q-hairline-strong:rgba(18,19,24,.18);
   --q-up:#22C55E;--q-up-ink:#0F6633;--q-up-fill:#15803D;--q-up-soft:#DDF5E5;--q-up-soft-2:#BDEBCC;
   --q-dn:#FF4D4F;--q-dn-ink:#A30F1C;--q-dn-fill:#C8102E;--q-dn-soft:#FBE1E2;--q-dn-soft-2:#F5C2C5;
-  --q-info:#A47BFF;--q-info-ink:#5B2BC4;--q-info-soft:#ECE4FF;--q-info-soft-2:#D9CBFF;
+  --q-info:#64748B;--q-info-ink:#334155;--q-info-soft:#E9EAED;--q-info-soft-2:#D9DCE2;
   --q-gold:#C8A96A;--q-gold-ink:#6E5418;--q-gold-soft:#F5EBD5;--q-gold-soft-2:#E9D6AC;
   --q-link:#1C47C9;--q-focus:#1C47C9;
   --q-on-fill:#FFFFFF;
@@ -45,7 +45,7 @@
   --q-ink:#EEF2FA;--q-ink-2:#A3AFC8;--q-hairline:rgba(238,242,250,.09);--q-hairline-strong:rgba(238,242,250,.16);
   --q-up:#22C55E;--q-up-ink:#34D06F;--q-up-fill:#15803D;--q-up-soft:#0F3B23;--q-up-soft-2:#145A33;
   --q-dn:#FF4D4F;--q-dn-ink:#FF6B6D;--q-dn-fill:#C8102E;--q-dn-soft:#4A1417;--q-dn-soft-2:#6B1C20;
-  --q-info:#A47BFF;--q-info-ink:#B79BFF;--q-info-soft:#2A1D57;--q-info-soft-2:#3D2A7D;
+  --q-info:#94A3B8;--q-info-ink:#B6C2D2;--q-info-soft:#1C2740;--q-info-soft-2:#293756;
   --q-gold:#C8A96A;--q-gold-ink:#D4B57A;--q-gold-soft:#3A2E14;--q-gold-soft-2:#54421D;
   --q-link:#5B9BFF;--q-focus:#5B9BFF;
   --q-on-fill:#FFFFFF;

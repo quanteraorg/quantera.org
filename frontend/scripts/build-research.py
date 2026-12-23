@@ -30,8 +30,14 @@ STYLE = ('<style>''.cls{display:inline-block;font-size:11px;font-weight:700;lett
          '.box{border:1px solid var(--ln);border-radius:14px;padding:14px 18px;margin:16px 0;background:var(--s1)}.box h2{margin-top:0;font-size:20px}'
          '.upd{border-color:rgba(232,199,122,.6)}.upd h2{color:#e8c77a}.lbl{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,199,122,.45);color:#e8c77a;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:3px}'
          '.chart{margin:8px 0 4px}.chart svg{width:100%;max-width:680px;height:auto}.chart text{fill:var(--mu);font-size:11px}.src{font-size:12.5px;color:var(--mu)}'
+         # charts on cards, the reaction bar and the right-hand column (the app has the same rules in src/minichart.ts and src/library.ts)
+         '.qmc{margin:0 0 12px}.qmc svg{display:block;width:100%;height:auto}.qmc span{display:block;font-size:11.5px;color:var(--mu);margin-top:4px}.qmc text{font:500 10px Manrope,system-ui,sans-serif;fill:var(--mu)}.qmc .s1{fill:var(--tx);opacity:.78}.qmc .s2{fill:var(--mu);opacity:.45}.qmc .z{stroke:var(--ln)}.qmc .l{fill:none;stroke:var(--tx);stroke-width:2}'
+         '.rxb{margin:22px 0;padding:16px 18px;border:1px solid var(--ln);border-radius:14px;background:var(--s1)}.rxb figcaption span{display:block;font-size:13.5px;color:var(--mu)}.rxb p{font-size:14px;margin:10px 0 0;color:var(--mu)}.rxb p b{color:var(--tx)}'
+         '.qrx-trk{position:relative;height:30px;border-radius:8px;background:rgba(127,127,127,.1);overflow:hidden;margin-top:12px}.qrx-trk>div{position:absolute}.qrx-band{top:0;bottom:0;background:rgba(127,127,127,.16);border-left:1px dashed rgba(127,127,127,.6);border-right:1px dashed rgba(127,127,127,.6)}.qrx-zero{top:0;bottom:0;width:1px;background:var(--mu)}.qrx-seg{top:15px;height:10px;border-radius:2px}.qrx-seg.m{top:5px;background:rgba(142,151,168,.85)}.qrx-seg.up{background:var(--up)}.qrx-seg.dn{background:var(--dn)}'
+         'main.wide{max-width:1120px}.st>.hd,.st>.bd{max-width:760px}.side h2{font-size:14px;margin:0 0 8px}.side dl{margin:0 0 20px}.side dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}.side dt{color:var(--mu)}.side dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}'
+         '@media(min-width:1040px){.st{display:grid;grid-template-columns:minmax(0,760px) minmax(0,280px);grid-template-rows:auto 1fr;gap:0 56px}.side{grid-column:2;grid-row:1/span 2;position:sticky;top:84px;align-self:start;padding-top:44px}.st>.hd,.st>.bd{grid-column:1}}'
          'ol.srcs li{margin:6px 0;font-size:14px}ol.srcs small{color:var(--mu)}.lib a.card{display:block;border:1px solid var(--ln);border-radius:14px;padding:16px 18px;margin:12px 0;color:inherit;text-decoration:none;background:var(--s1)}'
-         '.lib a.card:hover{border-color:var(--ac)}.lib .card b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:21px;line-height:1.3;margin:4px 0}.lib .card small{color:var(--mu)}'
+         '.lib a.card:hover{border-color:var(--ac)}.lib .card b{display:block;font-weight:600;font-size:18px;line-height:1.3;margin:4px 0}.lib .card small{color:var(--mu)}'
          '@media(max-width:640px){main table{display:block;overflow-x:auto}}</style>')
 
 
@@ -149,23 +155,62 @@ def guard(name, page):
     if m: raise SystemExit(f"{name}: unformatted template code in the page: {page[m.start():m.start() + 60]}")
     return page
 
+def mini_svg(a):
+    """The small chart on a study card: the study's own first chart, or the company's share price up to publication."""
+    W, H = 320, 96
+    c = next((s['chart'] for s in a['sections'] if s.get('chart')), None)
+    if c:
+        vals = [v for s in c['series'] for v in s['values']]; hi, lo = max(0, *vals), min(0, *vals); span = (hi - lo) or 1
+        n, k = len(c['labels']), len(c['series']); gw = W / n; bw = min(26, gw * .7 / k); Y = lambda v: 6 + (hi - v) / span * (H - 26); g = ''
+        for i in range(n):
+            for j, s in enumerate(c['series']):
+                v = s['values'][i]; t, b = Y(max(v, 0)), Y(min(v, 0))
+                g += f'<rect x="{i * gw + (gw - bw * k) / 2 + j * bw:.1f}" y="{t:.1f}" width="{bw - 2:.1f}" height="{max(1, b - t):.1f}" rx="1.5" class="s{min(j, 1) + 1}"/>'
+        g += f'<line x1="0" x2="{W}" y1="{Y(0):.1f}" y2="{Y(0):.1f}" class="z"/>' + ''.join(f'<text x="{x:.1f}" y="{H - 3}" text-anchor="middle">{E(l)}</text>' for x, l in ((gw / 2, c['labels'][0]), (W - gw / 2, c['labels'][-1])))
+        title = c['title']
+    else:
+        v = a['spark']['values']; lo, hi = min(v), max(v); title = a['spark']['title']
+        g = '<path class="l" d="' + ''.join(f'{"L" if i else "M"}{i / (len(v) - 1) * W:.1f} {8 + (hi - x) / ((hi - lo) or 1) * (H - 20):.1f}' for i, x in enumerate(v)) + '"/>'
+    return f'<div class="qmc"><svg viewBox="0 0 {W} {H}" role="img" aria-label="{E(title)}">{g}</svg><span>{E(title)}</span></div>'
+
+
+def reaction_html(a):
+    """The reaction bar: how much of the move was the market and how much was the company. Same picture as src/reaction.ts."""
+    r = a.get('reaction')
+    if not r: return ''
+    span = max(2, abs(r['move']), abs(r['market']) + abs(r['abnormal']), r['typicalDay']) * 1.08
+    X = lambda v: 50 + v / span * 50
+    sg = lambda v: ('+' if v >= 0 else '−') + f'{abs(v):.1f}%'
+    m0, m1, a1 = X(0), X(r['market']), X(r['market'] + r['abnormal']); cl = 'up' if r['abnormal'] >= 0 else 'dn'
+    return (f'<figure class="rxb"><figcaption><b>{E(r["symbol"])} on {nice_date(r["date"])}: {sg(r["move"])}</b><span>{E(r["when"][0].upper() + r["when"][1:])}</span></figcaption>'
+            f'<div class="qrx-trk" role="img" aria-label="{E(r["symbol"])} moved {sg(r["move"])}: market part {sg(r["market"])}, company part {sg(r["abnormal"])}; a normal day is plus or minus {r["typicalDay"]:.1f}%">'
+            f'<div class="qrx-band" style="left:{X(-r["typicalDay"]):.1f}%;width:{X(r["typicalDay"]) - X(-r["typicalDay"]):.1f}%"></div><div class="qrx-zero" style="left:50%"></div>'
+            f'<div class="qrx-seg m" style="left:{min(m0, m1):.1f}%;width:{abs(m1 - m0):.1f}%"></div><div class="qrx-seg {cl}" style="left:{min(m1, a1):.1f}%;width:{max(.4, abs(a1 - m1)):.1f}%"></div></div>'
+            f'<p>The market explains about {sg(r["market"])}. The other <b>{sg(r["abnormal"])}</b> was the company, {abs(r["sigmas"]):.1f} times its normal day. {E(r.get("note", ""))} <a href="/insights">How this is measured</a>.</p></figure>')
+
+
+def side_html(a):
+    fig = ('<h2>Key figures</h2><dl>' + ''.join(f'<div><dt>{E(k)}</dt><dd>{E(v)}</dd></div>' for k, v in a['figures']) + '</dl>') if a.get('figures') else ''
+    return f'<aside class="side" aria-label="About this study">{fig}{contents_html(a)}</aside>'
+
+
 def article_html(a, allarts):
     url = f'research/{a["slug"]}'
     ld = {"@context": "https://schema.org", "@type": "Article", "headline": a['title'], "description": a['dek'], "datePublished": a['date'], "dateModified": a.get('updated', a['date']),
           "articleSection": a['category'], "author": {"@type": "Organization", "name": "Quantera Research", "url": SITE + "/about"},
           "publisher": {"@type": "Organization", "name": "Quantera Research", "logo": {"@type": "ImageObject", "url": SITE + "/icon-512.png"}},
           "mainEntityOfPage": f"{SITE}/{url}", "image": SITE + "/og.png", "about": [{"@type": "Corporation", "tickerSymbol": t} for t in a.get('tickers', [])]}
-    b = [f'<main id="main"><p class="crumb"><a href="/research">Research</a> › {E(a["category"])}</p><h1>{E(a["title"])}</h1><p class="dek">{E(a["dek"])}</p>',
+    b = [f'<main id="main" class="wide"><div class="st"><div class="hd"><p class="crumb"><a href="/research">Research</a> › {E(a["category"])}</p><h1>{E(a["title"])}</h1><p class="dek">{E(a["dek"])}</p>',
          f'<p class="meta"><span class="cls">{E(a.get("classification", "Research"))}</span> <b>{E(a["category"])}</b> · Published {nice_date(a["date"])}' + (f' · Updated {nice_date(a["updated"])}' if a.get('updated') else '') + f' · {a.get("readMinutes", 5)} min read · By Quantera Research'
-         + (f' · {" ".join(E(t) for t in a["tickers"])}' if a.get('tickers') else '') + '</p>',
-         DEPTH_BAR,
+         + (f' · {" ".join(E(t) for t in a["tickers"])}' if a.get('tickers') else '') + '</p></div>',
+         side_html(a), '<div class="bd">', DEPTH_BAR,
          ''.join(f'<div class="box upd" role="note"><h2>Update, {nice_date(u["date"])}</h2><p>{E(u["text"])}</p>'
                  + (f'<p class="meta">Source: <a href="{E(u["url"])}" rel="noopener">{E(u["source"])}</a></p>' if u.get('url') else '') + '</div>'
                  for u in a.get('updates', [])),
          '<div class="dz" data-depth="overview">', f'<div class="box"><h2 id="question">Research question</h2><p>{E(a["question"])}</p></div>',
-         '<h2 id="summary">Executive summary</h2>' + ''.join(f'<p>{cite(p)}</p>' for p in a['summary']),
+         '<h2 id="summary">Executive summary</h2>' + ''.join(f'<p>{cite(p)}</p>' for p in a['summary']), reaction_html(a),
          '<div class="box"><h2>Key findings</h2><ul>' + ''.join(f'<li>{cite(f)}</li>' for f in a['findings']) + '</ul></div>',
-         terms_html(a), '</div>', contents_html(a)]
+         terms_html(a), '</div>']
     for n, s in enumerate(a['sections']):
         dz = 'method' if is_method(s) else 'detail'
         b.append(f'<div class="dz" data-depth="{dz}"><h2 id="s{n + 1}">{E(s["h"])}' + (f'<span class="lbl">{E(s["label"])}</span>' if s.get('label') else '') + '</h2>')
@@ -185,7 +230,7 @@ def article_html(a, allarts):
     if rel: b.append('<h2>Related research</h2><div class="lib">' + ''.join(f'<a class="card" href="/research/{x["slug"]}"><small>{E(x["category"])} · {nice_date(x["date"])}</small><b>{E(x["title"])}</b></a>' for x in rel) + '</div>')
     b.append('<div class="box"><p style="margin:0"><b>Education, not investment advice.</b> This study describes what happened and is not a recommendation to buy, sell or hold any security. '
              'Quantera Research is a student-led initiative, not a registered investment adviser, broker or research analyst. Figures were correct to the sources listed on the publication date. '
-             'Spotted an error? Email <a href="mailto:quantera.org@gmail.com">quantera.org@gmail.com</a> or tell us on Instagram at <a href="https://instagram.com/quantera.research" rel="noopener">@quantera.research</a>.</p></div></main>')
+             'Spotted an error? Email <a href="mailto:quantera.org@gmail.com">quantera.org@gmail.com</a> or tell us on Instagram at <a href="https://instagram.com/quantera.research" rel="noopener">@quantera.research</a>.</p></div></div></div></main>')
     return head(url, a['title'], a['dek'], 'article', ld) + ''.join(b) + FOOT + DEPTH_JS + '</body></html>\n'
 
 
@@ -196,7 +241,7 @@ def index_html(data):
     body = ('<main id="main"><h1>Research</h1><p class="dek">Original, sourced studies of companies, earnings and how markets react to the news. '
             'Every figure links to its source, facts are kept apart from interpretation, and every study states its limits.</p>'
             '<p><a href="/#/research">Search and filter the library in the app</a> · <a href="/#/insights">Compare how companies reacted to the same news</a></p><div class="lib">'
-            + ''.join(f'<a class="card" href="/research/{a["slug"]}"><small>{E(a.get("classification", "Research"))} · {E(a["category"])} · {nice_date(a["date"])}' + (f' · updated {nice_date(a["updated"])}' if a.get('updated') else '') + f'</small><b>{E(a.get("title") or "Untitled study")}</b><span>{E(a.get("dek") or "")}</span></a>' for a in arts)
+            + ''.join(f'<a class="card" href="/research/{a["slug"]}">{mini_svg(a)}<small>{E(a.get("classification", "Research"))} · {E(a["category"])} · {nice_date(a["date"])}' + (f' · updated {nice_date(a["updated"])}' if a.get('updated') else '') + f'</small><b>{E(a.get("title") or "Untitled study")}</b><span>{E(a.get("dek") or "")}</span></a>' for a in arts)
             + '</div><div class="box"><h2>How we research</h2><ul><li>Primary sources first: company filings with the SEC, official releases and exchange data.</li>'
             '<li>No source, no number: if we can\'t verify a figure, we say it wasn\'t found.</li><li>Facts and interpretation are labeled separately; a coincidence in time is never presented as a cause.</li>'
             '<li>Every calculation is re-run independently before publication.</li></ul></div></main>')
@@ -245,7 +290,7 @@ def main():
         open(os.path.join(d, a['slug'] + '.html'), 'w', encoding='utf-8').write(page)
         json.dump(a, open(os.path.join(d, a['slug'] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(guard('research/index', index_html({**data, 'articles': arts})))
-    json.dump({'categories': data['categories'], 'articles': [{**{k: a[k] for k in ('slug', 'title', 'dek', 'date', 'updated', 'category', 'classification', 'industry', 'tickers', 'readMinutes', 'findings') if k in a}, 'sources': len(a.get('sources', [])), 'primarySources': sum(1 for x in a.get('sources', []) if x.get('kind') == 'Primary')} for a in arts]},
+    json.dump({'categories': data['categories'], 'articles': [{**{k: a[k] for k in ('slug', 'title', 'dek', 'date', 'updated', 'category', 'classification', 'industry', 'tickers', 'readMinutes', 'findings') if k in a}, 'mini': mini_svg(a), 'sources': len(a.get('sources', [])), 'primarySources': sum(1 for x in a.get('sources', []) if x.get('kind') == 'Primary')} for a in arts]},
               open(os.path.join(d, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     open(os.path.join(OUT, 'insights.html'), 'w', encoding='utf-8').write(guard('insights', insights_html()))
     urls = [f'{SITE}/research', f'{SITE}/insights'] + [f'{SITE}/research/{a["slug"]}' for a in arts]

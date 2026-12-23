@@ -78,6 +78,6 @@ export function initIntro(): void {
     m.insertAdjacentHTML('afterbegin', `<a class="pan qintro" href="#/lesson/${ID}"><span class="qi-tag">${done ? 'Completed' : 'New to investing? Start here'}</span><b>Introduction to investing</b><span class="qi-d">The basics in about 10 minutes: what investing is, saving vs investing, stocks, bonds and funds, risk and return, and how people begin. Then a short quiz.</span><span class="qi-go">${done ? 'Review the lesson' : 'Start the lesson'} →</span></a>`);
   };
   document.head.insertAdjacentHTML('beforeend', `<style id="qintro-css">.qintro{display:flex;flex-direction:column;gap:4px;margin:4px 0 18px;padding:18px 20px!important;text-decoration:none;color:var(--tx);border:1px solid rgba(200,169,106,.45)!important;background:linear-gradient(135deg,rgba(200,169,106,.12),transparent 60%)!important}
-.qintro:hover{border-color:var(--ac)!important}.qintro .qi-tag{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ac)}.qintro b{font-size:22px;font-weight:600}
-.qintro .qi-d{color:var(--mu);font-size:14px;line-height:1.55;max-width:720px}.qintro .qi-go{margin-top:6px;color:var(--ac);font-weight:600;font-size:14px}</style>`);
+.qintro:hover{border-color:var(--ac)!important}.qintro .qi-tag{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx)}.qintro b{font-size:22px;font-weight:600}
+.qintro .qi-d{color:var(--mu);font-size:14px;line-height:1.55;max-width:720px}.qintro .qi-go{margin-top:6px;color:var(--tx);font-weight:600;font-size:14px}</style>`);
 }

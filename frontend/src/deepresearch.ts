@@ -35,7 +35,7 @@ const CSS = `
 .qdr-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}.qdr-lv>div{border:1px solid var(--ln);border-radius:12px;padding:8px 10px}
 .qdr-lv span{display:block;font-size:12px;color:var(--mu)}.qdr-lv b{font-variant-numeric:tabular-nums}
 .qdr-rep h4{margin:16px 0 6px;font-size:15px}.qdr-rep ul{margin:0;padding-left:18px;line-height:1.6}.qdr-rep li{margin:3px 0}
-.qdr-rep .lead{font-size:15.5px;line-height:1.6;margin:0 0 6px}.qdr-rep .qdr-hl{font-family:Fraunces,serif;font-size:21px;line-height:1.3;margin:0 0 8px}
+.qdr-rep .lead{font-size:15.5px;line-height:1.6;margin:0 0 6px}.qdr-rep .qdr-hl{font-family:Manrope,system-ui,sans-serif;font-size:21px;line-height:1.3;margin:0 0 8px;font-weight:600}
 .qdr-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:760px){.qdr-2{grid-template-columns:minmax(0,1fr)}}
 .qdr-2>div{border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
 .qdr-note{font-size:12.5px;color:var(--mu);line-height:1.55;margin-top:12px}
