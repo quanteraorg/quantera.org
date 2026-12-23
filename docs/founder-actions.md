@@ -86,6 +86,23 @@ Every background job on the server can be switched off without a code change:
 
 Visitors' requests keep working with jobs off. Pages may just be a little slower to fill on first load.
 
+## 8. Sign-up email and Google sign-in
+
+Supabase's built-in email sender is for testing: it sends only a few emails an hour for the whole site, shared by
+sign-up confirmations and password resets. When it's used up, the site tells people sign-up emails are busy and to
+try again later.
+
+1. **Your own email sender (SMTP).** Pick an email service with a free tier, add your domain there, and copy its SMTP
+   host, port, user name and password. Then Supabase → **Authentication** → **Emails** → **SMTP Settings** → turn on
+   **Custom SMTP** and paste them. Send yourself a test sign-up.
+2. **Then raise the email limit.** Supabase → **Authentication** → **Rate Limits** → **Emails sent per hour**. Choose a
+   number your email service's free tier allows.
+3. **Google sign-in (optional).** Supabase → **Authentication** → **Providers** → **Google**, following Supabase's guide
+   to create the Google client. The site shows **Continue with Google** only once this is on.
+4. **Check the redirect address.** Supabase → **Authentication** → **URL Configuration** → **Redirect URLs** must include
+   `https://quanteraorg.vercel.app/`. Sign-in links now come back as `https://quanteraorg.vercel.app/?code=…` and only
+   finish in the browser where the person asked for them. Opened anywhere else, the site asks them to log in.
+
 ## Decisions on record
 
 - **Paper trading stays in the browser.** Practice balances and trades are saved in the browser and in the person's
