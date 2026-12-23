@@ -597,7 +597,7 @@ const CSS = `
 .qp-bar>i{display:block;height:100%;border-radius:inherit;background:var(--q-link);transition:width var(--q-dur-slow,.6s) var(--q-ease-out,ease)}
 .qp-mu{color:var(--q-ink-2);font-size:13.5px;line-height:1.55;margin:6px 0 0}.qp-h4{margin:16px 0 0;font:700 14px/1.3 var(--q-font-text)}.qp-src{color:var(--q-ink-2);font-size:12.5px;margin:10px 0 0}
 .qp-wel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.qp-wl{display:grid;gap:2px;align-content:start;font-size:13px;color:var(--q-ink-2)}.qp-big{font:600 26px/1.1 var(--q-font-display);color:var(--q-ink)}
+.qp-wl{display:grid;gap:2px;align-content:start;font-size:13px;color:var(--q-ink-2)}.qp-big{font:600 26px/1.1 var(--q-font-text);color:var(--q-ink)}
 .qp-obj{margin:14px 0 10px;font-size:14.5px}.qp-qa{display:flex;flex-wrap:wrap;gap:8px}
 .qp-goals,.qp-nl,.qp-dl,.qp-lp{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
 .qp-goals li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:14px}
@@ -632,7 +632,7 @@ const CSS = `
 .qp-when{color:var(--q-gold-ink)!important;font-weight:600}
 .qp-ov{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px;background:rgba(6,12,28,.55)}
 .qp-box{width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:var(--q-r-card-lg);background:var(--q-surface);color:var(--q-ink);box-shadow:var(--q-shadow-3);padding:clamp(20px,4vw,34px)}
-.qp-box h2{font:600 clamp(24px,4vw,30px)/1.15 var(--q-font-display);margin:10px 0 6px}.qp-sub{color:var(--q-ink-2);margin:0 0 16px;line-height:1.55}
+.qp-box h2{font:600 clamp(24px,4vw,30px)/1.15 var(--q-font-text);margin:10px 0 6px}.qp-sub{color:var(--q-ink-2);margin:0 0 16px;line-height:1.55}
 .qp-q{font-weight:600;margin:16px 0 8px}.qp-opts{display:grid;gap:8px}
 .qp-opt{all:unset}
 .qp-ob .qp-opt{display:block;box-sizing:border-box;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--q-hairline-strong);background:var(--q-raised);cursor:pointer;font:inherit;color:inherit;text-align:left}

@@ -1,6 +1,13 @@
 {
   "_about": "Quantera's published research. Each entry becomes a static, indexable page at /research/<slug> and an in-app article at #/research/<slug> (run: python3 frontend/scripts/build-research.py). Only publish studies that have passed quality control; every figure must have a source.",
-  "categories": ["Earnings analysis", "Market-event investigation", "Company investigation", "Industry research", "Financial statement analysis", "Comparative analysis"],
+  "categories": [
+    "Earnings analysis",
+    "Market-event investigation",
+    "Company investigation",
+    "Industry research",
+    "Financial statement analysis",
+    "Comparative analysis"
+  ],
   "articles": [
     {
       "slug": "tesla-q3-2026-cars-ai-and-valuation",
@@ -278,7 +285,35 @@
           "label": "Lesson: the price-to-earnings ratio",
           "href": "/learn/pe"
         }
-      ]
+      ],
+      "figures": [
+        [
+          "Q3 2026 revenue",
+          "$28.05B"
+        ],
+        [
+          "Income from operations",
+          "$718M"
+        ],
+        [
+          "Vehicles delivered",
+          "486,532"
+        ],
+        [
+          "Price to trailing earnings",
+          "about 401x"
+        ]
+      ],
+      "reaction": {
+        "symbol": "TSLA",
+        "date": "2026-12-07",
+        "when": "the day Tesla said the SpaceX talks had ended",
+        "move": -10.36,
+        "market": -2.23,
+        "abnormal": -8.13,
+        "typicalDay": 2.38,
+        "sigmas": -3.42
+      }
     },
     {
       "slug": "nvidia-chip-diversion-huang-testimony-december-2026",
@@ -422,7 +457,72 @@
           "label": "Nvidia's financial statements from SEC filings",
           "href": "/stock/NVDA"
         }
-      ]
+      ],
+      "spark": {
+        "title": "NVDA share price, 60 trading days to publication",
+        "values": [
+          223.67,
+          218.36,
+          218.29,
+          210.96,
+          212.17,
+          213.9,
+          219.34,
+          222.27,
+          227.38,
+          228.87,
+          225.51,
+          224.58,
+          225.07,
+          228.86,
+          227.21,
+          228.38,
+          230.86,
+          233.95,
+          238.9,
+          239.24,
+          237.47,
+          230.48,
+          229.28,
+          226.32,
+          228.52,
+          221.3,
+          217.23,
+          214.13,
+          217.09,
+          216.47,
+          221.97,
+          212.21,
+          210.96,
+          216,
+          217.94,
+          215.38,
+          213.66,
+          204.64,
+          202.06,
+          206.69,
+          200.13,
+          181.6,
+          186.64,
+          178.67,
+          168.89,
+          173.73,
+          166.19,
+          162.85,
+          156.14,
+          155.46,
+          150.96,
+          145.98,
+          125.53,
+          165.05,
+          155.38,
+          149.3,
+          150.49,
+          152.55,
+          156.67,
+          151.72
+        ]
+      }
     },
     {
       "slug": "palantir-q3-2026-growth-and-valuation",
@@ -643,6 +743,24 @@
           "label": "Lesson: reading an earnings report",
           "href": "/learn/earnings"
         }
+      ],
+      "figures": [
+        [
+          "Q3 2026 revenue",
+          "$2.313B"
+        ],
+        [
+          "U.S. commercial growth",
+          "+148%"
+        ],
+        [
+          "GAAP operating margin",
+          "about 47%"
+        ],
+        [
+          "Price to trailing revenue",
+          "about 57x"
+        ]
       ]
     },
     {
@@ -841,7 +959,100 @@
           "label": "Lesson: reading an earnings report",
           "href": "/learn/earnings"
         }
-      ]
+      ],
+      "figures": [
+        [
+          "Q3 FY2027 revenue",
+          "$115.8B"
+        ],
+        [
+          "Data Center revenue",
+          "$107.6B"
+        ],
+        [
+          "Shares, Nov 11 to 20",
+          "−27.7%"
+        ],
+        [
+          "Shares, Nov 23",
+          "+31.5%"
+        ]
+      ],
+      "reaction": {
+        "symbol": "NVDA",
+        "date": "2026-11-23",
+        "when": "the first session after the CEO’s return",
+        "move": 31.48,
+        "market": 8.3,
+        "abnormal": 23.18,
+        "typicalDay": 2.03,
+        "sigmas": 11.41
+      },
+      "spark": {
+        "title": "NVDA share price, 60 trading days to publication",
+        "values": [
+          228.45,
+          230.36,
+          225.73,
+          223.67,
+          218.36,
+          218.29,
+          210.96,
+          212.17,
+          213.9,
+          219.34,
+          222.27,
+          227.38,
+          228.87,
+          225.51,
+          224.58,
+          225.07,
+          228.86,
+          227.21,
+          228.38,
+          230.86,
+          233.95,
+          238.9,
+          239.24,
+          237.47,
+          230.48,
+          229.28,
+          226.32,
+          228.52,
+          221.3,
+          217.23,
+          214.13,
+          217.09,
+          216.47,
+          221.97,
+          212.21,
+          210.96,
+          216,
+          217.94,
+          215.38,
+          213.66,
+          204.64,
+          202.06,
+          206.69,
+          200.13,
+          181.6,
+          186.64,
+          178.67,
+          168.89,
+          173.73,
+          166.19,
+          162.85,
+          156.14,
+          155.46,
+          150.96,
+          145.98,
+          125.53,
+          165.05,
+          155.38,
+          149.3,
+          150.49
+        ]
+      }
     },
     {
       "slug": "openai-vs-anthropic-ai-race-2026",
@@ -849,7 +1060,14 @@
       "dek": "In March 2025, Anthropic was valued at about a fifth of OpenAI. By May 2026 it was valued higher. Then Anthropic went to the stock market (this study was written just before it priced its IPO; see the update). What the filings show, and why \"who makes more money\" depends on how you count.",
       "date": "2026-11-16",
       "updated": "2026-11-21",
-      "updates": [{"date": "2026-11-21", "text": "Since this study was published on November 16, 2026, Anthropic has priced its IPO at $83 a share, above the range discussed below, and its shares began trading on Nasdaq under the ticker ANT on November 19, closing their first day at $97.17. The analysis below is the original study, unchanged: where it describes the IPO as not yet priced, or uses the $70–$78 range, it reflects the situation on November 16. Those parts are labeled.", "source": "Anthropic final prospectus (Form 424B4), SEC EDGAR", "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm"}],
+      "updates": [
+        {
+          "date": "2026-11-21",
+          "text": "Since this study was published on November 16, 2026, Anthropic has priced its IPO at $83 a share, above the range discussed below, and its shares began trading on Nasdaq under the ticker ANT on November 19, closing their first day at $97.17. The analysis below is the original study, unchanged: where it describes the IPO as not yet priced, or uses the $70–$78 range, it reflects the situation on November 16. Those parts are labeled.",
+          "source": "Anthropic final prospectus (Form 424B4), SEC EDGAR",
+          "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm"
+        }
+      ],
       "category": "Comparative analysis",
       "classification": "Original research",
       "industry": "Artificial intelligence",
@@ -1271,6 +1489,24 @@
           "label": "Lesson: reading an income statement",
           "href": "/learn/income"
         }
+      ],
+      "figures": [
+        [
+          "Anthropic valuation, May 2026",
+          "$965B"
+        ],
+        [
+          "OpenAI valuation",
+          "$852B"
+        ],
+        [
+          "Anthropic revenue, Jan to Sep 2026",
+          "$33.2B"
+        ],
+        [
+          "Anthropic Q3 operating loss",
+          "$567M"
+        ]
       ]
     },
     {
@@ -1279,11 +1515,20 @@
       "dek": "Revenue doubled and guidance rose by about $12 billion. The stock beat the market by 8 points on the first day, then gave back about half the next. What the numbers show, and what they can't.",
       "date": "2026-11-10",
       "updated": "2026-11-21",
-      "updates": [{"date": "2026-11-21", "text": "This study covers Nvidia's Q2 FY2027 results and was accurate when it was published on November 10, 2026. Nvidia has since reported Q3 FY2027, on November 17: revenue of $115.8 billion for the quarter ended October 25, 2026, up 103% from a year earlier, with a GAAP gross margin of 74.8%. This page has not been revised for those results, so read it as an analysis of the Q2 report and the reaction to it.", "source": "Nvidia Form 8-K, Exhibit 99.1 (Q3 FY2027 press release), SEC EDGAR", "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm"}],
+      "updates": [
+        {
+          "date": "2026-11-21",
+          "text": "This study covers Nvidia's Q2 FY2027 results and was accurate when it was published on November 10, 2026. Nvidia has since reported Q3 FY2027, on November 17: revenue of $115.8 billion for the quarter ended October 25, 2026, up 103% from a year earlier, with a GAAP gross margin of 74.8%. This page has not been revised for those results, so read it as an analysis of the Q2 report and the reaction to it.",
+          "source": "Nvidia Form 8-K, Exhibit 99.1 (Q3 FY2027 press release), SEC EDGAR",
+          "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm"
+        }
+      ],
       "category": "Earnings analysis",
       "classification": "Historical analysis",
       "industry": "Semiconductors",
-      "tickers": ["NVDA"],
+      "tickers": [
+        "NVDA"
+      ],
       "readMinutes": 6,
       "question": "What did Nvidia report for its Q2 FY2027 quarter (its most recently reported quarter when this study was published), and how did its shares move on the first trading day after the release and over the following four sessions, compared with the S&P 500?",
       "summary": [
@@ -1302,44 +1547,161 @@
       "sections": [
         {
           "h": "What Nvidia reported",
-          "p": ["The figures below come from Nvidia's own earnings release, filed with the US Securities and Exchange Commission (SEC) as an exhibit to its Form 8-K on August 26, 2026 [1]."],
+          "p": [
+            "The figures below come from Nvidia's own earnings release, filed with the US Securities and Exchange Commission (SEC) as an exhibit to its Form 8-K on August 26, 2026 [1]."
+          ],
           "table": {
-            "head": ["Item", "Value"],
+            "head": [
+              "Item",
+              "Value"
+            ],
             "rows": [
-              ["Release timing", "Aug 26, 2026; conference call at 5 p.m. New York time, after the 4 p.m. close"],
-              ["Revenue", "$96,221M: +106% year on year (from $46,743M), +18% on the previous quarter (from $81,615M)"],
-              ["Data Center revenue", "$89.0B: +117% year on year, +18% on the previous quarter"],
-              ["Gross margin", "75.0% (GAAP and non-GAAP)"],
-              ["Operating income (GAAP)", "$63,734M"],
-              ["Net income (GAAP)", "$59,688M"],
-              ["Earnings per share (diluted)", "GAAP $2.46 (+128% year on year); non-GAAP $2.22 (+120% year on year)"],
-              ["Next-quarter outlook", "Revenue $108.0B ±2%; gross margin 74.0% ±0.5 points; assumes no China Data Center compute revenue"],
-              ["Returned to shareholders", "About $26.0B in the quarter; about $99.0B of buyback authorisation left"],
-              ["Analysts' consensus forecast", "Not found in the sources we could verify, so we don't say whether results beat expectations"]
+              [
+                "Release timing",
+                "Aug 26, 2026; conference call at 5 p.m. New York time, after the 4 p.m. close"
+              ],
+              [
+                "Revenue",
+                "$96,221M: +106% year on year (from $46,743M), +18% on the previous quarter (from $81,615M)"
+              ],
+              [
+                "Data Center revenue",
+                "$89.0B: +117% year on year, +18% on the previous quarter"
+              ],
+              [
+                "Gross margin",
+                "75.0% (GAAP and non-GAAP)"
+              ],
+              [
+                "Operating income (GAAP)",
+                "$63,734M"
+              ],
+              [
+                "Net income (GAAP)",
+                "$59,688M"
+              ],
+              [
+                "Earnings per share (diluted)",
+                "GAAP $2.46 (+128% year on year); non-GAAP $2.22 (+120% year on year)"
+              ],
+              [
+                "Next-quarter outlook",
+                "Revenue $108.0B ±2%; gross margin 74.0% ±0.5 points; assumes no China Data Center compute revenue"
+              ],
+              [
+                "Returned to shareholders",
+                "About $26.0B in the quarter; about $99.0B of buyback authorisation left"
+              ],
+              [
+                "Analysts' consensus forecast",
+                "Not found in the sources we could verify, so we don't say whether results beat expectations"
+              ]
             ]
           }
         },
         {
           "h": "How the shares reacted",
-          "p": ["Day 0 is the first trading session that could react to the news. Because the results came after the close on August 26, day 0 is August 27. The abnormal return is Nvidia's return minus the S&P 500's return on the same day."],
+          "p": [
+            "Day 0 is the first trading session that could react to the news. Because the results came after the close on August 26, day 0 is August 27. The abnormal return is Nvidia's return minus the S&P 500's return on the same day."
+          ],
           "table": {
-            "head": ["Day", "Date", "NVDA close", "NVDA", "S&P 500", "Abnormal"],
+            "head": [
+              "Day",
+              "Date",
+              "NVDA close",
+              "NVDA",
+              "S&P 500",
+              "Abnormal"
+            ],
             "rows": [
-              ["−1", "Aug 26, 2026", "$209.66", "—", "—", "—"],
-              ["0", "Aug 27, 2026", "$227.98", "+8.74%", "+0.72%", "+8.02 pts"],
-              ["+1", "Aug 28, 2026", "$217.55", "−4.57%", "−0.25%", "−4.33 pts"],
-              ["+2", "Aug 31, 2026", "$220.78", "+1.48%", "−0.33%", "+1.82 pts"],
-              ["+3", "Sep 1, 2026", "$217.44", "−1.51%", "−0.71%", "−0.80 pts"],
-              ["+4", "Sep 2, 2026", "$224.41", "+3.21%", "+0.46%", "+2.75 pts"],
-              ["0 to +4", "", "", "+7.04%", "−0.12%", "+7.15 pts"]
+              [
+                "−1",
+                "Aug 26, 2026",
+                "$209.66",
+                "—",
+                "—",
+                "—"
+              ],
+              [
+                "0",
+                "Aug 27, 2026",
+                "$227.98",
+                "+8.74%",
+                "+0.72%",
+                "+8.02 pts"
+              ],
+              [
+                "+1",
+                "Aug 28, 2026",
+                "$217.55",
+                "−4.57%",
+                "−0.25%",
+                "−4.33 pts"
+              ],
+              [
+                "+2",
+                "Aug 31, 2026",
+                "$220.78",
+                "+1.48%",
+                "−0.33%",
+                "+1.82 pts"
+              ],
+              [
+                "+3",
+                "Sep 1, 2026",
+                "$217.44",
+                "−1.51%",
+                "−0.71%",
+                "−0.80 pts"
+              ],
+              [
+                "+4",
+                "Sep 2, 2026",
+                "$224.41",
+                "+3.21%",
+                "+0.46%",
+                "+2.75 pts"
+              ],
+              [
+                "0 to +4",
+                "",
+                "",
+                "+7.04%",
+                "−0.12%",
+                "+7.15 pts"
+              ]
             ]
           },
           "chart": {
             "title": "Daily return: Nvidia vs the S&P 500",
-            "labels": ["Day 0", "+1", "+2", "+3", "+4"],
+            "labels": [
+              "Day 0",
+              "+1",
+              "+2",
+              "+3",
+              "+4"
+            ],
             "series": [
-              {"name": "NVDA", "values": [8.74, -4.57, 1.48, -1.51, 3.21]},
-              {"name": "S&P 500", "values": [0.72, -0.25, -0.33, -0.71, 0.46]}
+              {
+                "name": "NVDA",
+                "values": [
+                  8.74,
+                  -4.57,
+                  1.48,
+                  -1.51,
+                  3.21
+                ]
+              },
+              {
+                "name": "S&P 500",
+                "values": [
+                  0.72,
+                  -0.25,
+                  -0.33,
+                  -0.71,
+                  0.46
+                ]
+              }
             ],
             "unit": "%",
             "source": "Daily closes from Yahoo Finance [3], cross-checked against [4]–[7]."
@@ -1374,19 +1736,85 @@
         "Analysts' consensus estimates were not found."
       ],
       "sources": [
-        {"label": "NVIDIA Form 8-K, Exhibit 99.1: Q2 FY2027 results press release, Aug 26, 2026", "url": "https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000073/q2fy27pr.htm", "kind": "Primary"},
-        {"label": "NVIDIA: conference call announcement for Q3 FY2027 results", "url": "https://nvidianews.nvidia.com/news/nvidia-sets-conference-call-for-third-quarter-financial-results-6928873", "kind": "Primary"},
-        {"label": "Yahoo Finance daily price history, NVDA and ^GSPC (retrieved Nov 9, 2026)", "url": "https://finance.yahoo.com/quote/NVDA/history", "kind": "Data"},
-        {"label": "Motley Fool Australia, Aug 27, 2026: Aug 26 close of $209.66", "url": "", "kind": "Secondary"},
-        {"label": "ts2.tech, Aug 28, 2026: day-0 and day+1 moves and context", "url": "", "kind": "Other"},
-        {"label": "digrin.com: Aug 31 month-end closes for NVDA and the S&P 500", "url": "", "kind": "Other"},
-        {"label": "Herald Corp: \"share price jumps 8.74% after earnings report\" (retrieved Nov 10, 2026)", "url": "https://biz.heraldcorp.com/article/10855133", "kind": "Secondary"}
+        {
+          "label": "NVIDIA Form 8-K, Exhibit 99.1: Q2 FY2027 results press release, Aug 26, 2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000073/q2fy27pr.htm",
+          "kind": "Primary"
+        },
+        {
+          "label": "NVIDIA: conference call announcement for Q3 FY2027 results",
+          "url": "https://nvidianews.nvidia.com/news/nvidia-sets-conference-call-for-third-quarter-financial-results-6928873",
+          "kind": "Primary"
+        },
+        {
+          "label": "Yahoo Finance daily price history, NVDA and ^GSPC (retrieved Nov 9, 2026)",
+          "url": "https://finance.yahoo.com/quote/NVDA/history",
+          "kind": "Data"
+        },
+        {
+          "label": "Motley Fool Australia, Aug 27, 2026: Aug 26 close of $209.66",
+          "url": "",
+          "kind": "Secondary"
+        },
+        {
+          "label": "ts2.tech, Aug 28, 2026: day-0 and day+1 moves and context",
+          "url": "",
+          "kind": "Other"
+        },
+        {
+          "label": "digrin.com: Aug 31 month-end closes for NVDA and the S&P 500",
+          "url": "",
+          "kind": "Other"
+        },
+        {
+          "label": "Herald Corp: \"share price jumps 8.74% after earnings report\" (retrieved Nov 10, 2026)",
+          "url": "https://biz.heraldcorp.com/article/10855133",
+          "kind": "Secondary"
+        }
       ],
       "explore": [
-        {"label": "Compare how NVDA, AMD, SMCI and AVGO reacted to these results", "href": "/#/insights/NVDA,AMD,SMCI,AVGO@2026-08-26T21:00:00Z"},
-        {"label": "Nvidia's financial statements from SEC filings", "href": "/stock/NVDA"},
-        {"label": "Lesson: reading an income statement", "href": "/learn/income"}
-      ]
+        {
+          "label": "Compare how NVDA, AMD, SMCI and AVGO reacted to these results",
+          "href": "/#/insights/NVDA,AMD,SMCI,AVGO@2026-08-26T21:00:00Z"
+        },
+        {
+          "label": "Nvidia's financial statements from SEC filings",
+          "href": "/stock/NVDA"
+        },
+        {
+          "label": "Lesson: reading an income statement",
+          "href": "/learn/income"
+        }
+      ],
+      "figures": [
+        [
+          "Q2 FY2027 revenue",
+          "$96.2B"
+        ],
+        [
+          "Gross margin",
+          "75.0%"
+        ],
+        [
+          "NVDA, day 0",
+          "+8.74%"
+        ],
+        [
+          "S&P 500, day 0",
+          "+0.72%"
+        ]
+      ],
+      "reaction": {
+        "symbol": "NVDA",
+        "date": "2026-08-27",
+        "when": "the first session after the results",
+        "move": 8.74,
+        "market": 1.19,
+        "abnormal": 7.55,
+        "typicalDay": 1.78,
+        "sigmas": 4.25,
+        "note": "The study’s +8.02 points is the simple gap to the S&P 500. This split also allows for Nvidia usually moving more than the market, so the company part is smaller."
+      }
     }
   ]
 }

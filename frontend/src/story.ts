@@ -12,7 +12,7 @@ interface Pos { q: number; avg: number }
 
 const CSS = `
 .qnx h3{margin:0;font-size:19px}.qnx h4{margin:18px 0 8px;font-size:15px;display:flex;gap:8px;align-items:center}
-.qnx h4 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(var(--acc),.14);color:var(--ac);font-size:12px;font-weight:700;flex:none}
+.qnx h4 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(var(--acc),.14);color:var(--tx);font-size:12px;font-weight:700;flex:none}
 .qnx .sub{color:var(--mu);font-size:13px;margin:4px 0 0}.qnx ul{margin:0;padding-left:20px;line-height:1.6}.qnx li{margin:3px 0}
 .qnx .one{font-size:16.5px;line-height:1.55;padding:12px 14px;border-radius:12px;border:1px solid rgba(var(--acc),.3);background:rgba(var(--acc),.06);margin-top:12px}
 .qnx table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums lining-nums}.qnx th,.qnx td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
@@ -26,7 +26,7 @@ const CSS = `
 .qpi .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.qpi .sum>div{border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
 .qpi .sum span{display:block;font-size:12px;color:var(--mu)}.qpi .sum b{font-size:18px;font-variant-numeric:tabular-nums}
 .qpi .lk{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--ln);white-space:nowrap}
-.qpi .lk.direct{border-color:var(--ac);color:var(--ac)}.qpi .lk.comp,.qpi .lk.ind{color:var(--tx)}.qpi .lk.none{color:var(--mu)}
+.qpi .lk.direct{border-color:var(--ac);color:var(--tx)}.qpi .lk.comp,.qpi .lk.ind{color:var(--tx)}.qpi .lk.none{color:var(--mu)}
 .qnx-sk{height:90px;border-radius:12px;background:linear-gradient(90deg,var(--s1),rgba(var(--fgc),.05),var(--s1));background-size:200% 100%;animation:sktm 1.3s linear infinite}`;
 
 const enc = encodeURIComponent;

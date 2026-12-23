@@ -98,12 +98,11 @@ try {
     const idx = readFileSync(join(root, 'research/index.html'), 'utf8');
     for (const m of idx.matchAll(/href="\/research\/([a-z0-9-]+)"/g)) { try { statSync(join(root, 'research', m[1] + '.html')); } catch { failures.push(`research index links to a missing report: ${m[1]}`); } }
   }
-  // First visit to the homepage: no pop-up; the two inline Student / Professional cards offer the choice instead
-  // (the cards need market data, so interact.mjs checks them on recorded data).
+  // First visit to the homepage: no pop-up.
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(BASE + '/'); await page.waitForTimeout(2500);
-    if (await page.locator('.qx-ov,.qp-ov').count()) failures.push('first visit: a pop-up opened on the homepage (the inline cards replace it)');
+    if (await page.locator('.qx-ov,.qp-ov').count()) failures.push('first visit: a pop-up opened on the homepage');
     await page.close();
   }
   // First visit to the dashboard: the short onboarding (which includes the Student / Professional choice) opens as an accessible dialog, takes focus, closes with Escape and stays closed.

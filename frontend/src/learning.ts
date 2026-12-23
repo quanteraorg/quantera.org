@@ -21,7 +21,7 @@ const CSS = `
 #lx3 .qsum b.sc{font-size:20px}
 .qlv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 20px}@media(max-width:820px){.qlv{grid-template-columns:1fr}}
 .qlv a{display:flex;flex-direction:column;gap:6px;border:1px solid var(--ln);border-radius:14px;padding:16px 18px;background:var(--s1);color:var(--tx);text-decoration:none}
-.qlv a:hover{border-color:rgba(var(--acc),.55)}.qlv small{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--ac,#c8a96a)}
+.qlv a:hover{border-color:rgba(var(--acc),.55)}.qlv small{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--tx)}
 .qlv b{font-size:16px}.qlv span{color:var(--mu);font-size:13.5px;line-height:1.5}.qlv i{display:block;height:6px;border-radius:99px;background:rgba(var(--fgc),.08);overflow:hidden}.qlv i em{display:block;height:100%;background:var(--ac,#c8a96a)}
 .qlvh{margin:22px 0 4px}`;
 

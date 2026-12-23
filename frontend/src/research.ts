@@ -7,6 +7,7 @@
 // 3. A Research tab on each stock page joins the company's competitors (side by side), a valuation snapshot,
 //    a five-year financial snapshot from SEC filings, and the user's own thesis (bull case, bear case, assumptions).
 
+import { stockMove } from './homepage';
 import { dcf, impliedGrowth, startingInputs, type St } from './valuation';
 
 declare const KTB: [string, string][];
@@ -47,12 +48,12 @@ const METHODS: Record<string, { f: string; p: string; l?: string }> = {
 };
 
 const CSS = `
-.qstd{margin:10px 0 4px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--ln);border-left:3px solid var(--ac);border-radius:10px;padding:10px 14px;font-size:13.5px}.qstd b{font-weight:600}.qstd a{color:var(--tx);text-decoration:none;font-weight:500}.qstd a:hover{color:var(--ac)}.qstd small{display:block;color:var(--mu);font-size:12px;font-weight:400}
+.qstd[hidden]{display:none!important}.qstd{margin:10px 0 4px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--ln);border-left:3px solid var(--ac);border-radius:10px;padding:10px 14px;font-size:13.5px}.qstd b{font-weight:600}.qstd a{color:var(--tx);text-decoration:none;font-weight:500}.qstd a:hover{color:var(--ac)}.qstd small{display:block;color:var(--mu);font-size:12px;font-weight:400}
 .qinfo{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:5px;border-radius:50%;border:1px solid rgba(var(--fgc),.25);background:none;color:var(--mu);font:600 10.5px/1 inherit;cursor:pointer;vertical-align:1px;padding:0}
 .qinfo:hover,.qinfo[aria-expanded=true]{border-color:var(--ac);color:var(--ac)}
 .qmeth{position:fixed;z-index:130;width:min(320px,calc(100vw - 24px));padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.5;color:var(--tx);
  background:rgba(var(--bgc),.92);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:1px solid rgba(var(--fgc),.12);box-shadow:0 18px 44px -14px rgba(var(--shc),.55);animation:qglass .32s cubic-bezier(.3,1.3,.5,1) both}
-.qmeth b{display:block;margin-bottom:4px}.qmeth small{display:block;color:var(--mu);margin-top:6px}.qmeth a{color:var(--ac);display:inline-block;margin-top:6px}
+.qmeth b{display:block;margin-bottom:4px}.qmeth small{display:block;color:var(--mu);margin-top:6px}.qmeth a{color:var(--tx);display:inline-block;margin-top:6px}
 @media(prefers-reduced-transparency:reduce){.qmeth{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(var(--bgc))}}
 .qsrc{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 2px;font-size:12.5px;color:var(--mu);line-height:1.5}.qsrc b{color:var(--tx);font-weight:500}.qsrc span{white-space:nowrap;max-width:100%}@media(max-width:600px){.qsrc span{white-space:normal}}
 #m.asp:not([data-tab=research]) #qres{display:none}
@@ -264,6 +265,7 @@ export function initResearch(): void {
     methods();
     sources(s);
     studies(s);
+    void stockMove(s);
     // the tab bar may have been drawn before this module loaded: add the Research tab if it's missing
     const bar = main.querySelector('.ktabs');
     if (bar && !bar.querySelector('[data-k=research]')) {

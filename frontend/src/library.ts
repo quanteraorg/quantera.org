@@ -3,7 +3,7 @@
 // /research/<slug> plus the JSON this module reads. The reader shows the static page's article body, so a study
 // looks the same in the app and in search results, and there is one place to edit it.
 
-interface Item { slug: string; title: string; dek: string; date: string; updated?: string; category: string; classification?: string; industry?: string; tickers?: string[]; readMinutes?: number; findings?: string[]; sources?: number; primarySources?: number }
+export interface Item { slug: string; title: string; dek: string; date: string; updated?: string; category: string; classification?: string; industry?: string; tickers?: string[]; readMinutes?: number; findings?: string[]; sources?: number; primarySources?: number; mini?: string }
 declare function isSimple(): boolean;
 import { prefs } from './prefs';
 interface Lib { categories: string[]; articles: Item[] }
@@ -11,20 +11,23 @@ interface Lib { categories: string[]; articles: Item[] }
 const CSS = `
 .qrl-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}.qrl-top input{flex:1;min-width:220px;font:inherit;font-size:14px;padding:10px 12px!important}
 .qrl-cats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
-.qrl-list{display:grid;gap:14px}.qrl-n{display:flex;align-items:center;gap:10px;font-size:13px;margin:-4px 0 12px}
+.qrl-list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}.qrl-card ul{display:none}.qrl-n{display:flex;align-items:center;gap:10px;font-size:13px;margin:-4px 0 12px}
 .qrl-card{display:block;border:1px solid var(--ln);border-radius:16px;padding:18px 20px;background:var(--s1);color:inherit;text-decoration:none;transition:border-color .15s}
 .qrl-card:hover{border-color:rgba(var(--acc),.55)}.qrl-card small{color:var(--mu);font-size:12.5px;letter-spacing:.02em}
-.qrl-card b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(19px,2vw,24px);line-height:1.28;margin:6px 0}
+.qrl-card b{display:block;font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:18px;line-height:1.28;margin:6px 0}
 .qrl-card p{margin:0;color:var(--mu);font-size:14.5px;line-height:1.55}.qrl-card ul{margin:10px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
 .qrl-lede{font-size:16px;line-height:1.6;max-width:760px;margin:6px 0 16px}
-.qra{max-width:780px}.qra h1{line-height:1.15;margin:6px 0 10px}
-.qra h2{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:22px;margin:28px 0 10px}.qra p,.qra li{font-size:16px;line-height:1.7}
-.qra .crumb{font-size:13px;color:var(--mu)}.qra .dek{font-size:19px;line-height:1.5;color:var(--mu);margin:4px 0 14px}.qra .meta{font-size:13.5px;color:var(--mu);margin:0 0 22px}.qra .meta b{color:var(--ac,#c8a96a)}
+.qra{max-width:1120px}.qra>:not(.st),.qra .hd,.qra .bd{max-width:760px}.qra .side h2{font-size:14px;margin:0 0 8px}.qra .side dl{margin:0 0 20px}.qra .side dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}.qra .side .toc ol{font-size:13.5px}.qra .side .toc li{font-size:13.5px;line-height:1.5;margin:5px 0}.qra .side dt{color:var(--mu)}.qra .side dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}
+@media(min-width:1240px){.qra .st{display:grid;grid-template-columns:minmax(0,760px) 250px;grid-template-rows:auto 1fr;gap:0 40px}.qra .side{grid-column:2;grid-row:1/span 2;position:sticky;top:120px;align-self:start;padding-top:44px}.qra .hd,.qra .bd{grid-column:1}}
+.qra .rxb{margin:22px 0;padding:16px 18px;border:1px solid var(--ln);border-radius:14px;background:var(--s1)}.qra .rxb .qrx-trk{margin-top:12px}.qra .rxb figcaption span{display:block;font-size:13.5px;color:var(--mu)}.qra .rxb p{font-size:14px;margin:10px 0 0;color:var(--mu)}.qra .rxb p b{color:var(--tx)}
+.qra h1{line-height:1.15;margin:6px 0 10px}
+.qra h2{font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:22px;margin:28px 0 10px}.qra p,.qra li{font-size:16px;line-height:1.7}
+.qra .crumb{font-size:13px;color:var(--mu)}.qra .dek{font-size:19px;line-height:1.5;color:var(--mu);margin:4px 0 14px}.qra .meta{font-size:13.5px;color:var(--mu);margin:0 0 22px}.qra .meta b{color:var(--tx)}
 .qra .box{border:1px solid var(--ln);border-radius:14px;padding:14px 18px;margin:16px 0;background:var(--s1)}.qra .box h2{margin-top:0;font-size:19px}
 .qra .lbl{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,199,122,.45);color:#e8c77a;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:3px;font-family:Manrope,system-ui,sans-serif}
 .qra table{width:100%;border-collapse:collapse;margin:10px 0 18px}.qra .chart svg{width:100%;max-width:680px;height:auto}.qra .chart text{fill:var(--mu);font-size:11px}.qra .src{font-size:12.5px;color:var(--mu)}
 .qra ol.srcs li{font-size:14px;margin:6px 0}.qra ol.srcs small{color:var(--mu)}.qra .lib a.card{display:block;border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin:10px 0;color:inherit;text-decoration:none}
-.qra .lib .card b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:19px}.qra .lib .card small{color:var(--mu)}
+.qra .lib .card b{display:block;font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:19px}.qra .lib .card small{color:var(--mu)}
 @media (max-width:640px){.qra table{display:block;overflow-x:auto}}
 .qrl-k{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 6px;margin-right:4px;background:rgba(76,141,255,.16);color:#9cbcf0}
 .qrl-f{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}.qrl-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}.qrl-f select{font:inherit;font-size:13.5px;padding:7px 10px!important;min-width:150px}
@@ -61,7 +64,7 @@ async function libPage(): Promise<void> {
     const list = lib.articles.filter(a => (!cat || (cat === '★' ? saved.includes(a.slug) : a.category === cat)) && (!kind || a.classification === kind) && (!industry || a.industry === industry) && (!company || (a.tickers || []).includes(company))
       && (!q || `${a.title} ${a.dek} ${a.category} ${a.classification || ''} ${a.industry || ''} ${(a.tickers || []).join(' ')} ${(a.findings || []).join(' ')}`.toLowerCase().includes(q)))
       .sort((x, y) => sort === 'updated' ? (y.updated || y.date).localeCompare(x.updated || x.date) : y.date.localeCompare(x.date));
-    (box.querySelector('.qrl-list') as HTMLElement).innerHTML = list.map(a => `<a class="qrl-card" href="#/research/${encodeURIComponent(a.slug)}"><small><span class="qrl-k">${esc(a.classification || 'Research')}</span> ${esc(a.category)}${a.industry ? ' · ' + esc(a.industry) : ''} · Published ${esc(nice(a.date))}${a.updated ? ' · Updated ' + esc(nice(a.updated)) : ''} · ${a.readMinutes || 5} min read${a.sources ? ` · ${a.sources} sources${a.primarySources ? ` (${a.primarySources} primary)` : ''}` : ''}${a.tickers?.length ? ' · ' + a.tickers.map(esc).join(' ') : ''}</small><b>${esc(a.title)}</b><p>${esc(a.dek)}</p>${a.findings?.length ? `<ul>${a.findings.slice(0, 3).map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</a>`).join('')
+    (box.querySelector('.qrl-list') as HTMLElement).innerHTML = list.map(a => `<a class="qrl-card" href="#/research/${encodeURIComponent(a.slug)}">${a.mini || ''}<small><span class="qrl-k">${esc(a.classification || 'Research')}</span> ${esc(a.category)}${a.industry ? ' · ' + esc(a.industry) : ''} · Published ${esc(nice(a.date))}${a.updated ? ' · Updated ' + esc(nice(a.updated)) : ''} · ${a.readMinutes || 5} min read${a.sources ? ` · ${a.sources} sources${a.primarySources ? ` (${a.primarySources} primary)` : ''}` : ''}${a.tickers?.length ? ' · ' + a.tickers.map(esc).join(' ') : ''}</small><b>${esc(a.title)}</b><p>${esc(a.dek)}</p>${a.findings?.length ? `<ul>${a.findings.slice(0, 3).map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</a>`).join('')
       || (cat === '★' ? '<p class="mu">No saved studies yet. Use “☆ Save” on any study to keep it here (on this device).</p>' : `<p class="mu">No study matches${q ? ` “${esc(query)}”` : ''}${cat ? ` in ${esc(cat)}` : ''} yet.</p>`);
     box.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => { const on = b.dataset.c === cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const any = !!(q || cat || kind || industry || company);
@@ -121,7 +124,8 @@ async function reader(slug: string): Promise<void> {
     });
     main.querySelector('h1')?.classList.add('qpt');
     const isSaved = () => LS<string[]>('q_rsave', []).includes(slug);
-    m.innerHTML = `<article class="qra"><button class="chip" id="qrsv" style="float:right;margin:4px 0 0 12px" aria-pressed="${isSaved()}">${isSaved() ? '★ Saved' : '☆ Save'}</button>${main.innerHTML}<p class="mu" style="font-size:13px">Permanent link: <a href="/research/${encodeURIComponent(slug)}">quanteraorg.vercel.app/research/${esc(slug)}</a></p></article>`;
+    m.innerHTML = `<article class="qra">${main.innerHTML}<p class="mu" style="font-size:13px">Permanent link: <a href="/research/${encodeURIComponent(slug)}">quanteraorg.vercel.app/research/${esc(slug)}</a></p></article>`;
+    (m.querySelector('.hd') || m.querySelector('.qra'))!.insertAdjacentHTML('afterbegin', `<button class="chip" id="qrsv" style="float:right;margin:4px 0 0 12px" aria-pressed="${isSaved()}">${isSaved() ? '★ Saved' : '☆ Save'}</button>`);
     const sv = m.querySelector('#qrsv') as HTMLButtonElement;
     sv.onclick = () => { const l = LS<string[]>('q_rsave', []), on = l.includes(slug); SS('q_rsave', on ? l.filter(x => x !== slug) : [slug, ...l].slice(0, 100)); sv.textContent = on ? '☆ Save' : '★ Saved'; sv.setAttribute('aria-pressed', String(!on)); if (!on) track('research_save'); };
     depth(m);

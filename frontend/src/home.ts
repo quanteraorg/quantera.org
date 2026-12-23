@@ -6,7 +6,7 @@
 // - A browser-tab title and description for every page (they were all the same before).
 import { library } from './library';
 import { turnstileToken } from './turnstile';
-import { mountHero3d } from './hero3d';
+import { fillHome } from './homepage';
 
 // ---------- About: founders ----------
 // To add an approved photo: put it in frontend/public/founders/ (about 800×600, JPEG or WebP, under 120 KB) and set
@@ -44,7 +44,7 @@ const FOUNDERS_HTML = () => `<section class="qfo" aria-labelledby="qfo-h"><p cla
     <p>Our long-term aim is one platform that connects four things that are usually kept apart:</p>
     <ol class="qfo-pl">${PILLARS.map(([t, d], i) => `<li><span class="n" aria-hidden="true">0${i + 1}</span><b>${t}</b><p>${d}</p></li>`).join('')}</ol>
     <p class="qfo-note">This is an ambition we are working toward, not a finished product. Some of it is on the site today; much of it is still being built.</p></section>`;
-const FOUNDERS_CSS = `.qfo-ey{margin:38px 0 -4px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}
+const FOUNDERS_CSS = `.qfo-ey{margin:38px 0 -4px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--tx)}
 .qab .qfo h2,.qab .qfo-vis h2{margin-top:6px}
 .qfo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:22px 0}
 .qfo-card{display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:12px;background:var(--s1);overflow:hidden;transition:border-color .25s ease,transform .25s ease,box-shadow .25s ease}
@@ -57,7 +57,7 @@ const FOUNDERS_CSS = `.qfo-ey{margin:38px 0 -4px;font-size:12px;letter-spacing:.
 html[data-theme=light] .qfo-ph.empty{background:radial-gradient(120% 90% at 50% 30%,#fbfaf6 0%,#eeece6 70%)}
 .qfo-bd{padding:20px 22px 22px;position:relative}
 .qfo-bd::before{content:"";display:block;width:28px;height:1px;background:var(--ac);margin-bottom:14px}
-.qab .qfo-bd h3{margin:0;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(22px,2vw,26px);letter-spacing:-.01em}
+.qab .qfo-bd h3{margin:0;font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:clamp(22px,2vw,26px);letter-spacing:-.01em}
 .qab .qfo-t{margin:2px 0 12px;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
 .qab .qfo-bio{margin:0 0 16px;font-size:15px;line-height:1.65}
 .qab .qfo-k{margin:0 0 8px;font-size:12.5px;color:var(--mu)}
@@ -68,35 +68,21 @@ html[data-theme=light] .qfo-ph.empty{background:radial-gradient(120% 90% at 50% 
 .qfo-vis{margin-top:8px}
 .qfo-pl{list-style:none;margin:18px 0 10px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
 .qab .qfo-pl li{background:var(--s1);padding:18px 20px;margin:0}
-.qfo-pl .n{display:block;font-size:12px;letter-spacing:.12em;color:var(--ac);margin-bottom:8px;font-variant-numeric:tabular-nums}
-.qfo-pl b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:19px;margin-bottom:4px}
+.qfo-pl .n{display:block;font-size:12px;letter-spacing:.12em;color:var(--tx);margin-bottom:8px;font-variant-numeric:tabular-nums}
+.qfo-pl b{display:block;font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:19px;margin-bottom:4px}
 .qab .qfo-pl p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mu)}
 .qab .qfo-note{font-size:13.5px;color:var(--mu)}
 @media (max-width:640px){.qfo-grid,.qfo-pl{grid-template-columns:1fr}.qfo-bd{padding:18px 18px 20px}}
 @media (prefers-reduced-motion:reduce){.qfo-card{transition:none}.qfo-card:hover{transform:none}}`;
 
 const CSS = `
-.qh-brand{display:flex;align-items:center;gap:clamp(14px,1.6vw,22px);margin:0 0 clamp(26px,3vw,40px)}.qh-brand .mk{width:clamp(48px,6vw,84px);height:auto;flex:none;opacity:.95}.qh-brand .lk{display:inline-flex;flex-direction:column;gap:clamp(7px,.7vw,10px)}.qh-brand .wm{font:300 clamp(38px,7.4vw,112px)/.9 Fraunces,Georgia,serif;letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:var(--tx)}.qh-brand .rs{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:clamp(12px,1.25vw,18px);font-weight:600;color:var(--ac,#c8a96a);text-transform:uppercase}.qh-brand .rs::before,.qh-brand .rs::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(200,169,106,.6))}.qh-brand .rs::after{background:linear-gradient(90deg,rgba(200,169,106,.6),transparent)}.qh-brand .rs span{letter-spacing:.5em;margin-right:-.5em}
-.hm .hm-open{justify-content:flex-start} /* top-anchored, so swapping in the branded hero doesn't move the text */
-.hm .qh-h1{font:300 clamp(30px,4.2vw,60px)/1.05 Fraunces,Georgia,serif!important;letter-spacing:-.03em!important;margin:0 0 24px!important;color:var(--tx)}
-.hm .qh-h1 em{font-style:italic;color:var(--ac,#c8a96a)}
-.qh-alt{display:inline-block;margin-top:14px;font-size:14px;color:var(--mu)}.qh-alt:hover{color:var(--tx)}
-.qh-desk{margin:8px 0 8px}.qh-desk>h2{margin:0}.qh-desk>.sub{margin:4px 0 16px}
-.qh-grid{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px}
-@media (max-width:980px){.qh-grid{grid-template-columns:1fr}}
-.qh-card{display:flex;flex-direction:column;gap:8px;border:1px solid var(--ln);border-radius:16px;padding:20px 22px;background:var(--s1);color:inherit;text-decoration:none;transition:border-color .15s}
-a.qh-card:hover{border-color:rgba(var(--acc),.55)}
-.qh-card small{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac,#c8a96a);font-weight:600}
-.qh-card b{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(20px,1.9vw,25px);line-height:1.25}
-.qh-card p{margin:0;color:var(--mu);font-size:14.5px;line-height:1.55}.qh-card .go{margin-top:auto;padding-top:6px;font-size:14px;color:var(--tx)}
-.qh-card ul{margin:0;padding-left:18px;color:var(--mu);font-size:14px;line-height:1.6}
 .qh-nl{display:grid;grid-template-columns:1fr minmax(0,420px);gap:20px;align-items:center;border:1px solid var(--ln);border-radius:16px;padding:22px 24px;background:var(--s1)}
-.qh-nl h3{margin:0 0 4px;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:24px}.qh-nl p{margin:0;color:var(--mu);font-size:14.5px}
+.qh-nl h3{margin:0 0 4px;font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:24px}.qh-nl p{margin:0;color:var(--mu);font-size:14.5px}
 .qh-nl form{display:flex;gap:8px;flex-wrap:wrap}.qh-nl input.nm{flex:0 1 170px}.qh-nl input{flex:1;min-width:0;font:inherit;font-size:14px;padding:10px 12px!important}
 .qh-nl .msg{grid-column:1/-1;font-size:13.5px;margin:0}
 @media (max-width:760px){.qh-nl{grid-template-columns:1fr}}
 .qab{max-width:820px}.qab .lede{font-size:clamp(18px,1.7vw,21px);line-height:1.6;color:rgba(var(--fgc),.86);margin:6px 0 26px}
-.qab h2{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(22px,2.2vw,28px)!important;margin:34px 0 10px}
+.qab h2{font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:clamp(22px,2.2vw,28px)!important;margin:34px 0 10px}
 .qab p,.qab li{font-size:16px;line-height:1.7}.qab .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
 .qab .rules div{border:1px solid var(--ln);border-radius:14px;padding:14px 16px;background:var(--s1)}.qab .rules b{display:block;margin-bottom:4px}
 .qab .rules p{margin:0;font-size:14.5px;color:var(--mu);line-height:1.55}
@@ -104,41 +90,6 @@ a.qh-card:hover{border-color:rgba(var(--acc),.55)}
 ${FOUNDERS_CSS}`;
 
 // ---------- homepage ----------
-function hero(open: HTMLElement): void {
-  const inner = open.querySelector(':scope > div'); if (!inner || inner.hasAttribute('data-qh')) return;
-  inner.setAttribute('data-qh', '1');
-  const facts = inner.querySelector('.hm-facts')?.outerHTML || '';
-  inner.innerHTML = `<div class="qh-brand" role="img" aria-label="Quantera Research"><img class="mk" src="/logo-mark.png" alt="" width="84" height="84"><span class="lk"><span class="wm">Quantera</span><span class="rs"><span>Research</span></span></span></div>
-    <h1 class="qh-h1">Same news.<br><em>Different world.</em></h1>
-    <p class="lead">Research that explains the reasoning behind the numbers. We study how companies and markets react to the news, and give you free tools to check every figure yourself, from SEC filings to private-company valuations. Independent and student-led, for anyone learning to invest.</p>
-    <div class="cta"><a class="btn p" href="#/research">Read the research</a><a class="btn" href="#/insights">Compare reactions to the news</a></div>
-    <a class="qh-alt" href="#/trade">Or practice investing with $100,000 of virtual money →</a>
-    <div class="fine" style="margin-top:12px">Free. No sign-up needed. For education, not investment advice.</div>${facts}`;
-  const f = inner.querySelector('.hm-facts');
-  if (f) f.innerHTML = `<span><b>SEC financials</b> for every US stock</span><span><b>44 countries</b> of market prices</span><span><b>43</b> free lessons</span><a href="#/private"><b>100+</b> private company valuations →</a>`;
-}
-
-async function desk(hm: HTMLElement): Promise<void> {
-  const open = hm.querySelector('.hm-open'); if (!open || hm.querySelector('.qh-desk')) return;
-  const sec = document.createElement('section'); sec.className = 'qh-desk qin'; // qin: shown straight away (the homepage's scroll-reveal hides sections until revealed)
-  sec.innerHTML = `<h2>From the research desk</h2><p class="sub">Original studies and the questions behind them. <a href="#/research">All research →</a></p>
-    <div class="qh-grid"><a class="qh-card" id="qhst" href="#/research"><small>Latest study</small><b>Loading…</b></a>
-    <a class="qh-card" href="#/insights/NVDA,AMD,SMCI,AVGO@2026-08-26T21:00:00Z"><small>Insights</small><b>Same results, different reactions</b><p>Nvidia's results on August 26 moved chip stocks by very different amounts. See how much of each move was the whole market, how unusual it was for each stock, and what usually explains the gap.</p><span class="go">Compare the reactions →</span></a>
-    <a class="qh-card" href="#/about"><small>How we work</small><b>No source, no number</b><ul><li>Primary sources first: SEC filings and official releases</li><li>Facts and interpretation labeled separately</li><li>Every calculation re-run before publication</li></ul><span class="go">About Quantera Research →</span></a></div>`;
-  open.after(sec);
-  try {
-    const lib = await library(), a = lib.articles[0], c = sec.querySelector('#qhst') as HTMLAnchorElement;
-    if (a && c) { c.href = `#/research/${a.slug}`; c.innerHTML = `<small>Latest study · ${esc(a.category)}</small><b>${esc(a.title)}</b><p>${esc(a.dek)}</p><span class="go">Read the study →</span>`; }
-  } catch { const c = sec.querySelector('#qhst'); if (c) c.innerHTML = '<small>Research</small><b>Browse the research library</b><span class="go">Open →</span>'; }
-}
-
-function newsletter(hm: HTMLElement): void {
-  const faq = hm.querySelector('#faq'); if (!faq || hm.querySelector('.qh-nl')) return;
-  const sec = document.createElement('section'); sec.className = 'qin'; sec.style.marginBottom = '8px';
-  faq.before(sec);
-  newsletterForm(sec, 'home');
-}
-
 /** The research-updates sign-up, used on the homepage and in Settings → Updates. */
 export function newsletterForm(sec: HTMLElement, source: string): void {
   sec.innerHTML = `<div class="qh-nl"><div><h3>New research, by email</h3><p>One short email when we publish a new study. No spam, no selling your address, unsubscribe any time.</p></div>
@@ -159,13 +110,6 @@ export function newsletterForm(sec: HTMLElement, source: string): void {
   };
 }
 
-function home(): void {
-  const hm = document.querySelector<HTMLElement>('#m .hm'); if (!hm) return;
-  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) { hero(open); mountHero3d(open); }
-  desk(hm); newsletter(hm);
-  const doHead = [...hm.querySelectorAll('section > h2')].find(h => /What you can do here/.test(h.textContent || ''));
-  if (doHead) { doHead.textContent = 'Tools for your own research'; const sub = doHead.nextElementSibling; if (sub?.classList.contains('sub')) sub.textContent = 'Free to use, no account needed.'; }
-}
 
 // ---------- About ----------
 // The router replaces each page's first h2 (and the paragraph after it) with its own page header; the empty h2
@@ -205,7 +149,7 @@ function about(): void {
 
 // ---------- titles for every page ----------
 const TITLES: Record<string, [string, string]> = {
-  '': ['Quantera Research: same news, different world', 'Student-led research into how companies and markets react to the news, with free tools to check it yourself: SEC financials, reaction analysis, charts and an Academy.'],
+  '': ['Quantera: see why stocks move', 'See how much of a stock’s move was the market and how much was the company. Free, and built by students.'],
   markets: ['Markets today', 'Indexes, movers, sectors and the economy, with the data source and time on every figure.'],
   world: ['World markets', 'Stock markets in 44 countries, with currencies and commodities.'],
   news: ['Market news, explained', 'Headlines with the companies they move and a plain-English explanation of why it matters.'],
@@ -256,8 +200,8 @@ export function initHome(): void {
     if (id) setTimeout(() => { const el = document.getElementById(id); if (el) { el.style.scrollMarginTop = '120px'; el.scrollIntoView({ block: 'start' }); } }, 120);
   };
   const main = document.getElementById('m');
-  if (main) { let t = 0; new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(home, 20); }).observe(main, { childList: true }); }
-  home();
+  if (main) { let t = 0; new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(fillHome, 20); }).observe(main, { childList: true }); }
+  fillHome();
   window.addEventListener('hashchange', () => setTimeout(setMeta, 0));
   setMeta();
 }

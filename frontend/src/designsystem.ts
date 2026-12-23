@@ -78,7 +78,7 @@ function page(): void {
   m.innerHTML = `<div class="qdg">
     <h1 style="margin:0">Design system review</h1>
     <p class="qdg-intro">Every component in light and dark, at Student and Professional density, with loading, empty and error states.
-    All numbers are <b>samples</b>, not market data. Green means gain only, red means loss or risk only, purple is neutral, gold is the brand;
+    All numbers are <b>samples</b>, not market data. Green means gain only, red means loss or risk only, slate is neutral, gold is the brand;
     gains and losses always show a sign and an arrow. Use Tab to check focus, and arrow keys in the pill toggles.</p>
     ${block('light', false)}${block('light', true)}${block('dark', false)}${block('dark', true)}
   </div>`;

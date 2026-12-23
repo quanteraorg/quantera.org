@@ -10,8 +10,8 @@ interface Ev { key: string; title: string; context: string; ask: Ask }
 
 const CSS = `
 .qch{max-width:820px}.qch .ev{border:1px solid var(--ln);border-radius:16px;padding:18px 20px;background:var(--s1);margin:12px 0 16px}
-.qch .ev small{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac,#c8a96a);font-weight:600}
-.qch .ev b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(20px,2vw,25px);line-height:1.3;margin:6px 0}
+.qch .ev small{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--tx);font-weight:600}
+.qch .ev b{display:block;font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:clamp(20px,2vw,25px);line-height:1.3;margin:6px 0}
 .qch .ev p{margin:0;color:var(--mu);line-height:1.6}
 .qch .q{margin:18px 0}.qch .q h4{margin:0 0 8px;font-size:16px}.qch .opts{display:flex;flex-wrap:wrap;gap:8px}
 .qch .opts .chip.ok{border-color:#22c55e;color:#22c55e}.qch .opts .chip.no{border-color:#e86a6a;color:#e86a6a}

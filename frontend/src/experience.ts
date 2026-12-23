@@ -38,18 +38,18 @@ html[data-theme=light] .qx-ov{background:rgba(240,242,246,.8)}
 @keyframes qxf{from{opacity:0}to{opacity:1}}@keyframes qxu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .qx-box{width:min(880px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:clamp(22px,3.4vw,40px);box-shadow:0 30px 80px rgba(0,0,0,.45);animation:qxu .35s ease}
 .qx-box .brand{display:flex;align-items:center;gap:10px;font:500 13px/1 Manrope,sans-serif;letter-spacing:.32em;color:var(--mu)}
-.qx-box h2{font:300 clamp(30px,4vw,46px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:18px 0 6px;color:var(--tx)}
+.qx-box h2{font:600 clamp(30px,4vw,46px)/1.08 Manrope,system-ui,sans-serif;letter-spacing:-.02em;margin:18px 0 6px;color:var(--tx)}
 .qx-box .sub{color:var(--mu);font-size:16px;margin:0 0 22px}
 .qx-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.qx-two{grid-template-columns:1fr}}
 .qx-card{display:flex;flex-direction:column;gap:8px;text-align:left;border:1px solid var(--ln);border-radius:16px;padding:20px 22px;background:var(--s2,rgba(127,127,127,.04));color:var(--tx)}
-.qx-card small{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--ac,#c8a96a)}
-.qx-card b{font:400 clamp(21px,2.2vw,26px)/1.2 Fraunces,Georgia,serif}
+.qx-card small{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--tx)}
+.qx-card b{font:600 clamp(21px,2.2vw,26px)/1.2 Manrope,system-ui,sans-serif}
 .qx-card p{margin:0;color:var(--mu);font-size:14.5px;line-height:1.55}
 .qx-card ul{margin:2px 0 6px;padding-left:18px;color:var(--mu);font-size:13.5px;line-height:1.65}
 .qx-card .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
 .qx-card .act .btn{margin:0}
-.qx-card.st{border-color:rgba(var(--acc),.28);border-top:3px solid var(--ambf,#c9922e)}.qx-card.pr{border-color:rgba(var(--acc),.28);border-top:3px solid var(--amef,#6d28d9)}
-.qx-card.st small{color:var(--amb,#e8c77a)}.qx-card.pr small{color:var(--ame,#a47bff)}
+.qx-card.st{border-color:rgba(var(--acc),.28);border-top:3px solid var(--ambf,#c9922e)}.qx-card.pr{border-color:rgba(var(--acc),.28);border-top:3px solid var(--amef,#9a4f1f)}
+.qx-card.st small{color:var(--amb,#e8c77a)}.qx-card.pr small{color:var(--ame,#d08a5b)}
 .qx-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px;font-size:13px;color:var(--mu)}
 .qx-foot button{background:none;border:0;color:var(--mu);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 .qx-dash{max-width:1180px}
@@ -65,16 +65,16 @@ html[data-theme=light] .qx-ov{background:rgba(240,242,246,.8)}
 .qx-c.w6{grid-column:span 6}.qx-c.w8{grid-column:span 8}.qx-c.w12{grid-column:span 12}
 @media(max-width:1000px){.qx-c,.qx-c.w6,.qx-c.w8{grid-column:span 6}}@media(max-width:680px){.qx-c,.qx-c.w6,.qx-c.w8,.qx-c.w12{grid-column:span 12}}
 .qx-c h3{margin:0 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);font-weight:700}
-.qx-c h4{margin:0 0 4px;font:400 20px/1.25 Fraunces,Georgia,serif}
+.qx-c h4{margin:0 0 4px;font:600 20px/1.25 Manrope,system-ui,sans-serif}
 .qx-c p{margin:0 0 8px;font-size:14.5px;line-height:1.6}.qx-c .mu{color:var(--mu)}
 .qx-c .src{font-size:12px;color:var(--mu);margin-top:10px}
 .qx-c a.lnk{display:inline-block;margin-top:6px;font-size:14px}
 .qx-ls{list-style:none;margin:0;padding:0;display:grid;gap:8px}.qx-stk{display:grid;gap:var(--q-pad-gap,var(--q-sp-5));align-content:start;min-width:0}.qx-stk>.qds-card{grid-column:auto}.qx-ls2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.qx-h4{margin:16px 0 8px;font:700 14px/1.3 var(--q-font-text)}.qx-sum{font-size:13.5px;color:var(--q-ink-2);margin:10px 0 0;line-height:1.55}
 .qx-ls a{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;color:inherit;text-decoration:none}
 .qx-ls a:hover{border-color:rgba(var(--acc),.5)}.qx-ls b{display:block;font-size:14.5px}.qx-ls small{color:var(--mu);font-size:12.5px}
-.qx-lv{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:3px 6px;background:rgba(var(--acc),.14);color:var(--ac,#c8a96a)}
+.qx-lv{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:3px 6px;background:rgba(var(--acc),.14);color:var(--tx)}
 .qx-lv.Intermediate{background:rgba(76,141,255,.14);color:#4c8dff}.qx-lv.Advanced{background:rgba(212,110,160,.14);color:#d46ea0}
-html[data-theme=light] .qx-lv{color:#6b4e12;background:rgba(200,169,106,.22)}html[data-theme=light] .qx-lv.Intermediate{color:#1f4f93;background:rgba(76,141,255,.2)}html[data-theme=light] .qx-lv.Advanced{color:#8a2459;background:rgba(212,110,160,.2)}
+html[data-theme=light] .qx-lv{color:#6b4e12;background:rgba(200,169,106,.22)}html[data-theme=light] .qx-lv.Intermediate{color:#1f4f93;background:rgba(76,141,255,.2)}html[data-theme=light] .qx-lv.Advanced{color:#7a3f18;background:rgba(212,110,160,.2)}
 .qx-stats{display:flex;gap:10px;flex-wrap:wrap}.qx-stats div{flex:1;min-width:84px;border-radius:12px;background:rgba(var(--fgc),.05);padding:10px 12px}
 .qx-stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.qx-stats small{color:var(--mu);font-size:12px}
 .qx-meter{height:8px;border-radius:99px;background:rgba(var(--fgc),.08);overflow:hidden;margin:10px 0 6px}.qx-meter i{display:block;height:100%;background:var(--ac,#c8a96a);border-radius:99px}
@@ -95,7 +95,7 @@ html[data-theme=light] .qx-lv{color:#6b4e12;background:rgba(200,169,106,.22)}htm
 .qx-skel{height:14px;border-radius:6px;background:rgba(var(--fgc),.07);margin:8px 0;animation:qxp 1.2s ease-in-out infinite}
 @keyframes qxp{50%{opacity:.45}}
 .qx-err{color:var(--mu);font-size:14px}
-.qx-paths{margin:8px 0}.qx-start{margin:14px 0 0;font-size:14.5px;line-height:1.8;color:var(--mu)}.qx-start a{color:var(--tx)}.qx-paths>h2{margin:0}.qx-paths>.sub{margin:4px 0 16px;color:var(--mu)}
+
 @media (prefers-reduced-motion:reduce){.qx-ov,.qx-box,.qx-skel{animation:none}}
 `;
 
@@ -424,19 +424,6 @@ function insightsIntro(): void {
     <p class="src">It shows what happened alongside the news, not proof that the news caused it. The full method and limits are further down.</p></div>`);
 }
 
-// ---------- homepage: two ways in ----------
-function homePaths(): void {
-  const m = document.getElementById('m'); if (!m || m.querySelector('.qx-paths')) return;
-  const desk = m.querySelector('.qh-desk'); if (!desk) return;
-  const mine = saved();
-  desk.insertAdjacentHTML('beforebegin', `<section class="qx-paths" aria-labelledby="qx-ph"><h2 id="qx-ph">Two ways to use Quantera</h2><p class="sub">One platform and the same data, presented for how you want to work. Switch at any time.</p>
-    <div class="qx-two"><div class="qx-card st"><small>Quantera Student</small><b>Learn, explore and practice.</b><p>Lessons from your first stock to valuation, a daily challenge, plain-English explanations and paper trading.</p><div class="act"><a class="btn${mine === 'student' ? ' p' : ''}" href="#/dashboard/student">${mine === 'student' ? 'Your dashboard' : 'Explore Student'}</a></div></div>
-    <div class="qx-card pr"><small>Quantera Professional</small><b>Research, analyze and investigate.</b><p>Original research with methods and sources, SEC financial statements, market and economic data, and analytical tools.</p><div class="act"><a class="btn${mine === 'professional' ? ' p' : ''}" href="#/dashboard/professional">${mine === 'professional' ? 'Your research desk' : 'Explore Professional'}</a></div></div></div>
-    <p class="qx-start">Start in one click: <a href="#/lesson/intro">Introduction to investing (10 minutes)</a> · <a href="#/asset/${FEATURED[((dayIndex() % FEATURED.length) + FEATURED.length) % FEATURED.length]}">Investigate today’s featured company</a> · <a href="#/research">Read the latest research</a> · <a href="#/insights">Compare reactions to the news</a>. No account needed.</p>
-    <div class="qx-c qx-try" style="margin-top:16px"><h3>Try it now: today’s one-minute challenge</h3><div id="qx-hcx"></div></div></section>`);
-  const hc = m.querySelector<HTMLElement>('#qx-hcx'); if (hc) cxHtml(todaysCx(), hc);
-}
-
 export function initExperience(): void {
   document.head.insertAdjacentHTML('beforeend', `<style id="qx-css">${CSS}</style>`);
   SYNC.push(CXKEY);
@@ -445,12 +432,11 @@ export function initExperience(): void {
   const after = () => {
     const r = location.hash.split('/')[1] || '';
     if (r === 'dashboard') document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', (a as HTMLElement).dataset.r === 'dashboard'));
-    if (r === '') { homePaths(); setTimeout(homePaths, 600); }
     if (r === 'insights') [300, 1200, 3000].forEach(t => setTimeout(insightsIntro, t));
   };
   addEventListener('hashchange', () => setTimeout(after, 30)); setTimeout(after, 300);
   // First visit to the dashboard: the chooser, once, unless the visitor (or a test) has already dismissed the mode prompt.
-  // Not on the homepage (Dec 2026 redesign): there the two inline cards (homePaths) offer the same choice without a
+  // Not on the homepage (Dec 2026 redesign): the choice sits in Settings and the first dashboard visit, not in a
   // pop-up covering the first screen. A visitor who arrives on a deep link (a stock page from search, a study from
   // Instagram) sees what they came for, with the small inline "How do you want to use Quantera?" strip instead.
   const landing = location.hash.split('/')[1] || '';

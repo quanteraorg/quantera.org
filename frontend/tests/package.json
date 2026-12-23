@@ -18,7 +18,8 @@
     "limits": "node limits.mjs",
     "signin": "node signin.mjs",
     "labels": "node labels.mjs",
-    "menus": "node menus.mjs"
+    "menus": "node menus.mjs",
+    "home": "node home.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.2",

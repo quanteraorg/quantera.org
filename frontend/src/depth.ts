@@ -172,7 +172,7 @@ function valuationHtml(s: string, ms: Metric[], peerCount: number): string {
 // ---------- 3. Timeline ----------
 type EvT = 'earn' | 'file' | 'move' | 'news';
 interface Ev { t: number; type: EvT; title: string; detail?: string; url?: string; v?: number }
-const EVC: Record<EvT, [string, string, string]> = { earn: ['Earnings', '◆', 'var(--ac)'], file: ['Filings', '▤', '#4c8dff'], move: ['Big moves', '▲', '#a47bff'], news: ['News', '●', '#22c55e'] };
+const EVC: Record<EvT, [string, string, string]> = { earn: ['Earnings', '◆', 'var(--ac)'], file: ['Filings', '▤', '#4c8dff'], move: ['Big moves', '▲', '#d08a5b'], news: ['News', '●', '#22c55e'] };
 
 function timeline(rows: Row[], filings: Filing[], bars: Bar[], news: any[]): { evs: Ev[]; pts: Bar[] } {
   const from = Date.now() - 730 * DAY;
