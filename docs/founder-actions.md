@@ -17,6 +17,10 @@ The site already works either way. These steps stop the public seeing anyone's a
 4. Supabase's security advisor will then list `leaderboard_public` as a "security definer view". That is expected:
    the view shows nicknames and returns but never account IDs (see the comment at the top of the first file).
 
+5. Then `backend/supabase-limits.sql`: run the first query on its own and check the largest saved account is well
+   under 262,144 bytes, then run the rest. It caps each account's saved data at 256 KB and leaderboard XP at 5,000 a
+   week. Rows saved before then are left alone.
+
 Each file ends with reverse statements, in case a step ever has to be undone.
 
 ## 2. Leaked-password protection

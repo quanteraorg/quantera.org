@@ -90,5 +90,7 @@ jobs:
         run: cd frontend/tests && npm run progress
       - name: Google Analytics check (no cookies, clean addresses; every way of refusing works)
         run: cd frontend/tests && npm run consent
+      - name: Data limits check (account data over 256 KB stays in the browser; leaderboard XP clamped and labelled)
+        run: cd frontend/tests && npm run limits
       - name: Sign-in check (links only work in the browser that asked; no tokens from the address; account switches asked)
         run: cd frontend/tests && npm run signin
