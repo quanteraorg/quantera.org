@@ -429,11 +429,14 @@ async function discovery(root: HTMLElement): Promise<void> {
   const list = a.filter(x => x.slug !== wk).sort((x, y) => (+read.has(x.slug) - +read.has(y.slug)) || (like(y) - like(x)) || y.date.localeCompare(x.date)).slice(0, 2);
   host.innerHTML = (list.length ? `<h4 class="qp-h4">More studies</h4><ul class="qp-dl">${list.map(x => `<li><a href="#/research/${encodeURIComponent(x.slug)}">${e(x.title)}</a><small>${e(x.category || 'Research')} · ${e(nice(x.date, { month: 'short', day: 'numeric', year: 'numeric' }))} · ${x.readMinutes || 5} min${read.has(x.slug) ? ' · read' : ''}${(x.tickers || []).some(t => wl.has(t)) ? ' · on your watchlist' : ''}</small></li>`).join('')}</ul><p class="qp-src">Original Quantera research, with sources. Each study ends with a short understanding check worth 20 XP.</p>` : '<p class="qp-mu">The research library couldn’t load just now.</p>');
 }
-/** The engagement row at the top of the dashboard. */
+/** The offer to personalize, until it's done. */
+export function personalizeNote(): string {
+  return !onb().done ? `<div class="qp-pers" role="note"><span>Answer four quick questions to set your level, interests and daily goal.</span><button type="button" class="qds-btn qds-btn-ghost qds-btn-sm" data-onb="1">Personalize</button></div>` : '';
+}
+/** The engagement row at the top of the Student dashboard. */
 export function dashTop(): string {
   tick();
-  const o = onb(), pers = !o.done ? `<div class="qp-pers" role="note"><span>Answer four quick questions to set your level, interests and daily goal.</span><button type="button" class="qds-btn qds-btn-ghost qds-btn-sm" data-onb="1">Personalize</button></div>` : '';
-  return `${pers}<div class="qds-grid qp-top">${welcomeCard()}${goalCard()}</div>`;
+  return `${personalizeNote()}<div class="qds-grid qp-top">${welcomeCard()}${goalCard()}</div>`;
 }
 export function wireDashTop(root: HTMLElement): void {
   root.addEventListener('click', ev => {

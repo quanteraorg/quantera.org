@@ -460,6 +460,10 @@ final class Yahoo {
                 Map<String, Object> x = q.get(ySym(s));
                 if (x == null) continue;
                 x = new LinkedHashMap<>(x);
+                // Same quote as the Markets and stock pages where the server keeps one warm, so the two can't disagree
+                Map<String, Object> warm = which.equals("popular") ? Providers.SNAP.get(s) : null;
+                if (warm != null && num(warm.get("price")) != null && num(warm.get("changePct")) != null)
+                    for (String k : List.of("price", "change", "changePct", "prevClose", "asOf", "time", "source")) if (warm.get(k) != null) x.put(k, warm.get(k));
                 x.put("symbol", s); x.put("sector", sector.getOrDefault(s, Providers.SECTOR.get(s))); x.put("spark", Providers.spark(s));
                 items.add(x);
             }
@@ -479,7 +483,9 @@ final class Yahoo {
                 String title = str(a.get("title")), url = safeUrl(a.get("link")), id = str(a.get("uuid"));
                 if (title == null || url == null || !"STORY".equals(str(a.get("type")))) continue;
                 List<Object> syms = new ArrayList<>();
-                for (Object t : list(a.get("relatedTickers"))) if (syms.size() < 5 && t != null && SYM.matcher(String.valueOf(t)).matches()) syms.add(Json.obj("symbol", String.valueOf(t), "name", null, "sentiment", null));
+                Set<String> tickers = new LinkedHashSet<>();
+                for (Object t : list(a.get("relatedTickers"))) if (tickers.size() < 5 && t != null && SYM.matcher(String.valueOf(t)).matches()) tickers.add(Providers.newsSymbol(String.valueOf(t)));
+                for (String t : tickers) syms.add(Json.obj("symbol", t, "name", null, "sentiment", null));
                 List<Object> res = list(map(a.get("thumbnail")).get("resolutions"));
                 Double t = num(a.get("providerPublishTime"));
                 out.add(Json.obj("feed", "Yahoo Finance", "id", "yh-" + (id == null ? Math.abs(url.hashCode()) : id), "title", title, "summary", "", "url", url, "source", str(a.get("publisher")),

@@ -151,12 +151,6 @@ export function renderDaily(host: HTMLElement): void {
   });
 }
 
-/** Compact "today's challenge" strip for the home page. */
-function homeStrip(host: Element): void {
-  const d = load(), done = d.day === today() && d.done, st = streak();
-  host.insertAdjacentHTML('beforebegin', `<section id="qdhome"><div class="pan qdh"><span style="font-size:26px">${done ? '✓' : '◎'}</span><div><b>${done ? 'Today’s challenge done' : 'Today’s 2-minute challenge'}</b><div class="mu">${done ? `+${d.xp} XP · come back tomorrow` : 'Read one real news story, make a call, then two quick questions.'}${st ? ` · ${st}-day streak` : ''}</div></div><a class="btn ${done ? '' : 'p'}" href="#/learn">${done ? 'See progress' : 'Start'}</a></div></section>`);
-}
-
 export function initDaily(): void {
   document.head.insertAdjacentHTML('beforeend', `<style id="qdaily-css">${CSS}</style>`);
   if (!SYNC.includes(KEY)) SYNC.push(KEY);
@@ -165,11 +159,7 @@ export function initDaily(): void {
   BADGES.push(['reader2', '★', 'Market reader', 'Match the market’s move on 5 daily stories', () => load().matched >= 5]);
   const learn = PAGES.learn;
   PAGES.learn = (a?: string) => { learn(a); const host = document.querySelector('#m .body') as HTMLElement || document.getElementById('m'); if (host && !document.getElementById('qdaily')) renderDaily(host); };
-  const home = PAGES.home;
-  PAGES.home = (a?: string) => { home(a); const fst = document.querySelector('.hm section:last-child'); if (fst && !document.getElementById('qdhome')) homeStrip(fst); };
   // the page on screen was drawn before this module loaded: add to it without redrawing
   const host = document.querySelector('#m .body') as HTMLElement | null;
   if (/^#\/learn\/?$/.test(location.hash) && host && !document.getElementById('qdaily')) renderDaily(host);
-  const fst = document.querySelector('.hm section:last-child');
-  if (fst && !document.getElementById('qdhome')) homeStrip(fst);
 }

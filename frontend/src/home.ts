@@ -1,7 +1,6 @@
 // Quantera's identity on the pages a first-time visitor sees:
-// - Homepage: a research-first hero ("Same news. Different world."), a "From the research desk" section with the
-//   latest study and the reaction comparison, research-update sign-up. Everything that was on the homepage stays
-//   (markets, movers, tools, stories, FAQ); paper trading is one link away instead of the headline.
+// - Homepage: a research-first hero ("Same news. Different world.") with a real reaction comparison beside it, then the
+//   research desk, today's markets, the Student and Professional paths, tools, and questions with the email sign-up.
 // - About: an honest account of who runs Quantera and why, its research rules and what's next.
 // - A browser-tab title and description for every page (they were all the same before).
 import { library } from './library';
@@ -100,8 +99,42 @@ a.qh-card:hover{border-color:rgba(var(--acc),.55)}
 .qab p,.qab li{font-size:16px;line-height:1.7}.qab .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
 .qab .rules div{border:1px solid var(--ln);border-radius:14px;padding:14px 16px;background:var(--s1)}.qab .rules b{display:block;margin-bottom:4px}
 .qab .rules p{margin:0;font-size:14.5px;color:var(--mu);line-height:1.55}
+.hm-open>.qh-ex{position:absolute;right:0;top:clamp(150px,19vh,210px);width:min(380px,31vw);z-index:3}
+.qh-ex{display:grid;gap:10px;padding:20px 22px;border-radius:18px;border:1px solid var(--ln);background:var(--s1);color:var(--tx);text-decoration:none;box-shadow:var(--q-shadow-2,0 10px 30px rgba(0,0,0,.12))}
+.qh-ex:hover{border-color:rgba(var(--acc),.55)}.qh-ex>small{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ac);font-weight:600}
+.qh-ex>b{font:400 21px/1.25 Fraunces,Georgia,serif}.qh-exr{display:grid;gap:12px}
+.qh-exr>span{display:grid;grid-template-columns:52px minmax(0,1fr) 62px;gap:2px 10px;align-items:center}
+.qh-exr i{font-style:normal;font-weight:700;font-size:14px}.qh-exr em{font-style:normal;font-weight:700;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
+.qh-exr small{grid-column:2/-1;font-size:12px;color:var(--mu)}.qh-ex .bar{height:10px;border-radius:99px;background:rgba(var(--fgc),.07);overflow:hidden}
+.qh-ex .bar span{display:block;height:100%;border-radius:99px}.qh-ex .bar .u{background:var(--up)}.qh-ex .bar .d{background:var(--dn)}
+.qh-ex .src{font-size:12px;line-height:1.5;color:var(--mu)}.qh-ex .go{font-size:14px;font-weight:600}
+@media (min-width:1100px){.hm-open:has(>.qh-ex)>div:first-child{max-width:calc(100% - min(420px,34vw))}.hm-open:has(>.qh-ex) .qh-brand .wm{font-size:clamp(38px,5.6vw,88px)}}
+@media (max-width:1099px){.hm-open>.qh-ex{position:static;width:auto;max-width:560px;margin-top:26px}}
 @media (max-width:640px){.qab .rules{grid-template-columns:1fr}}
 ${FOUNDERS_CSS}`;
+
+// ---------- homepage: a real reaction comparison beside the headline ----------
+// Live from the same endpoint as the Insights page (a past event, so the answer is cached for hours). Nothing is
+// hard-coded: if it can't load, the card is removed rather than filled in.
+const EX = { symbols: 'NVDA,AVGO,AMD', at: '2026-08-26T21:00:00Z' };
+const EX_HREF = `#/insights/${EX.symbols}@${EX.at}`;
+interface ExRow { symbol: string; name: string; move: number; sigmas: number | null }
+let exData: Promise<{ day0: string; companies: ExRow[] } | null> | null = null;
+const exLoad = (): NonNullable<typeof exData> => exData ||= fetch(`/api/reaction?symbols=${EX.symbols}&at=${encodeURIComponent(EX.at)}`)
+  .then(r => (r.ok ? r.json() : null)).catch(() => null).then((d: { day0: string; companies: ExRow[] } | null) => { if (!d) exData = null; return d; });
+async function example(open: HTMLElement): Promise<void> {
+  if (open.querySelector('.qh-ex')) return;
+  const box = document.createElement('a'); box.className = 'qh-ex'; box.href = EX_HREF;
+  box.innerHTML = '<small>A real example</small><b>Loading the comparison…</b>';
+  open.appendChild(box);
+  const d = await exLoad(), rows = (d?.companies || []).filter(c => c.move != null && isFinite(c.move));
+  if (rows.length < 2 || !d) { box.remove(); return; }
+  const top = Math.max(...rows.map(c => Math.abs(c.move)), 1), pc = (v: number) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
+  const day = new Date(d.day0 + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  box.innerHTML = `<small>A real example · ${esc(day)}</small><b>Nvidia reported results. Three chip stocks, three reactions.</b>
+    <span class="qh-exr">${rows.map(c => `<span><i>${esc(c.symbol)}</i><span class="bar" aria-hidden="true"><span class="${c.move >= 0 ? 'u' : 'd'}" style="width:${Math.max(2, Math.abs(c.move) / top * 100)}%"></span></span><em class="${c.move >= 0 ? 'up' : 'dn'}">${pc(c.move)}</em><small>${c.sigmas == null ? '' : `${Math.abs(c.sigmas).toFixed(1)}× its normal day`}</small></span>`).join('')}</span>
+    <span class="src">First session after the news, from daily closing prices. “Normal day” compares the company’s own part of the move with its usual one.</span><span class="go">See what explains the gap →</span>`;
+}
 
 // ---------- homepage ----------
 function hero(open: HTMLElement): void {
@@ -110,10 +143,10 @@ function hero(open: HTMLElement): void {
   const facts = inner.querySelector('.hm-facts')?.outerHTML || '';
   inner.innerHTML = `<div class="qh-brand" role="img" aria-label="Quantera Research"><img class="mk" src="/logo-mark.png" alt="" width="84" height="84"><span class="lk"><span class="wm">Quantera</span><span class="rs"><span>Research</span></span></span></div>
     <h1 class="qh-h1">Same news.<br><em>Different world.</em></h1>
-    <p class="lead">Research that explains the reasoning behind the numbers. We study how companies and markets react to the news, and give you free tools to check every figure yourself, from SEC filings to private-company valuations. Independent and student-led, for anyone learning to invest.</p>
-    <div class="cta"><a class="btn p" href="#/research">Read the research</a><a class="btn" href="#/insights">Compare reactions to the news</a></div>
+    <p class="lead">The same headline can send one stock up and leave its rival behind. Quantera shows you why: how much was the whole market, how much was the company, and how unusual the move really was. Every number has a source.</p>
+    <div class="cta"><a class="btn p" href="${EX_HREF}">See why stocks react differently</a><a class="btn" href="#/research">Read the research</a></div>
     <a class="qh-alt" href="#/trade">Or practice investing with $100,000 of virtual money →</a>
-    <div class="fine" style="margin-top:12px">Free. No sign-up needed. For education, not investment advice.</div>${facts}`;
+    <div class="fine" style="margin-top:12px">Free and student-led. No sign-up needed. For education, not investment advice.</div>${facts}`;
   const f = inner.querySelector('.hm-facts');
   if (f) f.innerHTML = `<span><b>SEC financials</b> for every US stock</span><span><b>44 countries</b> of market prices</span><span><b>43</b> free lessons</span><a href="#/private"><b>100+</b> private company valuations →</a>`;
 }
@@ -134,8 +167,8 @@ async function desk(hm: HTMLElement): Promise<void> {
 
 function newsletter(hm: HTMLElement): void {
   const faq = hm.querySelector('#faq'); if (!faq || hm.querySelector('.qh-nl')) return;
-  const sec = document.createElement('section'); sec.className = 'qin'; sec.style.marginBottom = '8px';
-  faq.before(sec);
+  const sec = document.createElement('div'); sec.style.marginTop = '28px';
+  faq.append(sec);
   newsletterForm(sec, 'home');
 }
 
@@ -161,7 +194,7 @@ export function newsletterForm(sec: HTMLElement, source: string): void {
 
 function home(): void {
   const hm = document.querySelector<HTMLElement>('#m .hm'); if (!hm) return;
-  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) { hero(open); mountHero3d(open); }
+  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) { hero(open); mountHero3d(open); void example(open); }
   desk(hm); newsletter(hm);
   const doHead = [...hm.querySelectorAll('section > h2')].find(h => /What you can do here/.test(h.textContent || ''));
   if (doHead) { doHead.textContent = 'Tools for your own research'; const sub = doHead.nextElementSibling; if (sub?.classList.contains('sub')) sub.textContent = 'Free to use, no account needed.'; }

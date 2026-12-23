@@ -427,14 +427,11 @@ function insightsIntro(): void {
 // ---------- homepage: two ways in ----------
 function homePaths(): void {
   const m = document.getElementById('m'); if (!m || m.querySelector('.qx-paths')) return;
-  const desk = m.querySelector('.qh-desk'); if (!desk) return;
+  const tools = m.querySelector('.hm-do')?.closest('section'); if (!tools || !m.querySelector('.qh-desk')) return;
   const mine = saved();
-  desk.insertAdjacentHTML('beforebegin', `<section class="qx-paths" aria-labelledby="qx-ph"><h2 id="qx-ph">Two ways to use Quantera</h2><p class="sub">One platform and the same data, presented for how you want to work. Switch at any time.</p>
+  tools.insertAdjacentHTML('beforebegin', `<section class="qx-paths" aria-labelledby="qx-ph"><h2 id="qx-ph">Two ways to use Quantera</h2><p class="sub">One platform and the same data, presented for how you want to work. Switch at any time.</p>
     <div class="qx-two"><div class="qx-card st"><small>Quantera Student</small><b>Learn, explore and practice.</b><p>Lessons from your first stock to valuation, a daily challenge, plain-English explanations and paper trading.</p><div class="act"><a class="btn${mine === 'student' ? ' p' : ''}" href="#/dashboard/student">${mine === 'student' ? 'Your dashboard' : 'Explore Student'}</a></div></div>
-    <div class="qx-card pr"><small>Quantera Professional</small><b>Research, analyze and investigate.</b><p>Original research with methods and sources, SEC financial statements, market and economic data, and analytical tools.</p><div class="act"><a class="btn${mine === 'professional' ? ' p' : ''}" href="#/dashboard/professional">${mine === 'professional' ? 'Your research desk' : 'Explore Professional'}</a></div></div></div>
-    <p class="qx-start">Start in one click: <a href="#/lesson/intro">Introduction to investing (10 minutes)</a> · <a href="#/asset/${FEATURED[((dayIndex() % FEATURED.length) + FEATURED.length) % FEATURED.length]}">Investigate today’s featured company</a> · <a href="#/research">Read the latest research</a> · <a href="#/insights">Compare reactions to the news</a>. No account needed.</p>
-    <div class="qx-c qx-try" style="margin-top:16px"><h3>Try it now: today’s one-minute challenge</h3><div id="qx-hcx"></div></div></section>`);
-  const hc = m.querySelector<HTMLElement>('#qx-hcx'); if (hc) cxHtml(todaysCx(), hc);
+    <div class="qx-card pr"><small>Quantera Professional</small><b>Research, analyze and investigate.</b><p>Original research with methods and sources, SEC financial statements, market and economic data, and analytical tools.</p><div class="act"><a class="btn${mine === 'professional' ? ' p' : ''}" href="#/dashboard/professional">${mine === 'professional' ? 'Your research desk' : 'Explore Professional'}</a></div></div></div></section>`);
 }
 
 export function initExperience(): void {

@@ -52,14 +52,14 @@ function countUp(el: Element): void {
   recentlyCounted.set(key, performance.now());
   counting.add(node);
   const lead = original.match(/^\s*/)?.[0] ?? '', tail = original.match(/\s*$/)?.[0] ?? '';
-  // Prices start close to their value (a settle, not a count from zero); small figures count from zero.
-  const from = p.value >= 100 ? p.value * 0.94 : 0;
-  const t0 = performance.now(), dur = 700;
+  const from = 0, t0 = performance.now(), dur = 700;
   let written = lead + format(p, from) + tail;
   node.nodeValue = written;
   const step = (now: number) => {
     if (node.nodeValue !== written) { counting.delete(node); return; } // someone else wrote: theirs wins
-    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    // A frame's timestamp can be earlier than t0 on a slow page: without the lower limit k goes negative and the
+    // easing shoots far below zero (this once showed the S&P 500 at −76,445.91).
+    const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
     if (k < 1) {
       written = lead + format(p, from + (p.value - from) * e) + tail;
       node.nodeValue = written;
@@ -90,7 +90,8 @@ function drawIn(path: SVGPathElement): void {
   setTimeout(() => { path.style.strokeDasharray = ''; path.style.strokeDashoffset = ''; path.style.transition = ''; }, 1100);
 }
 
-const COUNT_SEL = '.big,.hl .p,.hmv .p,.cpn-h b,.mchr b,.hm-facts b';
+// Site facts only ("43 free lessons"). Never prices or changes: every step of a count-up is a number that isn't true.
+const COUNT_SEL = '.hm-facts b';
 const REVEAL_SEL = '.hm section,.body>.pan,.body>.g>.pan,.hm-do>a,.hm-do2>a,.hm-news>a,.faq details,#nl>.pan';
 const SPOT_SEL = '.hm-do>a,.hm-do2>a,.hm-news>a,.pan.card,.cpn,.hl,.hmv';
 

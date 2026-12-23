@@ -290,6 +290,10 @@ public class TestMain {
         r = get(p, "/api/news?limit=10");
         List<Object> arts = l(m(r.body).get("articles"));
         t("main feed merges Finnhub market stories (tagged ones carry their stocks) and asks for merger news too", r.code == 200 && arts.stream().anyMatch(x -> "fh7001".equals(m(x).get("id")) && l(m(x).get("symbols")).size() == 2) && arts.stream().anyMatch(x -> "fh7002".equals(m(x).get("id"))) && upstreamCalls.stream().filter(u -> u.equals("finnhub news")).count() >= 2);
+        r = get(p, "/api/article?id=fh7001");
+        t("a Finnhub story opens by its id (shared or refreshed links)", r.code == 200 && "fh7001".equals(m(r.body).get("id")) && m(r.body).get("title") != null);
+        t("an unknown Finnhub story id -> 404", get(p, "/api/article?id=fh999999999").code == 404);
+        t("preferred-share tickers in news open the ordinary shares; other tickers are untouched", "GOOGL".equals(Providers.newsSymbol("GOOGN")) && "GOOGL".equals(Providers.newsSymbol("GOOGM")) && "GOOGL".equals(Providers.newsSymbol("GOOGL")) && "AAPL".equals(Providers.newsSymbol("AAPL")) && "ABCDN".equals(Providers.newsSymbol("ABCDN")) && Providers.tag("Alphabet rises", "GOOGN").equals(List.of("GOOGL")));
         r = get(p, "/api/news?symbols=TSLA&limit=6");
         t("single-stock news adds that company's Finnhub news with its move", r.code == 200 && l(m(r.body).get("articles")).stream().anyMatch(x -> "fh8001".equals(m(x).get("id")) && d(m(l(m(x).get("symbols")).get(0)).get("changePct")) == -3.1));
         r = get(p, "/api/overview?symbol=AAPL");
@@ -456,7 +460,9 @@ public class TestMain {
         t("health detail (admin): the full AI problem is there for the owner", "The AI service key is invalid.".equals(m(adminGet(p, "/api/health/detail", "adm-test").body).get("aiProblem")));
         t("health: a recently rejected AI key reads ai=false, not just 'a key is set'", Boolean.FALSE.equals(m(get(p, "/api/health").body).get("ai")));
         Anthropic.AI_PROBLEM_AT = System.currentTimeMillis() - 31 * 60_000L;
-        t("health: 30 minutes after the problem, ai reads true again so the next call can re-check", Boolean.TRUE.equals(m(get(p, "/api/health").body).get("ai")));
+        t("health: half an hour after the problem, ai still reads false (it used to flip back on while still broken)", Boolean.FALSE.equals(m(get(p, "/api/health").body).get("ai")));
+        Anthropic.AI_PROBLEM_AT = System.currentTimeMillis() - 7 * 3600_000L;
+        t("health: 6 hours after the problem, ai reads true again so the next call can re-check", Boolean.TRUE.equals(m(get(p, "/api/health").body).get("ai")));
         Anthropic.AI_PROBLEM = null;
         t("delete account: missing token -> 401", call(p, "POST", "/api/account/delete", "{}", ip()).code == 401);
         t("delete account: token Supabase rejects -> 401, nothing deleted", call(p, "POST", "/api/account/delete", "{\"token\":\"bad-user-token-1234567890\"}", ip()).code == 401 && upstreamCalls.stream().noneMatch(u -> u.startsWith("supabase-admin")));
@@ -745,6 +751,14 @@ public class TestMain {
         t("trending skips futures, keeps order", r.code == 200 && "NVDA".equals(m(l(m(r.body).get("items")).get(0)).get("symbol")) && !Json.write(r.body).contains("NQ=F"));
         r = get(p, "/api/popular?list=popular");
         t("popular: 300+ well-known names with sectors, one batch per 50", r.code == 200 && d(m(r.body).get("count")) > 300 && Json.write(r.body).contains("\"sector\":\"Semiconductors\""));
+        {
+            Map<String, Object> was = Providers.SNAP.put("AAPL", Json.obj("symbol", "AAPL", "price", 123.45, "change", 1.0, "changePct", 0.82, "source", "Finnhub"));
+            Providers.CACHE.clear();
+            Map<String, Object> aapl = l(m(get(p, "/api/popular?list=popular").body).get("items")).stream().map(x -> m(x)).filter(x -> "AAPL".equals(x.get("symbol"))).findFirst().orElse(Map.of());
+            t("popular: the homepage map uses the same warm quote as the Markets page", aapl.get("price") != null && d(aapl.get("price")) == 123.45 && d(aapl.get("changePct")) == 0.82);
+            if (was == null) Providers.SNAP.remove("AAPL"); else Providers.SNAP.put("AAPL", was);
+            Providers.CACHE.clear();
+        }
         t("popular list validated", get(p, "/api/popular?list=memes").code == 400);
         r = get(p, "/api/screen?c=in&cap=1000000000&pe=20&growth=10&roe=12&div=2&sort=dividend");
         Map<String, Object> scr0 = m(l(m(r.body).get("items")).get(0));

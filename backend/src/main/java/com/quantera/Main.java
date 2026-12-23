@@ -177,6 +177,7 @@ public final class Main {
         }, 20, 60));
         ROUTES.put("/api/article", new Route(r -> {
             String id = r.query().getOrDefault("id", "").trim().toLowerCase();
+            if (id.matches("fh\\d{1,20}|yh-[0-9a-f-]{1,40}")) return Providers.story(id);
             if (!id.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) throw new UpstreamException("Bad story id", 400);
             return Providers.article(id);
         }, 3600, 60));

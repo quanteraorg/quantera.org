@@ -739,7 +739,7 @@ final class Providers {
                 if (str(en.get("symbol")) == null || ents.size() >= 8) continue;
                 List<Object> hl = new ArrayList<>();
                 for (Object h : list(en.get("highlights"))) { Map<String, Object> x = map(h); if (hl.size() < 3) hl.add(Json.obj("text", plain(x.get("highlight")), "sentiment", num(x.get("sentiment")))); }
-                ents.add(Json.obj("symbol", str(en.get("symbol")), "name", str(en.get("name")), "type", str(en.get("type")), "industry", str(en.get("industry")), "sentiment", num(en.get("sentiment_score")), "highlights", hl));
+                ents.add(Json.obj("symbol", newsSymbol(str(en.get("symbol"))), "name", str(en.get("name")), "type", str(en.get("type")), "industry", str(en.get("industry")), "sentiment", num(en.get("sentiment_score")), "highlights", hl));
             }
             List<Object> similar = new ArrayList<>();
             try {
@@ -756,6 +756,33 @@ final class Providers {
     static final String TOP_US_SOURCES = "reuters.com,bloomberg.com,cnbc.com,wsj.com,marketwatch.com,finance.yahoo.com,barrons.com,ft.com,apnews.com,investors.com,businessinsider.com,forbes.com,nasdaq.com,fool.com";
     static final java.util.regex.Pattern US_TICKER = java.util.regex.Pattern.compile("^[A-Z]{1,5}(\\.[A-Z])?$");
 
+    /** News feeds tag stories with a company's listed preferred shares (GOOGN is Alphabet's Series B preferred, about $40).
+     *  A story is about the company, so its chip should open the ordinary shares. Nasdaq marks preferreds with a fifth
+     *  letter M, N, O or P; only companies in the warm list are mapped, so unrelated five-letter tickers are left alone. */
+    static String newsSymbol(String s) {
+        if (s == null || !s.matches("[A-Z]{4}[MNOP]")) return s;
+        String base = s.substring(0, 4);
+        if (base.equals("GOOG")) return "GOOGL";
+        return UNIVERSE.contains(base) ? base : s;
+    }
+
+    /** Stories served recently, by id, so a shared or refreshed story link still opens (Finnhub and Yahoo have no lookup by id). */
+    private static final Map<String, Map<String, Object>> STORIES = java.util.Collections.synchronizedMap(new LinkedHashMap<>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Map<String, Object>> e) { return size() > 1500; }
+    });
+    static void rememberStories(List<Object> articles) {
+        for (Object o : articles) { Map<String, Object> a = map(o); String id = str(a.get("id")); if (id != null && (id.startsWith("fh") || id.startsWith("yh-"))) STORIES.put(id, a); }
+    }
+    static Map<String, Object> story(String id) {
+        Map<String, Object> a = STORIES.get(id);
+        if (a == null) { // after a restart: the main feed may still carry it
+            try { news("", "", 300); } catch (UpstreamException ignored) {}
+            a = STORIES.get(id);
+        }
+        if (a == null) throw new UpstreamException("Story not found", 404);
+        return a;
+    }
+
     private static List<Object> newsFetch(String query) {
         HttpResponse<String> r = mx("/news/all?" + query);
         List<Object> out = new ArrayList<>();
@@ -765,8 +792,8 @@ final class Providers {
                 List<Object> us = new ArrayList<>(), other = new ArrayList<>();
                 for (Object e : list(a.get("entities"))) {
                     Map<String, Object> en = map(e);
-                    String sym = str(en.get("symbol"));
-                    if (sym == null) continue;
+                    String sym = newsSymbol(str(en.get("symbol")));
+                    if (sym == null || java.util.stream.Stream.concat(us.stream(), other.stream()).anyMatch(x -> sym.equals(map(x).get("symbol")))) continue;
                     Map<String, Object> x = Json.obj("symbol", sym, "name", str(en.get("name")), "sentiment", num(en.get("sentiment_score")));
                     // US listings first (plain tickers like AAPL or BRK.B); foreign listings (DIA.AS, RELIANCE.NS) after
                     (US_TICKER.matcher(sym).matches() && (en.get("country") == null || "us".equalsIgnoreCase(str(en.get("country")))) ? us : other).add(x);
@@ -795,9 +822,9 @@ final class Providers {
 
     static List<String> tag(String text, String related) {
         Set<String> out = new LinkedHashSet<>();
-        if (related != null) for (String r : related.split(",")) { r = r.trim().toUpperCase(); if (US_TICKER.matcher(r).matches()) out.add(r); }
+        if (related != null) for (String r : related.split(",")) { r = r.trim().toUpperCase(); if (US_TICKER.matcher(r).matches()) out.add(newsSymbol(r)); }
         java.util.regex.Matcher m = EXCH.matcher(text);
-        while (m.find()) out.add(m.group(1));
+        while (m.find()) out.add(newsSymbol(m.group(1)));
         for (String[] n : NAMES) if (java.util.regex.Pattern.compile("(?<![A-Za-z])" + java.util.regex.Pattern.quote(n[0]) + "(?![a-z])").matcher(text).find()) out.add(n[1]);
         return new ArrayList<>(out).subList(0, Math.min(out.size(), 5));
     }
@@ -879,6 +906,7 @@ final class Providers {
             if (mx.isEmpty() && more.isEmpty() && err != null) throw err;
             return merge(mx, more, 300);
         });
+        rememberStories(base);
         return withMoves(new ArrayList<>(base.subList(0, Math.min(lim, base.size()))));
     }
 

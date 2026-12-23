@@ -8,7 +8,7 @@ import {
   BarChartSoft, BentoCard, GradientStatCard, Headline, ListRows, MonoLabel, PillToggle, StatusChip,
   ensureDsCss, signed, wireDs,
 } from './ds/components';
-import { dashTop, wireDashTop, updatesCard } from './progress';
+import { dashTop, personalizeNote, wireDashTop, updatesCard } from './progress';
 
 declare function PTL(): { cash: number; pos: Record<string, { q: number; cost: number; ccy?: string }>; hist: unknown[]; start: number };
 declare const WL: Set<string> | undefined;
@@ -62,12 +62,14 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
   const pro = view === 'professional';
   const A = practice(), wl = typeof WL !== 'undefined' && WL ? [...WL] : [];
   const nHold = A ? Object.keys(A.pos).length : 0;
-  // Student: practice figures first. Professional: markets and watchlist first (same blocks, denser).
+  // Student: streak, goal and practice figures first. Professional: markets, watchlist and news first, no streaks or XP
+  // (those stay on the Progress page).
   const practiceRow = `<div id="qd-val">${GradientStatCard({ label: 'Practice portfolio', state: 'loading' })}</div>
         <div id="qd-day">${GradientStatCard({ label: 'Practice day change', state: 'loading' })}</div>
         <div id="qd-sum" class="qd-cell">${BentoCard({ label: 'Practice', title: 'Practice summary', state: 'loading', what: 'practice summary' })}</div>`;
   const markets = `<div id="qd-mkt" class="qd-cell qds-span-2">${BentoCard({ label: 'Markets', title: 'Market overview', state: 'loading', what: 'market data' })}</div>
         <div id="qd-wl" class="qd-cell">${BentoCard({ label: 'Watchlist', title: 'Your watchlist', state: 'loading', what: 'watchlist prices' })}</div>`;
+  const news = `<div id="qd-news" class="qd-cell qds-span-2">${BentoCard({ label: 'News', title: wl.length ? 'News about your watchlist' : 'Market news', state: 'loading', what: 'news' })}</div>`;
   m.innerHTML = `<div class="qd qds${pro ? ' qds-dense' : ''}">
     <div class="qd-main">
       <div class="qd-top">
@@ -78,17 +80,15 @@ export function renderDashboard(m: HTMLElement, view: View, ctx: DashCtx): void 
       <ul class="qd-counts" aria-label="Your numbers">
         <li><a href="#/trade"><span class="qd-cn">${wl.length}</span> on your watchlist</a></li>
         <li><a href="#/portfolio"><span class="qd-cn">${nHold}</span> practice holding${nHold === 1 ? '' : 's'}</a></li>
-        <li><a href="#/learn"><span class="qd-cn">${ctx.lessons.done}</span> of ${ctx.lessons.total} lessons done</a></li>
-        <li><a href="#/progress">Your progress →</a></li>
+        ${pro ? '<li><a href="#/research">Research library →</a></li><li><a href="#/insights">Compare reactions →</a></li>' : `<li><a href="#/learn"><span class="qd-cn">${ctx.lessons.done}</span> of ${ctx.lessons.total} lessons done</a></li>
+        <li><a href="#/progress">Your progress →</a></li>`}
       </ul>
-      <h2 class="qds-sr">Today: your streak and daily goal</h2>
-      ${dashTop()}
-      <h2 class="qds-sr">Your practice figures, markets, watchlist, news and updates</h2>
+      ${pro ? '' : `<h2 class="qds-sr">Today: your streak and daily goal</h2>${dashTop()}`}
+      <h2 class="qds-sr">${pro ? 'Markets, watchlist, news, practice figures and updates' : 'Your practice figures, markets, watchlist, news and updates'}</h2>
       <div class="qds-grid qd-grid">
-        ${pro ? markets + practiceRow : practiceRow + markets}
-        <div id="qd-news" class="qd-cell qds-span-2">${BentoCard({ label: 'News', title: wl.length ? 'News about your watchlist' : 'Market news', state: 'loading', what: 'news' })}</div>
-        ${updatesCard()}
+        ${pro ? markets + news + updatesCard() + practiceRow : practiceRow + markets + news + updatesCard()}
       </div>
+      ${pro ? personalizeNote() : ''}
       ${ctx.more ? '<h2 class="qds-sr">More for you</h2><div class="qds-grid qd-grid qd-more"></div>' : ''}
       <p class="qd-foot">Practice figures use virtual money and are saved ${typeof QAUTH !== 'undefined' && QAUTH && (QAUTH as { user?: unknown }).user ? 'to your account' : 'on this device'}; nothing real is bought or sold. Prices may be delayed up to 15 minutes. For education, not investment advice.</p>
     </div></div>`;
@@ -250,7 +250,7 @@ const CSS = `
 .qd-nt:hover{text-decoration:underline}
 .qd-nm{font-size:12px;color:var(--q-ink-2);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .qd-tk{font:500 11px/1 var(--q-font-mono);padding:3px 7px;border-radius:999px;background:var(--q-info-soft);color:var(--q-info-ink);text-decoration:none}
-.qd .qds-card a,.qd .qd-src a{color:var(--q-link)}
+.qd .qds-card a:not(.qds-btn):not(.btn),.qd .qd-src a{color:var(--q-link)}
 @media(max-width:1000px){.qds-dense .qd-news{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.qd-news,.qds-dense .qd-news{grid-template-columns:1fr}}
 `;

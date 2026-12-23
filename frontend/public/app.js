@@ -1042,7 +1042,10 @@ PAGES.story=id=>{track('view_story');let A=NEWSC[id]||null,D=null,ai='';
  const hls=()=>{const E=(D?D.entities:[]).filter(e=>e.highlights&&e.highlights.length);$('#shl').innerHTML=`<h3 style="margin-top:0">What the story says about each company</h3>${E.length?E.map(e=>`<div style="margin:12px 0"><b>${esc(e.symbol)}</b> <span class="mu">${esc(e.name||'')}</span>${e.highlights.map(h=>`<div class="hl ${h.sentiment>.1?'up':h.sentiment<-.1?'dn':''}">“${esc(h.text)}”</div>`).join('')}</div>`).join(''):`<div class="mu">${D?'The provider did not return company-level passages for this story.':'Loading passages…'}</div>`}`};
  /* The story-explainer lenses were replaced by AI deep research on the companies in the story (src/deepresearch.ts). */
  const all=()=>{main();side();hls();if(window.qStory)window.qStory($('#sai'),D||A,ents());else if(window.qDeep)window.qDeep($('#sai'),ents())};all();
- if(!/^[0-9a-f-]{36}$/i.test(id)){if(!A){$('#sm').innerHTML=EMPTY('This story is no longer in your feed. Open it again from News.');return}
+ if(!/^[0-9a-f-]{36}$/i.test(id)){if(!A){/* a shared, bookmarked or refreshed link: ask the server for the story by its id */
+   const gone=()=>{$('.gy').innerHTML=`<div class="pan">${EMPTY('We can’t find this story any more. Older headlines leave the feed after a while.')}<div class="pre" style="justify-content:center"><a class="btn p" href="#/news">See the latest news</a></div></div>`};
+   $('#shl').innerHTML='';$('#sst').innerHTML='';$('#srl').innerHTML='';$('#sai').innerHTML='';
+   jf('/api/article?id='+encodeURIComponent(id)).then(({ok,b})=>{if(!document.getElementById('sm')||decodeURIComponent(location.hash.split('/')[2]||'')!==id)return;if(ok&&b&&b.title){NEWSC[id]=b;PAGES.story(id)}else gone()}).catch(()=>{if(document.getElementById('sm'))gone()});return}
   /* Stories from the second news source: show what the feed carried, plus related news for the main stock */
   $('#shl').innerHTML=`<h3 style="margin-top:0">At a glance</h3><p class="lead" style="margin:0">${esc(A.summary||'Open the full story for the details.')}</p>`;const s0=(A.symbols||[])[0];
   if(!s0){$('#srl').innerHTML='<h4 style="margin:0 0 8px">Related stories</h4><div class="mu" style="font-size:13px">No related stories found.</div>';return}
@@ -2622,7 +2625,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .qsheet .mopt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}.qsheet .mopt button{text-align:left;border:1px solid var(--ln);background:var(--s2);color:var(--tx);border-radius:12px;padding:11px 12px;cursor:pointer;font:inherit;font-size:13.5px;line-height:1.35}.qsheet .mopt button:hover{border-color:rgba(var(--acc),.6)}.qsheet .mopt small{display:block;color:var(--mu);font-size:12px;margin-top:3px}
 @media(max-width:800px){.qsheet{left:16px;right:16px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.qsheet{animation:none}}
-@media(min-width:801px){body.cine header .sw{flex:0 1 300px!important;margin-left:auto!important}}@media(min-width:801px) and (max-width:1499px){body.cine header .sw{display:none!important}body.cine header #modet{margin-left:auto!important}}
+@media(min-width:801px){body.cine header .sw{flex:0 1 300px!important;margin-left:auto!important}}@media(min-width:801px) and (max-width:1499px){body.cine header .sw{display:none!important}body.cine header #modet{margin-left:auto!important}}/* the homepage menu floats over the header: drop what it would cover (both choices are also in Settings), then tighten it */@media(min-width:801px) and (max-width:1319px){body.cine header #modet{display:none!important}body.cine header #thm{margin-left:auto!important}}@media(min-width:801px) and (max-width:1099px){body.cine header #thm{display:none!important}body.cine header #acct{margin-left:auto!important}body.cine #nav .ni{display:none!important}body.cine #nav a{padding-left:9px!important;padding-right:9px!important}}
 @media(max-width:800px){header{flex-wrap:wrap!important;row-gap:0!important}header .sw{flex:1 1 auto!important;min-width:0!important}#tape{order:9;flex:0 0 100%!important;width:auto!important;margin:8px 0 -10px!important}}
 html.is-phone header{flex-wrap:wrap!important;row-gap:0!important}html.is-phone header .sw{flex:1 1 auto!important;min-width:0!important}html.is-phone #tape{order:9;flex:0 0 100%!important;width:auto!important;margin:8px 0 -10px!important}
 </style>`);
@@ -2827,24 +2830,21 @@ PAGES.home=()=>{setTimeout(()=>{try{SETBG('candles')}catch(e){}},0);
   <a class="hm-cue" href="#hm-now" onclick="event.preventDefault();document.getElementById('hm-now').scrollIntoView({behavior:'smooth'})">Today’s markets ↓</a></section>
  <section id="hm-now"><div class="hm-two"><div class="pan hl" id="hml"><div class="hl-h"><b>Markets today</b><span>Loading live prices…</span></div></div>
   <div id="hmv" class="pan hmv"><div class="hl-h"><b>Biggest moves today</b><span>Largest US companies</span></div><div class="hm-mv"><div class="mu" style="padding:18px 0">Loading…</div></div></div></div></section>
- <section><h2>What you can do here</h2><p class="sub">All of it is free to use.</p><div class="hm-do">
-  <a class="pan" href="#/trade"><b>Paper trade</b><span>Start with $100,000 of virtual cash. Set a stop-loss or take-profit and follow every position.</span><i>Open Trade →</i></a>
-  <a class="pan" href="#/stocks"><b>Look up any stock</b><span>Over 11,000 US stocks and funds plus major markets in 44 countries, with prices, financials and analyst targets explained simply.</span><i>Browse stocks →</i></a>
-  <a class="pan" href="#/learn"><b>Learn the basics</b><span>43 short lessons, from compound interest to reading a chart. Most take about three minutes.</span><i>Open Academy →</i></a>
-  <a class="pan" href="#/screener"><b>Screen and compare</b><span>Filter stocks by size, valuation, growth and dividends, then compare a few side by side.</span><i>Open Screener →</i></a></div><div class="hm-do2"><a class="pan" href="#/news"><span><b>Market news</b><span>With the stocks each story moves</span></span><i>→</i></a><a class="pan" href="#/planner"><span><b>Goal planner</b><span>How much to invest each month</span></span><i>→</i></a><a class="pan" href="#/private"><span><b>Private companies</b><span>OpenAI, Stripe and 100+ more</span></span><i>→</i></a><a class="pan" href="#/about"><span><b>Our story</b><span>Who builds Quantera and why</span></span><i>→</i></a></div></section>
- <section id="hmn" style="display:none"><h2>Top stories</h2><p class="sub">The latest market news, with the stocks each story affects. <a href="#/news" style="color:var(--ac)">All news →</a></p><div class="hm-news"></div></section>
  <section id="city"><h2>The largest companies today</h2><p class="sub">Each block is a company, grouped by sector. Taller means bigger. Green is up today, red is down, and stronger color means a bigger move.</p>
   <div class="cty"><div class="q3w"><canvas aria-label="3D map of the largest companies by sector: block height is company size, color is today's price move"></canvas><div class="q3tip"></div><div class="q3load">Loading today’s market…</div>
    <div class="q3bar"><button class="btn" data-q="spin">Pause rotation</button><button class="btn" data-q="reset">Reset view</button><span class="mu">Drag to turn · click a block to open it</span></div></div>
    <aside class="pan cpn" id="cpn"><div class="mu">Loading…</div></aside></div></section>
- <section>${FST()}</section></div>`;
+ <section><h2>What you can do here</h2><p class="sub">All of it is free to use.</p><div class="hm-do">
+  <a class="pan" href="#/trade"><b>Paper trade</b><span>Start with $100,000 of virtual cash. Set a stop-loss or take-profit and follow every position.</span><i>Open Trade →</i></a>
+  <a class="pan" href="#/stocks"><b>Look up any stock</b><span>Over 11,000 US stocks and funds plus major markets in 44 countries, with prices, financials and analyst targets explained simply.</span><i>Browse stocks →</i></a>
+  <a class="pan" href="#/learn"><b>Learn the basics</b><span>43 short lessons, from compound interest to reading a chart. Most take about three minutes.</span><i>Open Academy →</i></a>
+  <a class="pan" href="#/screener"><b>Screen and compare</b><span>Filter stocks by size, valuation, growth and dividends, then compare a few side by side.</span><i>Open Screener →</i></a></div></section></div>`;
  /* the candles fade once you scroll past the opening screen, so panels stay readable */
  const tr=document.getElementById('tr'),fade=()=>{if(location.hash.replace(/^#\/?/,'')!=''){document.body.classList.remove('hm-bg');if(tr)tr.style.opacity='';removeEventListener('scroll',fade);removeEventListener('hashchange',fade);return}document.body.classList.add('hm-bg');if(tr)tr.style.opacity=String(Math.max(.4,.72-scrollY/(innerHeight*.8)))};addEventListener('scroll',fade,{passive:true});addEventListener('hashchange',fade);fade();
  /* real social proof only: people on the public leaderboard, shown once there are HPROOF_MIN or more */
  try{const LBH=v=>fetch(QAUTH.url+'/rest/v1/'+v+'?select=nickname',{method:'HEAD',headers:{apikey:QAUTH.key,Prefer:'count=exact',Range:'0-0'}});LBH('leaderboard_public').then(r=>r.status==404?LBH('leaderboard'):r).then(r=>{const n=+((r.headers.get('content-range')||'').split('/')[1]||0),f=document.querySelector('.hm .fine');
   if(n>=HPROOF_MIN&&f&&!document.querySelector('.hm .proof'))f.insertAdjacentHTML('beforebegin',`<div class="proof"><b>${n.toLocaleString('en-US')}</b> people have joined Quantera’s learning leaderboard. <a href="#/leaderboard">See this week’s top learners →</a></div>`)}).catch(()=>{})}catch(e){}
  const P=$('#hml'),V=$('#hmv'),drop=el=>{if(el&&el.parentNode)el.parentNode.removeChild(el)};
- jf('/api/news?symbols=SPY,QQQ,NVDA,AAPL,MSFT,AMZN').then(({ok,b})=>{const N=$('#hmn');if(!N||!ok||!b||!(b.articles||[]).length)return;const ago=t=>{const m=Math.max(1,Math.round((Date.now()-new Date(t))/6e4));return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};N.querySelector('.hm-news').innerHTML=[...b.articles].sort((x,y)=>(!!y.image)-(!!x.image)).slice(0,3).map(a=>`<a class="pan" href="${esc(safeHref(a.url))}" target="_blank" rel="noopener">${NIMG(a)}<div><b>${esc(a.title)}</b><small>${esc(a.source||'')} · ${ago(a.publishedAt)}${(a.symbols||[]).slice(0,2).map(x=>x.changePct==null?'':` · ${esc(x.symbol)} <span class="${x.changePct>=0?'up':'dn'}">${x.changePct>=0?'+':'−'}${fmt(Math.abs(x.changePct),2)}%</span>`).join('')}</small></div></a>`).join('');N.style.display=''}).catch(()=>{});
  jf('/api/markets').then(({ok,b})=>{if(!document.body.contains(P))return;if(!ok||!b){P.querySelector('.hl-h span').textContent='Live prices are unavailable right now.';drop(V);return}
   const NM={'^GSPC':'S&P 500','^NDX':'Nasdaq 100','^DJI':'Dow Jones','^RUT':'Russell 2000'},R=[];
   (b.indices||[]).forEach(i=>{if(i.level&&NM[i.levelSymbol])R.push({n:NM[i.levelSymbol],h:'#/asset/'+encodeURIComponent(i.symbol),p:i.level,c:i.levelChangePct,s:i.levelSpark})});
@@ -3122,7 +3122,7 @@ const hm49=PAGES.home;PAGES.home=()=>{hm49();const hm=document.querySelector('.h
  const sec=document.createElement('section');sec.id='faq';sec.innerHTML=`<h2>Common questions</h2><p class="sub">The short answers. More detail is in our <a href="/privacy">privacy policy</a> and <a href="/terms">terms</a>.</p>
   <div class="trust"><span><b>Free</b> to use</span><span><b>No ads</b>, ever</span><span>We <b>never sell</b> your data</span><span><b>No account</b> needed</span><span>Practice money, <b>real prices</b></span></div>
   <div class="faq pan">${QFAQ.map((q,i)=>`<details${i==0?' open':''}><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('')}</div>`;
- const last=[...hm.children].pop();hm.insertBefore(sec,last)};
+ hm.append(sec)};
 
 /* ---------- accessibility: label unnamed fields, make mouse-only controls keyboard-operable, focusable scroll areas ---------- */
 const A11Y=root=>{root=root||document;
@@ -3149,6 +3149,16 @@ PAGES.stub=()=>{const r=decodeURIComponent((location.hash.split('/')[1]||'')).sl
  <div class="tg" style="margin-bottom:10px">Page not found</div><h2 style="margin:0 0 10px;font-size:28px">There’s no page called “${esc(r)}”.</h2>
  <p class="mu" style="margin:0 0 20px">It may have moved. Search for a stock or page with <b>${/Mac|iPhone|iPad/.test(navigator.platform||'')?'⌘':'Ctrl'} K</b>, or pick a section:</p>
  <div class="pre" style="justify-content:center"><a class="btn p" href="#/markets">Markets</a><a class="btn" href="#/stocks">Stocks</a><a class="btn" href="#/trade">Paper trade</a><a class="btn" href="#/learn">Academy</a></div></div>`;setTimeout(()=>{const h=document.querySelector("#m .phero");if(h)h.remove()},0)};
+
+/* Preferred shares (GOOGN is Alphabet's Series B preferred): a different security with its own price and dividend. The company
+   page would mix that price with the ordinary shares' financials, so say what it is and link to the ordinary shares. */
+const PREFOF=s=>{s=String(s||'').toUpperCase();if(!/^[A-Z]{4}[MNOP]$/.test(s))return '';const b=s.slice(0,4);return b=='GOOG'?'GOOGL':MockProvider.universe.some(u=>u[0]==b)&&!MockProvider.universe.some(u=>u[0]==s)?b:''};
+const as52=PAGES.asset;PAGES.asset=s=>{const b=PREFOF(s);if(!b){as52(s);return}
+ $('#m').innerHTML=`<h2>${esc(String(s).toUpperCase())} is not the ordinary share</h2><p class="mu">Quantera covers ordinary shares.</p><div class="pan" style="max-width:640px"><p style="margin-top:0;line-height:1.6">This ticker format is used for a company’s preferred shares. They are a separate security with their own price and dividend, so showing them next to the company’s financials would be misleading.</p><a class="btn p" href="#/asset/${b}">Open ${b} instead</a></div>`};
+/* Ask AI is offered in the menu only while the AI is working; the page itself still opens and answers from the glossary */
+const AINAV=()=>document.documentElement.classList.toggle('q-noai',QLIVE.ok&&!QLIVE.ai);
+document.head.insertAdjacentHTML('beforeend','<style>html.q-noai #nav a[data-r=ai],html.q-noai .msh a[href="#/ai"]{display:none!important}</style>');
+AINAV();setInterval(AINAV,2000);
 
 /* ===== v51 moved to frontend/src/states.ts (TypeScript module, loaded as /assets/modules.js) ===== */
 if(/^https?:/.test(location.protocol)&&!QLIVE.ok){$('#m').innerHTML=SKEL();setTimeout(()=>{if(!QLIVE.ok)route()},5000)}else route();

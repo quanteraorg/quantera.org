@@ -1,44 +1,23 @@
 // The landing hero's depth layer (Remap Phase 4).
-// - Frosted tiles with real, live market figures (HTML, with source and time, or an error state) beside the hero
-//   on wide screens.
 // - On capable desktops only, a decorative 3D tile field (hero3d-scene.ts, Three.js) loads after the page has
-//   loaded and the visitor first moves the mouse, scrolls or presses a key. The pointer tilts it and the tiles, scrolling drifts it, and the headline gets a slight
+//   loaded and the visitor first moves the mouse, scrolls or presses a key. The pointer tilts it, scrolling drifts it, and the headline gets a slight
 //   depth parallax. Every word stays HTML; nothing is hidden while it loads, so it never delays the main content.
 // - Everyone else gets the static 2D version: phones and tablets, reduced motion (system or Settings), 3D effects
 //   off in Settings, save-data, fewer than 4 CPU cores or under 4 GB of memory, no WebGL2, or a scene that runs
 //   under 40 frames per second (then it stays off for the rest of the visit).
 // No tracking, no new script origins: the scene is a chunk served from /assets like the rest of the site.
 import { effects3d } from './settings';
-import { etTime } from './dash';
 import type { SceneHandle } from './hero3d-scene';
 
-interface Quote { symbol: string; name?: string; price: number | null; changePct?: number | null; asOf?: string; time?: string; source?: string }
-
-const TILES: [string, string, string][] = [['^GSPC', 'S&P 500', '#/trade/%5EGSPC'], ['^NDX', 'Nasdaq 100', '#/trade/%5ENDX'], ['BTC-USD', 'Bitcoin', '#/trade/BTC-USD']];
 const SLOW = 'q_3d_slow';
-const e = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 const CSS = `
-.qh3-tiles{position:absolute;right:0;top:clamp(150px,19vh,210px);width:min(300px,24vw);display:grid;gap:12px;z-index:3;perspective:900px}
-.qh3-stack{display:grid;gap:12px;transform:rotateY(calc(var(--qh3-px,0)*-7deg)) rotateX(calc(var(--qh3-py,0)*5deg));transform-style:preserve-3d;transition:transform .25s ease-out}
-.qh3-t{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px;padding:14px 16px;border-radius:var(--q-r-card,18px);background:rgba(var(--bgc),.55);border:1px solid rgba(var(--fgc),.12);box-shadow:var(--q-shadow-2,0 10px 30px rgba(0,0,0,.12));backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);color:var(--tx);text-decoration:none}
-.qh3-t:nth-child(2){transform:translateZ(18px) translateX(-14px)}.qh3-t:nth-child(3){transform:translateZ(36px) translateX(-28px)}
-.qh3-t small{grid-column:1/-1;font:600 11px/1.2 var(--q-font-mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
-.qh3-t b{font:400 24px/1.1 Fraunces,Georgia,serif}
-.qh3-t .up{color:var(--up)}.qh3-t .dn{color:var(--dn)}.qh3-t .ch{font:600 13px/1 var(--q-font-mono,ui-monospace,monospace);white-space:nowrap}
-.qh3-t:hover{border-color:rgba(var(--acc),.55)}.qh3-t:focus-visible{outline:2px solid var(--focus,currentColor);outline-offset:2px}
-.qh3-src{margin:0;font-size:11.5px;line-height:1.4;color:var(--mu)}
-.qh3-err{padding:14px 16px;border-radius:var(--q-r-card,18px);background:rgba(var(--bgc),.6);border:1px solid rgba(var(--fgc),.12);font-size:13.5px;color:var(--tx)}
-.qh3-err button{font:inherit;color:var(--tx);background:none;border:1px solid rgba(var(--fgc),.25);border-radius:99px;padding:4px 12px;margin-left:6px;cursor:pointer;min-height:24px}
-.qh3-skel{height:62px;border-radius:var(--q-r-card,18px);background:rgba(var(--fgc),.06)}
-@media(max-width:1099px){.qh3-tiles{display:none}}
 .qh3-cv{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity .8s ease}
 html.q-3d-on .qh3-cv{opacity:var(--qh3-op,.9)}
 html.q-3d-on body.cine.hm-bg #tr{display:none!important}
 html.q-3d-on .hm .qh-h1{transform:translate3d(calc(var(--qh3-px,0)*5px),calc(var(--qh3-py,0)*3px),0);transition:transform .3s ease-out}
 html.q-3d-on .hm .qh-h1 em{display:inline-block;transform:translate3d(calc(var(--qh3-px,0)*9px),calc(var(--qh3-py,0)*5px),0);transition:transform .3s ease-out;background:linear-gradient(100deg,var(--ac) 40%,var(--amb,var(--ac)) 50%,var(--ac) 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:qh3-sheen 6s ease-in-out 1s 2}
 @keyframes qh3-sheen{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
-html.q-rm .qh3-stack,html.q-no3d .qh3-stack{transform:none!important}
 `;
 
 function why2d(): string {
@@ -55,33 +34,6 @@ function why2d(): string {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   } catch { return 'no WebGL2'; }
   return '';
-}
-
-// ---------- live tiles ----------
-async function fillTiles(box: HTMLElement): Promise<void> {
-  box.innerHTML = `<div class="qh3-stack">${TILES.map(() => '<div class="qh3-skel" aria-hidden="true"></div>').join('')}</div><p class="qh3-src">Loading live prices…</p>`;
-  box.setAttribute('aria-busy', 'true');
-  let q: Quote[] | null = null;
-  try {
-    const r = await fetch('/api/quotes?symbols=' + encodeURIComponent(TILES.map(t => t[0]).join(',')), { headers: { accept: 'application/json' } });
-    if (r.ok) q = ((await r.json()) as { quotes?: Quote[] }).quotes || null;
-  } catch { q = null; }
-  box.removeAttribute('aria-busy');
-  const Q = new Map((q || []).map(x => [x.symbol, x]));
-  const rows = TILES.map(([s, name, href]) => {
-    const x = Q.get(s); if (!x || x.price == null) return '';
-    const c = x.changePct, cls = c == null ? '' : c >= 0 ? 'up' : 'dn';
-    const ch = c == null ? 'change not available' : `${c >= 0 ? '▲ +' : '▼ −'}${Math.abs(c).toFixed(2)}%`;
-    return `<a class="qh3-t" href="${href}"><small>${e(name)}</small><b>${x.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}</b><span class="ch ${cls}">${ch}<span class="vh"> today</span></span></a>`;
-  }).filter(Boolean);
-  if (!rows.length) {
-    box.innerHTML = `<div class="qh3-err" role="status">Live prices couldn’t load just now.<button type="button">Try again</button></div>`;
-    box.querySelector('button')!.addEventListener('click', () => { void fillTiles(box); });
-    return;
-  }
-  const src = [...new Set((q || []).map(x => x.source).filter(Boolean))].join(', ') || 'Market data';
-  const t = (q || []).map(x => x.time || x.asOf || '').filter(Boolean).sort().pop();
-  box.innerHTML = `<div class="qh3-stack">${rows.join('')}</div><p class="qh3-src">${e(src)}${t ? ' · as of ' + e(etTime(t)) : ''} · may be delayed</p>`;
 }
 
 // ---------- the 3D layer ----------
@@ -167,13 +119,6 @@ function schedule(): void {
 /** Called each time the homepage hero is drawn. */
 export function mountHero3d(open: HTMLElement): void {
   if (!document.getElementById('qh3-css')) document.head.insertAdjacentHTML('beforeend', `<style id="qh3-css">${CSS}</style>`);
-  // The tiles show only on wide screens, so phones and tablets don't fetch them at all.
-  if (!open.querySelector('.qh3-tiles') && matchMedia('(min-width: 1100px)').matches) {
-    const box = document.createElement('div');
-    box.className = 'qh3-tiles'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Live market prices');
-    open.appendChild(box);
-    void fillTiles(box);
-  }
   if (live && live.open !== open) teardown();
   if (live || why2d()) return;
   target = open;
