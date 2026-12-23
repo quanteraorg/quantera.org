@@ -27,6 +27,18 @@ async function open(path, { phone, down, size } = {}) {
   return p;
 }
 const jobs = [
+  async function firstPaint() {
+    // The home page is in index.html: headline, search and layout show before any script arrives, and then don't move.
+    const c = await br.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), p = await c.newPage(); let go;
+    const wait = new Promise(r => { go = r; }); await p.route('**/assets/*.js', async r => { await wait; await r.continue(); }); await p.route('**/api/**', r => r.fulfill(J({ ok: true, market: true })));
+    await p.route(/sentry-cdn|_vercel\/insights|supabase\.co/, r => r.fulfill(J([])));
+    await p.goto(BASE + '/', { waitUntil: 'commit' }); await p.waitForSelector('#m .qhm h1'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
+    const at = () => p.evaluate(() => ['.qhm h1', '.qhm .lead', '#qhm-q', '.qhm-a>.btn'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' '));
+    const a = await at(); await p.fill('#qhm-q', 'nvi'); go(); await p.waitForFunction(() => document.getElementById('qmenus-css'), null, { timeout: 20000 }); await p.waitForTimeout(1500);
+    ok(a === await at(), `the first paint moves when scripts arrive: ${a} -> ${await at()}`); ok(await p.inputValue('#qhm-q') === 'nvi', 'a half-typed search survives the page starting up');
+    await p.evaluate(() => { location.hash = '#/stocks'; }); await p.waitForTimeout(900); await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(900); ok(await p.locator('#m .qhm h1').count() === 1, 'the homepage comes back after visiting another page');
+    const q = await c.newPage(); await q.goto(BASE + '/#/learn', { waitUntil: 'commit' }); await q.waitForSelector('#m', { state: 'attached' }); await q.waitForTimeout(600); ok(!(await q.locator('#m .qhm').count()), 'another address never shows the homepage first');
+  },
   async function homepage() {
     const p = await open(''); ok(await p.see('.qhm-big'), 'the move of the week is shown'); ok(await p.see('.qhm-c .qmc svg'), 'study cards have charts');
     const r = await p.evaluate(() => { const box = e => e.getBoundingClientRect(), $ = s => document.querySelector(s); return {

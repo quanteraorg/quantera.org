@@ -238,7 +238,7 @@ const HUB={markets:'markets',globe:'markets',explorer:'research',compare:'resear
 SUBT={markets:[['Overview','markets'],['Globe','globe']],research:[['3D explorer','explorer'],['Compare','compare'],['Screener','screener'],['Reaction lab','lab']],ai:[['Command center','ai'],['3D concept map','brain']],portfolio:[['Holdings','portfolio'],['3D risk cloud','risk']]},
 HL={markets:'#/markets',research:'#/explorer',learn:'#/learn',ai:'#/ai',portfolio:'#/portfolio'};
 $('#nav').innerHTML=Object.keys(HL).map(k=>`<a href="${HL[k]}" data-r="${k}">${k[0].toUpperCase()+k.slice(1)}</a>`).join('');
-route=function(){stopHero();const [,r='',a]=location.hash.split('/'),h=HUB[r];document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.dataset.r==h));const t=SUBT[h]||[];$('#sub').innerHTML=t.filter(x=>!x[2]).map(x=>`<a class="${x[1]==r?'on':''}" href="#/${x[1]}">${x[0]}</a>`).join('')+(t.some(x=>x[2])?`<button type="button" class="smore ${t.some(x=>x[2]&&x[1]==r)?'on':''}" aria-haspopup="menu" aria-expanded="false" onclick="SMORE_(this)">More tools <span aria-hidden="true">▾</span></button>`:'');$('#sub').style.display=t.length?'flex':'none';const f=PAGES[r]||(r==''?PAGES.home:PAGES.stub);$('#m').innerHTML='';f(decodeURIComponent(a||'')||r);window.scrollTo(0,0)};
+route=function(){stopHero();const [,r='',a]=location.hash.split('/'),h=HUB[r];document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.dataset.r==h));const t=SUBT[h]||[];$('#sub').innerHTML=t.filter(x=>!x[2]).map(x=>`<a class="${x[1]==r?'on':''}" href="#/${x[1]}">${x[0]}</a>`).join('')+(t.some(x=>x[2])?`<button type="button" class="smore ${t.some(x=>x[2]&&x[1]==r)?'on':''}" aria-haspopup="menu" aria-expanded="false" onclick="SMORE_(this)">More tools <span aria-hidden="true">▾</span></button>`:'');$('#sub').style.display=t.length?'flex':'none';const f=PAGES[r]||(r==''?PAGES.home:PAGES.stub);if(!r&&document.querySelector('#m>.qhm'))return;/* home is already on screen: keep it, and what's typed in it */$('#m').innerHTML='';f(decodeURIComponent(a||'')||r);window.scrollTo(0,0)};
 const view=(cv,render,auto=1)=>{const st={yaw:.6,pit:.3,zm:1,auto,hv:null,pts:[],click:()=>{},hover:()=>{}},x=cv.getContext('2d'),dpr=devicePixelRatio||1;let W,H,drag=0,lx=0,ly=0,mv=0,raf;
  const rs=()=>{W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};rs();addEventListener('resize',rs);
  const Q=([X,Y,Z])=>{const c=Math.cos(st.yaw),s=Math.sin(st.yaw),x1=X*c+Z*s,z1=-X*s+Z*c,cp=Math.cos(st.pit),sp=Math.sin(st.pit),y1=Y*cp-z1*sp,z2=Y*sp+z1*cp,k=3/(3+z2),S=Math.min(W,H)*.3*st.zm;return[W/2+x1*k*S,H/2+y1*k*S,z2,k]};
@@ -672,7 +672,7 @@ PAGES.about=()=>{$('#m').innerHTML=`<div class="g g2"><div><h2 style="font-size:
  <h3 style="margin:34px 0 12px;font-size:22px">Our journey</h3><div class="g g4">${[['The frustration','Too many tabs, too much jargon, too little explanation.'],['The idea','One place to see, understand and learn.'],['Quantera today','Market prices from around the world, paper trading, news that explains the move, and an Academy.'],['What is next','More markets, deeper research and tools that grow with you.']].map((v,i)=>`<div class="pan"><div class="tg">Step ${i+1}</div><h3>${v[0]}</h3><span class="mu">${v[1]}</span></div>`).join('')}</div>
  <div style="margin-top:28px"><a class="btn p" href="#/markets">Explore Markets</a><a class="btn" href="https://www.instagram.com/quantera.research" target="_blank" rel="noopener noreferrer">Follow on Instagram ↗</a></div>`};
 const rt12=route;route=function(){const v=document.querySelector('video#sv'),vt=document.getElementById('vault');if(v&&vt&&!vt.contains(v)){v.pause();vt.appendChild(v)}rt12()};
-const ab12=PAGES.about;PAGES.about=()=>{ab12();const slot=document.querySelector('.pan[style*="aspect-ratio:16/9"]'),v=document.querySelector('video#sv');if(slot&&v){slot.style.cssText='padding:0;overflow:hidden;max-width:340px;justify-self:center;border-radius:14px';slot.innerHTML='';slot.appendChild(v)}const p=document.querySelector('.g.g2 p');if(p)p.insertAdjacentHTML('beforebegin','<p style="font-family:Fraunces,serif;font-size:26px;line-height:1.25;font-weight:300">Same news. One stock moves 2%, another moves 20%. We wanted to know why.</p>')};
+const ab12=PAGES.about;PAGES.about=()=>{ab12();const slot=document.querySelector('.pan[style*="aspect-ratio:16/9"]'),v=document.querySelector('video#sv');if(slot&&v){slot.style.cssText='padding:0;overflow:hidden;max-width:340px;justify-self:center;border-radius:14px';slot.innerHTML='';if(v.dataset.poster)v.poster=v.dataset.poster;slot.appendChild(v)}const p=document.querySelector('.g.g2 p');if(p)p.insertAdjacentHTML('beforebegin','<p style="font-family:Fraunces,serif;font-size:26px;line-height:1.25;font-weight:300">Same news. One stock moves 2%, another moves 20%. We wanted to know why.</p>')};
 /* ===== v12: waitlist, persistence ===== */
 const QCFG={api:'',contact:''}; /* set api to your deployed backend URL (see quantera-backend) or contact to a founders' email */
 /* Usage counts are queued and sent together (every 30 s, and when the page is hidden) instead of one request per page view; same privacy switch as before */
@@ -737,7 +737,6 @@ document.head.insertAdjacentHTML('beforeend','<style id="v47">'+
 '.nim{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:12px;background:var(--s2)}.nim>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}a:hover .nim>img,.pan:hover .nim>img{transform:scale(1.03)}'+
 '.nfb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 16px;color:#fff;background:radial-gradient(120% 90% at 85% 10%,var(--nc) 0%,transparent 55%),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 22px),linear-gradient(160deg,#141b28,#090c12)}'+
 '.nfb svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%;opacity:.55}.nfb b{position:relative;font:600 clamp(22px,2.4vw,32px)/1 Manrope,system-ui,sans-serif;letter-spacing:-.01em}.nfb span{position:relative;font-size:12.5px;opacity:.85;margin-top:6px}.nfb .t{position:absolute;top:12px;left:14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin:0}'+
-'.hm-news .nim{border-radius:0;aspect-ratio:16/9}'+
 '.ncw{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:start}.ncw>.nim{order:2;margin-top:4px}@media(max-width:800px){.ncw{grid-template-columns:1fr;gap:12px}.ncw>.nim{order:-1;margin:0}}'+
 '</style>');
 const NIMG=a=>{const sy=(a.symbols||[]).find(x=>x&&x.symbol&&!/\.PVT$/i.test(x.symbol))||(a.symbols||[])[0],c=(()=>{try{return nCats(a)[0]}catch(e){return null}})(),col=(c&&c[2])||'#c8a96a',topic=(c&&c[0])||'Markets',pc=sy&&sy.changePct;
@@ -2775,19 +2774,9 @@ Object.assign(TT,{about:['About','Who builds Quantera and why.'],ai:['Ask Quante
  screener:['Screener','Filter stocks by size, valuation, growth and dividends.'],settings:['Settings','Display, chart and account settings.'],social:['Follow Quantera','Where we post lessons and market explainers.'],
  terminal:['Terminal','A workspace with several charts side by side.'],valuation:['Valuation','Estimate what a company could be worth.']});
 document.head.insertAdjacentHTML('beforeend','<style>'+
-'.hm{position:relative;z-index:2;max-width:1520px;margin:0 auto;padding:110px 32px 40px}.hm section{margin:0 0 64px;width:100%;max-width:none}'+
-'.hm-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;min-height:min(640px,calc(100vh - 150px))}'+
-'.hm h1{font-size:clamp(34px,4.6vw,58px);line-height:1.06;margin:0 0 18px;font-weight:400}.hm .lead{font-size:18px;line-height:1.6;color:var(--mu);margin:0 0 26px;max-width:560px}'+
-'.hm .cta{display:flex;gap:10px;flex-wrap:wrap}.hm .cta .btn{margin:0;padding:12px 20px;font-size:15px}.hm .fine{font-size:13px;color:var(--mu);margin-top:14px}'+
-'.hm h2{font-size:clamp(24px,2.6vw,32px);margin:0 0 6px}.hm .sub{color:var(--mu);margin:0 0 20px;max-width:640px}'+
 '.hl{padding:18px 18px 14px}.hl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.hl-h b{font-size:15px;font-weight:600}.hl-h span{font-size:12px;color:var(--mu)}'+
 '.hl a{display:grid;grid-template-columns:1fr auto 76px;gap:14px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--ln)}.hl a:last-of-type{border-bottom:0}.hl a:hover{background:rgba(var(--fgc),.03)}'+
 '.hl .n{font-weight:500}.hl .p{text-align:right;font-variant-numeric:tabular-nums}.hl .p small{display:block;font-size:12.5px}.hl svg{width:76px;height:26px;display:block}.hl-f{font-size:12px;color:var(--mu);margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}'+
-'.hm-do{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.hm-do a{display:block;padding:18px}.hm-do a:hover{border-color:var(--ac)}.hm-do b{display:block;font-size:16px;font-weight:600;margin-bottom:6px}.hm-do span{color:var(--mu);font-size:14px;line-height:1.55}.hm-do i{display:block;font-style:normal;color:var(--tx);font-size:13.5px;margin-top:12px}'+
-'.hm-mv{display:grid;grid-template-columns:1fr 1fr;gap:14px}.hm-mv .pan{padding:8px 18px}.hm-mv h3{margin:10px 0 4px;font-size:14px;color:var(--mu);font-weight:500}.hm-mv a{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}.hm-mv a:last-child{border-bottom:0}.hm-mv a span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
-'.hm .hx{min-height:0!important;padding:0!important;display:block!important}.hm .hx .in{max-width:none!important}'+
-'@media(max-width:900px){.hm{padding:118px 16px 24px}.hm section{margin-bottom:44px}.hm-hero{grid-template-columns:1fr;gap:28px;min-height:0}.hm-do{grid-template-columns:1fr 1fr}.hm-mv{grid-template-columns:1fr}.hm .lead{font-size:16.5px}}'+
-'@media(max-width:560px){.hm-do{grid-template-columns:1fr}}'+
 '</style>');
 const HPROOF_MIN=25;
 const HSP=(a,c)=>{if(!a||a.length<3)return'';const mn=Math.min(...a),mx=Math.max(...a),n=a.length;return `<svg viewBox="0 0 76 26" preserveAspectRatio="none"><path d="${a.map((v,i)=>(i?'L':'M')+(i/(n-1)*76).toFixed(1)+' '+(23-(v-mn)/((mx-mn)||1)*20).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="1.6"/></svg>`};
@@ -2795,44 +2784,10 @@ const HNM=n=>{const SP={JPMORGAN:'JPMorgan',PAYPAL:'PayPal',EBAY:'eBay',BLACKROC
  let t=n.replace(/\s*-\s*(sp\s*adr|adr|cl\s*[a-z]|class\s*[a-z]|[a-z])$/i,'').trim();for(let i=0;i<3;i++)t=t.replace(/[\s,]+(inc|corp|corporation|plc|co|ltd|company|holdings? inc)\.?$/i,'').replace(/\s*&$/,'').trim();
  return t.split(' ').map(w=>{const U=w.toUpperCase();if(SP[U])return SP[U];if(UP.test(U)||w.includes('&'))return U;const l=w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();return /^Mc[a-z]/.test(l)?'Mc'+l.charAt(2).toUpperCase()+l.slice(3):l}).join(' ')};
 const HCH=c=>c==null?'':`<small class="${c>=0?'up':'dn'}">${c>=0?'+':'−'}${fmt(Math.abs(c),2)}%</small>`;
-document.head.insertAdjacentHTML('beforeend',`<style id="qhm-css">
-.qmc{margin:0 0 12px}.qmc svg{display:block;width:100%;height:auto;aspect-ratio:320/96}.qmc span{display:block;font-size:11.5px;color:var(--mu);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qmc text,.qmc-l text{font:500 10px Manrope,system-ui,sans-serif;fill:var(--mu)}.qmc-l text{font-size:12px}.qmc-l .mt{fill:var(--tx);font-weight:700}
-.qmc .s1{fill:var(--tx);opacity:.78}.qmc .s2{fill:var(--mu);opacity:.45}.qmc .z,.qmc-l .z{stroke:var(--ln)}.qmc .l,.qmc-l .l{fill:none;stroke:var(--tx);stroke-width:2;stroke-linejoin:round}
-.qmc-l{margin:0 0 14px}.qmc-l svg{display:block;width:100%;height:auto}.qmc-l figcaption{font-size:13px;color:var(--mu);margin:0 0 6px}.qmc-l .mk{stroke:var(--mu);stroke-dasharray:3 4}.qmc-l .pt{fill:var(--bg);stroke:var(--tx);stroke-width:2.5}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.qhm{max-width:1240px!important}.hm.qhm section{margin:0 0 clamp(48px,6vw,80px)}
-.qhm-h{padding:clamp(120px,17vh,190px) 0 clamp(10px,3vw,36px)}.qhm-h h1{font-size:clamp(44px,7.4vw,100px);line-height:1;margin:0 0 22px}
-.hm.qhm .lead{font-size:clamp(17px,1.6vw,21px);line-height:1.5;max-width:600px;margin:0 0 28px;color:var(--mu)}
-.qhm-a{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.qhm-a .btn{margin:0!important;min-height:52px!important;padding:0 22px;font-size:15.5px;display:inline-flex;align-items:center}
-.qhm-s{position:relative;display:flex;gap:8px;flex:0 1 560px;min-width:0}.qhm-s input#qhm-q{flex:1;min-width:0;height:52px;font-size:16.5px;padding:0 22px!important;border:1px solid var(--mu)!important;border-radius:99px!important;background:var(--s1)!important;color:var(--tx)}
-.qhm-sg{position:absolute;z-index:40;top:58px;left:0;right:0;background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:6px;box-shadow:0 14px 34px -18px rgba(0,0,0,.4)}
-.qhm-sg div{display:flex;gap:12px;padding:11px 12px;border-radius:8px;cursor:pointer}.qhm-sg b{min-width:64px}.qhm-sg span{color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qhm-sg div:hover,.qhm-sg [aria-selected=true]{background:var(--s2)}
-.qhm .fine{font-size:13.5px;color:var(--mu);margin:16px 0 0}
-.hm.qhm h2{font-size:clamp(21px,2vw,26px);margin:0}.qhm-hd{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:0 0 16px}.qhm-hd a,.qhm-src a{text-decoration:underline;text-underline-offset:3px}
-.qhm-m{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(22px,4vw,56px);background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:clamp(20px,3vw,40px);min-height:430px}
-.qhm-mt h2{font-size:15px!important;color:var(--mu);letter-spacing:0}.qhm-big{font-size:clamp(28px,3.4vw,44px)!important;font-weight:600;line-height:1.12;letter-spacing:-.025em;margin:12px 0 16px!important}.qhm-big span{white-space:nowrap}
-.qhm-mt p{font-size:16px;line-height:1.6;margin:0 0 14px}.qhm-mt .btn{margin:8px 0 0}.qhm-mc .qrx-bars{margin:0 0 12px}.qhm .qhm-src{font-size:12.5px;line-height:1.55;color:var(--mu);margin:14px 0 0}
-.qhm-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;min-height:120px}
-.qhm-c{display:block;background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:20px 22px;color:inherit;text-decoration:none;transition:border-color .15s}.qhm-c:hover{border-color:var(--mu)}
-.qhm-c small{color:var(--mu);font-size:12.5px}.qhm-c h3{font-size:18px!important;line-height:1.35!important;margin:4px 0 8px}.qhm-c p{margin:0;color:var(--mu);font-size:14.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:900px){.qhm-3,.qhm-m{grid-template-columns:minmax(0,1fr)}.qhm-h{padding-top:108px}.qhm-3{gap:12px}}
-@media (max-width:560px){.qhm-s{flex:1 1 100%}.qhm-a>.btn{width:100%;justify-content:center}}
-.wtb td:nth-child(2){text-align:left}
-</style>`);
-PAGES.home=()=>{$('#m').innerHTML=`<div class="hm qhm">
- <section class="qhm-h qin"><h1>See why stocks move.</h1>
-  <p class="lead">See how much of a move was the market and how much was the company. Free, and built by students.</p>
-  <div class="qhm-a"><form class="qhm-s" role="search" onsubmit="return false"><label class="sr-only" for="qhm-q">Search for a stock</label><input id="qhm-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qhm-sg" autocomplete="off" spellcheck="false" placeholder="Company or ticker, like Nvidia"><button class="btn p">Search</button><div class="qhm-sg" id="qhm-sg" role="listbox" aria-label="Matching stocks" hidden></div></form>
-  <a class="btn" href="#/insights">Try a comparison</a></div>
-  <p class="fine">No sign-up needed. For education, not investment advice.</p></section>
- <section id="qhm-mv" class="qhm-m qin"><div class="qhm-mt"><h2>Move of the week</h2><p>Loading the latest measured moves…</p></div><div class="qhm-mc"></div></section>
- <section class="qin"><div class="qhm-hd"><h2>Latest studies</h2><a href="#/research">All research</a></div><div class="qhm-3" id="qhm-st"></div></section>
- <section class="qin"><div class="qhm-hd"><h2>Tools</h2></div><div class="qhm-3">
-  <a class="qhm-c" href="#/insights"><h3>Compare reactions</h3><p>Pick a news event and see how much each stock moved because of the market, and how much because of the company.</p></a>
-  <a class="qhm-c" href="#/stocks"><h3>Look up a company</h3><p>Prices, financial statements from SEC filings, valuation and earnings history for US stocks.</p></a>
-  <a class="qhm-c" href="#/trade"><h3>Practice trading</h3><p>Use $100,000 of virtual money at real market prices. Nothing you do here costs real money.</p></a></div></section>
- <section class="qin" id="qhm-nl"></section></div>`};
+
+/* The home page itself (its text and styles) is in index.html, so it shows before any script has loaded. index.html keeps a
+   copy in QHOME; if the page is already on screen it is left alone, so live data arriving doesn't wipe a half-typed search. */
+PAGES.home=()=>{if(!document.querySelector('#m>.qhm'))$('#m').innerHTML=window.QHOME};
 
 /* The 3D market map: the largest companies by sector. On the Markets page (its "Breadth & map" tab); drawn when first seen. */
 const MAP3D=city=>{const drop=el=>{if(el&&el.parentNode)el.parentNode.removeChild(el)};
@@ -2859,7 +2814,6 @@ const MAP3D=city=>{const drop=el=>{if(el&&el.parentNode)el.parentNode.removeChil
 /* ===== v44: opening page with the wordmark back, a clearer company map, and Apple-style interface pieces in Quantera's gold ===== */
 document.head.insertAdjacentHTML('beforeend','<style id="v44">'+
 /* opening page */
-'.hm{padding-top:0!important}'+
 '.proof{margin-top:16px;font-size:14px}.proof a,.hl-f a{color:var(--tx)}'+
 /* company map */
 '.cty{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}.cty .q3w{display:flex;flex-direction:column}.cty .q3w canvas{flex:1;min-height:clamp(320px,54vh,540px)}'+
@@ -3116,4 +3070,4 @@ PAGES.stub=()=>{const r=decodeURIComponent((location.hash.split('/')[1]||'')).sl
  <div class="pre" style="justify-content:center"><a class="btn p" href="#/markets">Markets</a><a class="btn" href="#/stocks">Stocks</a><a class="btn" href="#/trade">Paper trade</a><a class="btn" href="#/learn">Academy</a></div></div>`;setTimeout(()=>{const h=document.querySelector("#m .phero");if(h)h.remove()},0)};
 
 /* ===== v51 moved to frontend/src/states.ts (TypeScript module, loaded as /assets/modules.js) ===== */
-if(/^https?:/.test(location.protocol)&&!QLIVE.ok){$('#m').innerHTML=SKEL();setTimeout(()=>{if(!QLIVE.ok)route()},5000)}else route();
+if(/^https?:/.test(location.protocol)&&!QLIVE.ok&&!/^#?\/?$/.test(location.hash)){$('#m').innerHTML=SKEL();setTimeout(()=>{if(!QLIVE.ok)route()},5000)}else route();
