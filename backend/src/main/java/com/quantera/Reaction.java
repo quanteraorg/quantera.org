@@ -245,9 +245,9 @@ final class Reaction {
             "\\b(earnings|results|revenue|profit|guidance|forecast|outlook|quarter(ly)?|deal|acqui(re[sd]?|sition)|merger|lawsuit|fda|approval|recall|contract|downgrade[sd]?|upgrade[sd]?|tariffs?|ceo|probe|investigation|layoffs?|dividend|buyback)\\b",
             java.util.regex.Pattern.CASE_INSENSITIVE);
 
-    /** Up to two headlines from the close before to the end of that day, only ones that name the company, those about the move or a cause first. */
+    /** Up to two headlines from the close before to that day's own close (a later story can't have moved the price), only ones that name the company, those about the move or a cause first. */
     static List<Object> headlines(List<Object> news, String s, String name, String prevDay, String day) {
-        Instant from = LocalDate.parse(prevDay).atTime(16, 0).atZone(NY).toInstant(), to = LocalDate.parse(day).plusDays(1).atStartOfDay(NY).toInstant();
+        Instant from = LocalDate.parse(prevDay).atTime(16, 0).atZone(NY).toInstant(), to = LocalDate.parse(day).atTime(16, 0).atZone(NY).toInstant();
         List<Map<String, Object>> keep = new ArrayList<>(); Set<String> seen = new HashSet<>();
         for (Object o : news) {
             Map<String, Object> a = map(o); String t = str(a.get("title")), at = str(a.get("publishedAt"));

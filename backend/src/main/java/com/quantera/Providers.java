@@ -860,6 +860,61 @@ final class Providers {
         return out.subList(0, Math.min(out.size(), limit));
     }
 
+    /** Well-known business leaders and the US-listed company whose news covers them, so a search for the person finds stories without using up the
+     *  provider that allows only 100 searches a day. The surname alone counts as a mention in that company's news. */
+    static final Map<String, String> LEADERS = Map.ofEntries(Map.entry("elon musk", "TSLA"), Map.entry("warren buffett", "BRK.B"), Map.entry("greg abel", "BRK.B"), Map.entry("tim cook", "AAPL"), Map.entry("jensen huang", "NVDA"),
+            Map.entry("satya nadella", "MSFT"), Map.entry("sam altman", "MSFT"), Map.entry("bill gates", "MSFT"), Map.entry("mark zuckerberg", "META"), Map.entry("jeff bezos", "AMZN"), Map.entry("andy jassy", "AMZN"),
+            Map.entry("sundar pichai", "GOOGL"), Map.entry("larry page", "GOOGL"), Map.entry("sergey brin", "GOOGL"), Map.entry("jamie dimon", "JPM"), Map.entry("lisa su", "AMD"), Map.entry("larry ellison", "ORCL"),
+            Map.entry("alex karp", "PLTR"), Map.entry("peter thiel", "PLTR"), Map.entry("michael saylor", "MSTR"), Map.entry("brian armstrong", "COIN"), Map.entry("mary barra", "GM"), Map.entry("jim farley", "F"),
+            Map.entry("bob iger", "DIS"), Map.entry("david solomon", "GS"), Map.entry("larry fink", "BLK"), Map.entry("marc benioff", "CRM"), Map.entry("hock tan", "AVGO"), Map.entry("vlad tenev", "HOOD"), Map.entry("dara khosrowshahi", "UBER"),
+            Map.entry("rj scaringe", "RIVN"), Map.entry("michael dell", "DELL"), Map.entry("reed hastings", "NFLX"), Map.entry("ted sarandos", "NFLX"), Map.entry("lip-bu tan", "INTC"), Map.entry("brian chesky", "ABNB"));
+    /** Companies whose news together covers most business people, politicians and topics. */
+    static final List<String> WIDE = List.of("SPY", "AAPL", "MSFT", "NVDA", "TSLA", "AMZN", "META", "GOOGL", "BRK.B", "JPM");
+
+    /** The full name behind what was typed: "Musk", "elon musk" and "Elon  Musk" are the same person. Null when it isn't one of LEADERS. */
+    static String leader(String text) {
+        String q = text.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        if (LEADERS.containsKey(q)) return q;
+        List<String> by = LEADERS.keySet().stream().filter(n -> q.length() > 3 && n.endsWith(" " + q)).toList();
+        return by.size() == 1 ? by.get(0) : null;
+    }
+
+    /** Whether a story's headline or summary has every word typed, as whole words in any order ("elon" is not in "Elong Power"). */
+    static boolean mentions(Map<String, Object> story, String text) {
+        String t = String.valueOf(story.get("title")) + " " + String.valueOf(story.get("summary"));
+        int n = 0;
+        for (String w : text.trim().split("[\\s,]+")) {
+            if (w.isBlank()) continue;
+            n++;
+            if (!java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}])" + java.util.regex.Pattern.quote(w) + "(?![\\p{L}\\p{N}])", java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE).matcher(t).find()) return false;
+        }
+        return n > 0;
+    }
+
+    /** Stories mentioning a person or topic, from feeds with no daily limit: a month of the person's own company, a week of the largest companies, and
+     *  every story already loaded. */
+    static List<Object> searchStories(String text) {
+        List<Object> out = new ArrayList<>();
+        String who = leader(text);
+        if (finnhubOn()) {
+            java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+            if (who != null) {
+                String sym = LEADERS.get(who), last = who.substring(who.lastIndexOf(' ') + 1);
+                List<Object> own = CACHE.get("nld" + sym, 10 * 60_000L, () -> finnhubNews(sym, "general", today.minusDays(30), today, 400));
+                for (Object o : own) if (mentions(map(o), last)) out.add(o);
+            }
+            List<Object> wide = CACHE.get("nwide", 10 * 60_000L, () -> {
+                List<Object> all = Collections.synchronizedList(new ArrayList<>());
+                WIDE.parallelStream().forEach(s -> all.addAll(finnhubNews(s, "general", today.minusDays(7), today, 300)));
+                return merge(new ArrayList<>(all), List.of(), 3000);
+            });
+            for (Object o : wide) if (mentions(map(o), who == null ? text : who)) out.add(o);
+        }
+        List<Object> kept; synchronized (STORIES) { kept = new ArrayList<>(STORIES.values()); }
+        for (Object o : kept) if (mentions(map(o), who == null ? text : who)) out.add(o);
+        return out;
+    }
+
     static List<Object> news(String symbols, String text, int limit) { return news(symbols, text, limit, 60_000L); }
 
     static List<Object> news(String symbols, String text, int limit, long ttlMs) {
@@ -871,11 +926,12 @@ final class Providers {
             RuntimeException err = null;
             final String q0 = q;
             try {
-                mx = CACHE.get("nmx" + symbols + "|" + text, 20 * 60_000L, () -> { // Marketaux's free plan allows 100 calls a day
+                // Marketaux's free plan allows 100 calls a day. The main feed gets nearly all its stories elsewhere, so it asks at most 12 times a day.
+                mx = CACHE.get("nmx" + symbols + "|" + text, (symbols.isEmpty() && text.isEmpty() ? 120 : 60) * 60_000L, () -> {
                     String qq = q0;
                     if (!symbols.isEmpty()) return newsFetch(qq + "&symbols=" + URLEncoder.encode(symbols, StandardCharsets.UTF_8));
                     qq += "&countries=us&must_have_entities=true";
-                    if (!text.isEmpty()) return newsFetch(qq + "&search=" + URLEncoder.encode(text, StandardCharsets.UTF_8));
+                    if (!text.isEmpty()) return newsFetch(qq + "&published_after=" + java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(180) + "&search=" + URLEncoder.encode(text, StandardCharsets.UTF_8)); // recent stories only
                     List<Object> top = newsFetch(qq + "&domains=" + TOP_US_SOURCES); // important US news from major outlets first
                     return top.isEmpty() ? newsFetch(qq) : top;
                 });
@@ -892,9 +948,11 @@ final class Providers {
                         : List.of("stock market", "Wall Street", "economy", "earnings", "Federal Reserve", "inflation", "oil prices", "gold price", "technology stocks", "AI stocks", "bank stocks", "IPO", "mergers acquisitions", "crypto", "European stocks", "Asian markets", "China economy", "trade tariffs");
                 List<Object> yn = java.util.Collections.synchronizedList(new ArrayList<>());
                 qs.parallelStream().forEach(q2 -> { try { yn.addAll(Yahoo.news(q2)); } catch (RuntimeException ignored) {} }); // in parallel: ~18 topic searches for the main feed
+                if (!text.isEmpty()) yn.removeIf(o -> Arrays.stream(text.split("\\s+")).noneMatch(w -> mentions(map(o), w))); // Yahoo guesses: "elon" gave Elong Power
                 more.addAll(yn);
             }
-            if (mx.isEmpty() && more.isEmpty() && err != null) throw err;
+            if (!text.isEmpty()) more.addAll(searchStories(text));
+            if (mx.isEmpty() && more.isEmpty() && err != null && text.isEmpty()) throw err; // a search that finds nothing is an empty list, not an outage
             List<Object> feed = fixSymbols(merge(mx, more, 300));
             remember(feed);
             return feed;
