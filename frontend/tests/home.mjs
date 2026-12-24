@@ -36,8 +36,8 @@ const jobs = [
     await p.route(/sentry-cdn|_vercel\/insights|supabase\.co/, r => r.fulfill(J([])));
     await p.goto(BASE + '/', { waitUntil: 'commit' }); await p.waitForSelector('#m .hm h1'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
     const at = () => p.evaluate(() => ['.qh-brand', '.qh-h1', '.hm .lead', '.hm .cta>.btn', '.qh-alt', '.hm .fine', '.hm-facts'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' '));
-    const a = await at(); go(); await p.waitForFunction(() => document.getElementById('qmenus-css'), null, { timeout: 20000 }); await p.waitForTimeout(1500);
-    ok(a === await at(), `the first paint moves when scripts arrive: ${a} -> ${await at()}`);
+    const a = await at(); await p.evaluate(() => { document.querySelector('.qh-h1').dataset.first = '1'; }); go(); await p.waitForFunction(() => document.getElementById('qmenus-css'), null, { timeout: 20000 }); await p.waitForTimeout(1500);
+    ok(await p.locator('.qh-h1[data-first]').count() === 1, 'the opening screen is kept, not drawn again'); ok(a === await at(), `the first paint moves when scripts arrive: ${a} -> ${await at()}`);
     await p.evaluate(() => { location.hash = '#/stocks'; }); await p.waitForTimeout(900); await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(900); ok(await p.locator('#m .hm h1').count() === 1, 'the homepage comes back after visiting another page');
     const q = await c.newPage(); await q.goto(BASE + '/#/learn', { waitUntil: 'commit' }); await q.waitForSelector('#m', { state: 'attached' }); await q.waitForTimeout(600); ok(!(await q.locator('#m .hm').count()), 'another address never shows the homepage first');
   },
