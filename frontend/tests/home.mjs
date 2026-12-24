@@ -65,7 +65,7 @@ const jobs = [
     const r = await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return { right: b('.qra .side').left >= b('.qra .bd').right, toc: document.querySelectorAll('.qra .side .toc li').length, bar: document.querySelectorAll('.qra .rxb .qrx-seg').length }; });
     ok(r.right && r.toc > 4 && r.bar === 2, 'contents and figures on the right, reaction bar in the text: ' + JSON.stringify(r));
     await p.evaluate(() => { location.hash = '#/research'; }); await p.see('.qrl-card'); ok(await p.evaluate(() => document.querySelectorAll('.qrl-card').length === document.querySelectorAll('.qrl-card .qmc svg').length), 'every study card has a chart');
-    await p.evaluate(() => { location.hash = '#/asset/AAPL'; }); ok(await p.see('.qrx-st .qrx-seg'), 'a stock page shows its last measured move'); ok(!p.errs.length, 'study errors: ' + p.errs.join('; '));
+    ok(!p.errs.length, 'study errors: ' + p.errs.join('; '));
   },
   async function tradeAndMap() {
     const p = await open('#/trade/AAPL'); ok(await p.see('.wsp button'), 'percentage buttons');

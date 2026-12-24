@@ -63,19 +63,6 @@ async function moveOfWeek(root: HTMLElement): Promise<void> {
   } catch { if (el.isConnected) el.innerHTML = '<div class="qhm-mt"><h2>Move of the week</h2><p>Our reaction data can’t be loaded right now.</p><a class="btn" href="#/insights">Compare reactions yourself</a></div>'; }
 }
 
-/** On a stock's page: the last time news moved it, split into market and company. Nothing is shown when we haven't measured one. */
-export async function stockMove(sym: string): Promise<void> {
-  const host = document.getElementById('qsrc'); if (!host || document.querySelector('.qrx-st')) return;
-  try {
-    const r = ((await json<{ recent?: Move[] }>('/api/reaction/tracker')).recent || []).filter(x => x.symbol === sym && x.named && x.sigmas != null && x.abnormal_pct != null && x.typical_day != null).sort((a, b) => b.day0.localeCompare(a.day0))[0];
-    if (!r || !host.isConnected || document.querySelector('.qrx-st')) return; // the visitor moved on
-    const market = r.move_pct - r.abnormal_pct!, el = document.createElement('div'); el.className = 'pan qrx-st'; el.style.margin = '14px 0';
-    el.innerHTML = `<h3 style="margin:0 0 4px">The last news-day move we measured: ${esc(day(r.day0))}</h3><p class="mu" style="margin:0 0 14px">“${esc(r.headline)}”</p>
-      ${bars({ companies: [{ symbol: sym, name: sym, marketCap: r.market_cap ?? undefined, day0: r.day0, prevClose: 0, close: 0, estimationDays: 120, beta: null, namedInHeadline: true, move: r.move_pct, market, abnormal: r.abnormal_pct, typicalDay: r.typical_day, sigmas: r.sigmas }] })}
-      <p class="mu" style="margin:0">The market explains about ${pct(market)}. The other ${pct(r.abnormal_pct!)} was the company. <a href="#/insights/${encodeURIComponent(sym)}@${r.day0}T14:00:00Z" style="text-decoration:underline">Compare with other stocks</a></p>`;
-    (document.querySelector('#m .qstd') || host).insertAdjacentElement('afterend', el);
-  } catch { /* no measurement, no panel */ }
-}
 // ---------- the latest three studies ----------
 async function studies(root: HTMLElement): Promise<void> {
   const el = root.querySelector<HTMLElement>('#qhm-st'); if (!el || el.dataset.on) return; el.dataset.on = '1';

@@ -517,6 +517,29 @@ public class TestMain {
             t("reaction: day-0 move, beta and market part measured", Math.abs(d(big.get("move")) - 25.0) < 0.6 && Math.abs(d(big.get("beta")) - 2) < 0.35 && Math.abs(d(big.get("market")) - 2 * d(big.get("benchmarkMove"))) < 0.6);
             t("reaction: abnormal = move − market part; measured against its own normal day", Math.abs(d(big.get("abnormal")) - (d(big.get("move")) - d(big.get("market")))) < 0.02 && d(big.get("typicalDay")) > 2.5 && d(big.get("typicalDay")) < 6 && d(small.get("typicalDay")) < 1);
             t("reaction: volume vs average, named in headline", d(big.get("volumeVsAverage")) == 5.0 && Boolean.TRUE.equals(big.get("namedInHeadline")) && Boolean.FALSE.equals(small.get("namedInHeadline")));
+            // the last big day on a stock's page
+            java.time.LocalDate end = java.time.LocalDate.parse(days.get(n - 1));
+            Map<String, Object> lb = Reaction.lastBigDay("BIG", Bs, M, end);
+            t("last big day: at least 2% and twice a normal day, and nothing later qualifies", lb != null && Math.abs(d(lb.get("sigmas"))) >= 2 && Math.abs(d(lb.get("move"))) >= 2 && !java.time.LocalDate.parse(String.valueOf(lb.get("day0"))).isBefore(evd));
+            t("last big day: an unfinished session is left out", !String.valueOf(Support.map(Reaction.lastBigDay("SMALL", Ss, M, evd)).get("day0")).isEmpty() && String.valueOf(Reaction.lastBigDay("SMALL", Ss, M, evd).get("day0")).equals(evd.toString())
+                    && (Reaction.lastBigDay("SMALL", Ss, M, evd.minusDays(1)) == null || !String.valueOf(Reaction.lastBigDay("SMALL", Ss, M, evd.minusDays(1)).get("day0")).equals(evd.toString())));
+            t("last big day: none for a stock that only follows the market", Reaction.lastBigDay("MKT", M, M, end) == null);
+            java.time.ZonedDateTime wed = java.time.ZonedDateTime.of(2026, 12, 23, 12, 0, 0, 0, Reaction.NY);
+            t("last big day: today counts only after the close", Reaction.lastFinished(wed).toString().equals("2026-12-22") && Reaction.lastFinished(wed.withHour(17)).toString().equals("2026-12-23"));
+            List<Object> nw = List.of(
+                    Json.obj("title", "BigCo opens a new office", "url", "https://n.test/1", "source", "A", "publishedAt", "2026-11-10T15:00:00Z"),
+                    Json.obj("title", "BigCo shares jump after earnings", "url", "https://n.test/2", "source", "B", "publishedAt", "2026-11-10T16:00:00Z"),
+                    Json.obj("title", "BigCo shares jump after earnings!", "url", "https://n.test/3", "source", "C", "publishedAt", "2026-11-10T17:00:00Z"),
+                    Json.obj("title", "Rival falls on weak results", "url", "https://n.test/4", "source", "D", "publishedAt", "2026-11-10T15:00:00Z"),
+                    Json.obj("title", "3 stocks to buy, including BigCo", "url", "https://n.test/5", "source", "E", "publishedAt", "2026-11-10T15:00:00Z"),
+                    Json.obj("title", "BigCo results preview", "url", "https://n.test/6", "source", "F", "publishedAt", "2026-11-09T18:00:00Z"),
+                    Json.obj("title", "BigCo profit doubles", "url", "https://n.test/7", "source", "G", "publishedAt", "2026-11-09T21:30:00Z"));
+            List<Object> hl = Reaction.headlines(nw, "BIG", "BigCo Inc", "2026-11-09", "2026-11-10");
+            t("last big day: headlines name the company, come after the close before, and causes come first", hl.size() == 2 && String.valueOf(Support.map(hl.get(0)).get("title")).equals("BigCo shares jump after earnings") && String.valueOf(Support.map(hl.get(1)).get("title")).equals("BigCo profit doubles") && !Support.map(hl.get(0)).containsKey("score"));
+            List<Object> vb = new ArrayList<>(List.of(Json.obj("t", "2026-12-22", "v", 100.0), Json.obj("t", "2026-12-23", "v", 999.0)));
+            Providers.dropEarlyVolume(vb, wed.plusDays(1));
+            boolean kept = Support.map(vb.get(1)).get("v") != null; Providers.dropEarlyVolume(vb, wed.withHour(20));
+            t("history: the latest day's early share count is left out until the next morning", kept && Support.map(vb.get(1)).get("v") == null && Support.map(vb.get(0)).get("v") != null);
             List<Object> why = Reaction.explain(big, small);
             String all = why.toString();
             t("reaction: reasons cover market, normal volatility, size, who the news names, volume and valuation", all.contains("The whole market") && all.contains("How much each stock normally moves") && all.contains("200× smaller") && all.contains("headline names BIG") && all.contains("5.0× its usual volume") && all.contains("60 times earnings"));
@@ -631,6 +654,8 @@ public class TestMain {
             t("feedback API: POST only", call(p, "GET", "/api/feedback", null, ip()).code == 405);
         }
         {
+            t("seo: a stock's description joins only the figures it has", Seo.stockDescription("Acme", "ACM", "market cap $5.0B", null, "revenue $1.0B in the latest full year").equals("Acme (ACM) stock: market cap $5.0B, revenue $1.0B in the latest full year. Financials, analyst targets and a plain-English summary.")
+                    && Seo.stockDescription("Acme", "ACM", null, "P/E 12.0", null).startsWith("Acme (ACM) stock: P/E 12.0. Fin") && Seo.stockDescription("Acme", "ACM", null, null, null).startsWith("Acme (ACM) stock. Fin"));
             String line = Seo.asOfLine("2026-11-14T21:00:00Z", "2026-11-16T01:20:00Z", "2026-09-30", "2025-12-31");
             t("stock page dates: price in New York time, company periods, fetch time in UTC (not the page-build date)",
                     line.contains("Price as of 14 Nov 2026, 4:00 pm New York time") && line.contains("quarter ended Sep 2026") && line.contains("full year ended Dec 2025") && line.contains("Data fetched 16 Nov 2026, 1:20 am UTC"));

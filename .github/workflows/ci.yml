@@ -104,3 +104,5 @@ jobs:
         run: cd frontend/tests && npm run menus
       - name: Homepage and design rules (five sections, search first, real move of the week, ivory, no purple)
         run: cd frontend/tests && npm run home
+      - name: Stock page (price, chart and figures on one screen, last big move, latest volume)
+        run: cd frontend/tests && npm run stockpage

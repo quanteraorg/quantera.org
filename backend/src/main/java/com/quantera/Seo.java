@@ -60,6 +60,12 @@ final class Seo {
     static final java.time.ZoneId NY = java.time.ZoneId.of("America/New_York");
     static final java.time.format.DateTimeFormatter WHEN = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH);
 
+    /** A stock page's search description. Only the figures we have are listed, so a missing one never leaves "stock: ." or a stray comma. */
+    static String stockDescription(String name, String s, String... figures) {
+        String have = String.join(", ", Arrays.stream(figures).filter(Objects::nonNull).toList());
+        return name + " (" + s + ") stock" + (have.isEmpty() ? "" : ": " + have) + ". Financials, analyst targets and a plain-English summary.";
+    }
+
     /** "Price as of … New York time; company figures to …; data fetched … UTC". Every date says what it is and its time zone. Pure: unit-tested. */
     static String asOfLine(String priceTime, String fetched, String latestQuarter, String fiscalYearEnd) {
         StringBuilder b = new StringBuilder();
@@ -148,7 +154,7 @@ final class Seo {
         String lq = str(f.get("latestQuarter")), asOf = lq == null ? "latest quarter" : "latest quarter, " + month(lq), fy = month(str(last.get("date")));
         boolean pence = q != null && !q.equals(q.toUpperCase(Locale.ROOT));
         String capCcy = pence ? q.toUpperCase(Locale.ROOT) : q, price = px == null ? "—" : (pence ? num(px, "#,##0.00") + " " + q : money(px, q));
-        String desc = name + " (" + s + ") stock: " + (cap != null ? "market cap " + money(cap, capCcy) + ", " : "") + (pe != null ? "P/E " + num(pe, "0.0") + ", " : "") + (rev != null ? "revenue " + money(rev, c) + " in the latest full year. " : ". ") + "Financials, analyst targets and a plain-English summary.";
+        String desc = stockDescription(name, s, cap == null ? null : "market cap " + money(cap, capCcy), pe == null ? null : "P/E " + num(pe, "0.0"), rev == null ? null : "revenue " + money(rev, c) + " in the latest full year");
         StringBuilder m = new StringBuilder("<p class=\"crumb\"><a href=\"/stocks\">Stocks</a> › " + h(s) + "</p><h1>" + h(name) + " <span>" + h(s) + "</span></h1><p class=\"px\">" + h(price) + asOfPrice(str(f.get("priceTime"))) + "</p><div class=\"kn\">");
         if (cap != null) m.append(tile("Company value", money(cap, capCcy), "Market cap at the latest price"));
         if (pe != null) m.append(tile("Price vs profit", num(pe, "0.0"), "P/E ratio, past 12 months of profit")); else if (d(k, "eps") != null && d(k, "eps") < 0) m.append(tile("Price vs profit", "Loss", "No P/E: earnings are negative"));
