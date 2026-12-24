@@ -238,7 +238,7 @@ const HUB={markets:'markets',globe:'markets',explorer:'research',compare:'resear
 SUBT={markets:[['Overview','markets'],['Globe','globe']],research:[['3D explorer','explorer'],['Compare','compare'],['Screener','screener'],['Reaction lab','lab']],ai:[['Command center','ai'],['3D concept map','brain']],portfolio:[['Holdings','portfolio'],['3D risk cloud','risk']]},
 HL={markets:'#/markets',research:'#/explorer',learn:'#/learn',ai:'#/ai',portfolio:'#/portfolio'};
 $('#nav').innerHTML=Object.keys(HL).map(k=>`<a href="${HL[k]}" data-r="${k}">${k[0].toUpperCase()+k.slice(1)}</a>`).join('');
-route=function(){stopHero();const [,r='',a]=location.hash.split('/'),h=HUB[r];document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.dataset.r==h));const t=SUBT[h]||[];$('#sub').innerHTML=t.filter(x=>!x[2]).map(x=>`<a class="${x[1]==r?'on':''}" href="#/${x[1]}">${x[0]}</a>`).join('')+(t.some(x=>x[2])?`<button type="button" class="smore ${t.some(x=>x[2]&&x[1]==r)?'on':''}" aria-haspopup="menu" aria-expanded="false" onclick="SMORE_(this)">More tools <span aria-hidden="true">▾</span></button>`:'');$('#sub').style.display=t.length?'flex':'none';const f=PAGES[r]||(r==''?PAGES.home:PAGES.stub);if(!r&&document.querySelector('#m>.qhm'))return;/* home is already on screen: keep it, and what's typed in it */$('#m').innerHTML='';f(decodeURIComponent(a||'')||r);window.scrollTo(0,0)};
+route=function(){stopHero();const [,r='',a]=location.hash.split('/'),h=HUB[r];document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.dataset.r==h));const t=SUBT[h]||[];$('#sub').innerHTML=t.filter(x=>!x[2]).map(x=>`<a class="${x[1]==r?'on':''}" href="#/${x[1]}">${x[0]}</a>`).join('')+(t.some(x=>x[2])?`<button type="button" class="smore ${t.some(x=>x[2]&&x[1]==r)?'on':''}" aria-haspopup="menu" aria-expanded="false" onclick="SMORE_(this)">More tools <span aria-hidden="true">▾</span></button>`:'');$('#sub').style.display=t.length?'flex':'none';const f=PAGES[r]||(r==''?PAGES.home:PAGES.stub);if(!r&&document.getElementById('hm-now'))return;/* home is already on screen: keep it */$('#m').innerHTML='';f(decodeURIComponent(a||'')||r);window.scrollTo(0,0)};
 const view=(cv,render,auto=1)=>{const st={yaw:.6,pit:.3,zm:1,auto,hv:null,pts:[],click:()=>{},hover:()=>{}},x=cv.getContext('2d'),dpr=devicePixelRatio||1;let W,H,drag=0,lx=0,ly=0,mv=0,raf;
  const rs=()=>{W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};rs();addEventListener('resize',rs);
  const Q=([X,Y,Z])=>{const c=Math.cos(st.yaw),s=Math.sin(st.yaw),x1=X*c+Z*s,z1=-X*s+Z*c,cp=Math.cos(st.pit),sp=Math.sin(st.pit),y1=Y*cp-z1*sp,z2=Y*sp+z1*cp,k=3/(3+z2),S=Math.min(W,H)*.3*st.zm;return[W/2+x1*k*S,H/2+y1*k*S,z2,k]};
@@ -358,9 +358,25 @@ PAGES.planner=()=>{let S={s:25000,c:800,y:20,g:500000,m:7,v:15};
  document.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{S[i.dataset.k]=+i.value;p()});p()};
 /* ===== v8: immersive terrain world + editorial heroes on every page ===== */
 document.head.insertAdjacentHTML('beforeend','<style>body{background:var(--bg)}main{position:relative;z-index:2}header{background:rgba(var(--bgc),.6)!important;border:0!important}nav{background:rgba(var(--bgc),.5);backdrop-filter:blur(14px)}.pan{background:rgba(var(--bgc),.66)!important;backdrop-filter:blur(16px)}#sub{position:relative;z-index:3;background:rgba(var(--bgc),.5);backdrop-filter:blur(10px)}.phero{min-height:80vh;align-items:flex-end;padding:100px 6vw 44px}.phero .k{font-size:clamp(54px,11vw,170px);transform:translateY(calc(var(--sy,0)*-.2px));opacity:calc(1 - var(--sy,0)/650)}.phero .k span{opacity:0}.phero.on .k span{opacity:1}.tg{letter-spacing:.2em;font-size:12px;color:var(--tx);margin-bottom:14px;text-transform:uppercase}.body{background:rgba(var(--bgc),.82);backdrop-filter:blur(10px);min-height:60vh;padding:30px 28px 100px;border-top:1px solid var(--ln)}@media(max-width:800px),(pointer:coarse) and (max-height:500px){.body{padding:20px 14px 100px}}</style>');
+/* Home page background: drawn only while the home page is open */
+document.body.insertAdjacentHTML('afterbegin','<canvas id="tr" style="position:fixed;inset:0;width:100%;height:100%;z-index:0"></canvas>');
+let SETBG;(()=>{const cv=$('#tr'),x=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2),r=rng(42),cn=[],nd=Array.from({length:90},()=>({x:r(),y:r(),p:r()*6,s:.1+r()*.3})),SY=Data.all();let pr=100,W,H,A=1,cur='candles',prev=null,fa=1;
+ for(let i=0;i<700;i++){const o=pr;pr*=1+(r()-.48)*.03;cn.push([o,pr,Math.max(o,pr)*(1+r()*.012),Math.min(o,pr)*(1-r()*.012)])}
+ const rs=()=>{W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};rs();addEventListener('resize',rs);
+ const D={candles:t=>{const w=W<800?9:14,off=t*30+scrollY*.15,i0=Math.floor(off/w),n=Math.ceil(W/w)+2;let mn=1e9,mx=0;for(let i=0;i<n;i++){const c=cn[(i0+i)%700];mn=Math.min(mn,c[3]);mx=Math.max(mx,c[2])}const Y=v=>H*.1+(1-(v-mn)/(mx-mn))*H*.72;x.strokeStyle='rgba(143,150,170,.09)';x.lineWidth=1;for(let g=1;g<6;g++){x.beginPath();x.moveTo(0,H*g/6);x.lineTo(W,H*g/6);x.stroke()}
+  for(let i=0;i<n;i++){const c=cn[(i0+i)%700],X=i*w-(off%w);x.fillStyle='rgba(143,150,170,.16)';const vh=(c[2]-c[3])/c[3]*H*5;x.fillRect(X,H-vh,w-3,vh);x.fillStyle=x.strokeStyle=c[1]>=c[0]?'#22c55e':'#ff4d4f';x.lineWidth=1.5;x.beginPath();x.moveTo(X+w/2-1,Y(c[2]));x.lineTo(X+w/2-1,Y(c[3]));x.stroke();x.fillRect(X,Math.min(Y(c[0]),Y(c[1])),w-3,Math.max(2,Math.abs(Y(c[0])-Y(c[1]))))}
+  x.strokeStyle='#c8a96a';x.lineWidth=2;x.beginPath();for(let i=0;i<n;i++){let q=0;for(let k=0;k<10;k++)q+=cn[(i0+i-k+700)%700][1];const X=i*w-(off%w)+w/2,y=Y(q/10);i?x.lineTo(X,y):x.moveTo(X,y)}x.stroke()},
+ ticker:t=>{x.font='13px Manrope,sans-serif';for(let c=0;c<Math.ceil(W/110);c++){const y0=(t*(30+(c%4)*18)+c*173)%(H+400);for(let k=0;k<9;k++){const LT=(window.BGTK&&BGTK.length)?BGTK:SY,a=LT[(c*7+k)%LT.length];x.globalAlpha=A*Math.max(0,.9-k*.1)*.6;x.fillStyle=a.pc!=null?(a.pc>=0?'#22c55e':'#ff4d4f'):(hash(a.sym+c)%2?'#22c55e':'#ff4d4f');x.fillText(a.sym+' '+fmt(a.px),c*110+20,y0-k*34-100)}}},
+ network:t=>{const P=nd.map(n=>[(n.x+Math.sin(t*n.s+n.p)*.04)*W,(n.y+Math.cos(t*n.s*.8+n.p)*.04)*H]);x.lineWidth=1;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]);if(d<170){x.strokeStyle=`rgba(200,169,106,${(1-d/170)*.4})`;x.beginPath();x.moveTo(P[i][0],P[i][1]);x.lineTo(P[j][0],P[j][1]);x.stroke()}}x.fillStyle='#c8a96a';P.forEach(p=>{x.beginPath();x.arc(p[0],p[1],2.4,0,7);x.fill()})},
+ ribbons:t=>{for(let k=0;k<16;k++){x.strokeStyle=`rgba(${200-k*8},${169+k*3},${106+k*4},${.5-k*.02})`;x.beginPath();for(let X=0;X<=W;X+=8){const y=H*(.3+k*.03)+Math.sin(X/190+t*.35+k*.45)*(34+k*5)+Math.sin(X/70+t*.6+k)*8;X?x.lineTo(X,y):x.moveTo(X,y)}x.stroke()}},
+ bars:t=>{const bw=16;for(let i=0;i*bw<W;i++){const h=H*(.12+.36*Math.abs(Math.sin(i*.3+t*.8)*Math.cos(i*.11-t*.5)))+i*bw/W*H*.18,g=x.createLinearGradient(0,H-h,0,H);g.addColorStop(0,'rgba(200,169,106,.7)');g.addColorStop(1,'rgba(200,169,106,.02)');x.fillStyle=g;x.fillRect(i*bw,H-h,bw-5,h)}}};
+ SETBG=m=>{if(m!=cur){prev=cur;cur=m;fa=0}};
+ /* animated again (capped frame rate, paused in hidden tabs, still for reduced-motion users); it was frozen to a single frame on 2026-10-31 */
+ let dirty=1,lastF=0;addEventListener('resize',()=>dirty=1);const RM=matchMedia('(prefers-reduced-motion: reduce)'),FPS=()=>(window.PHONE&&PHONE()?20:30);const loop=()=>{const now=performance.now(),B=document.body.classList,on=B.contains('hm-bg'),go=RM.matches?(dirty||fa<1):(now-lastF>=1000/FPS());if(!document.hidden&&on&&go){lastF=now;dirty=0;const t=now/1000;x.clearRect(0,0,W,H);if(fa<1)fa=Math.min(1,fa+.03);[[prev,1-fa],[cur,fa]].forEach(([m,a])=>{if(m&&D[m]&&a>.01){x.save();A=a;x.globalAlpha=a*.85;D[m](t);x.restore()}})}requestAnimationFrame(loop)};loop()})();
+document.body.insertAdjacentHTML('afterbegin','<div id="trv" style="position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 30% 55%,rgba(var(--bgc),.1),rgba(var(--bgc),.78) 90%)"></div>');
 addEventListener('scroll',()=>document.documentElement.style.setProperty('--sy',scrollY),{passive:true});
 const TT={markets:['Markets','Every market, in motion.'],globe:['The Globe','Finance, mapped.'],learn:['Academy','Learn it by moving it.'],ai:['Command center','Ask the system anything.'],brain:['Concept map','See how forces connect.'],chartlab:['Chart lab','Read price like a professional.'],valuation:['Valuation','What is it really worth?'],options:['Options','Design the payoff.'],compare:['Compare','Side by side.'],screener:['Screener','Find what fits.'],portfolio:['Portfolio','Your financial world.'],planner:['Goal planner','Plan the outcome.'],terminal:['Terminal','Your workspace.'],analyze:['Analyze','Go deeper.']};
-const rt8=route;route=function(){rt8();const [,r='']=location.hash.split('/'),m=$('#m'),T=TT[r]||(r&&(PAGES[r]===PAGES.stub||!PAGES[r])?['Page not found','Search for a stock or page, or pick a section below.']:null);m.style.padding='';if(!T||!r||['asset','lesson'].includes(r))return;
+const rt8=route;route=function(){rt8();const [,r='']=location.hash.split('/'),m=$('#m'),T=TT[r]||(r&&(PAGES[r]===PAGES.stub||!PAGES[r])?['Page not found','Search for a stock or page, or pick a section below.']:null);if(r)SETBG('none');m.style.padding='';if(!T||!r||['asset','lesson'].includes(r))return;
  const h=m.querySelector('h2');if(h&&!h.closest('.pan')){const n=h.nextElementSibling;if(n&&n.tagName=='P')n.remove();h.remove()}
  const b=document.createElement('div');b.className='body';while(m.firstChild)b.appendChild(m.firstChild);const s=document.createElement('section');s.className='sc phero';s.innerHTML=`<div class="in"><div class="tg">${T[0]}</div><h1 class="k">${T[1].split(' ').map((w,j)=>`<span style="transition-delay:${j*90}ms">${w}</span>`).join('')}</h1><div class="cue" style="margin-top:20px">Scroll ↓</div></div>`;m.append(s,b);m.style.padding='0';setTimeout(()=>s.classList.add('on'),60)};
 /* ===== v9: simple, familiar layout (Yahoo x TradingView x Bloomberg x Quantera) ===== */
@@ -736,6 +752,7 @@ const AddBox=(el,onPick,ph)=>{el.innerHTML=`<div class="addrow"><input type="tex
 document.head.insertAdjacentHTML('beforeend','<style id="v47">'+
 '.nim{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:12px;background:var(--s2)}.nim>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}a:hover .nim>img,.pan:hover .nim>img{transform:scale(1.03)}'+
 '.nfb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 16px;color:#fff;background:radial-gradient(120% 90% at 85% 10%,var(--nc) 0%,transparent 55%),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 22px),linear-gradient(160deg,#141b28,#090c12)}'+
+'.hm-news .nim{border-radius:0;aspect-ratio:16/9}'+
 '.nfb svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%;opacity:.55}.nfb b{position:relative;font:600 clamp(22px,2.4vw,32px)/1 Manrope,system-ui,sans-serif;letter-spacing:-.01em}.nfb span{position:relative;font-size:12.5px;opacity:.85;margin-top:6px}.nfb .t{position:absolute;top:12px;left:14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin:0}'+
 '.ncw{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:start}.ncw>.nim{order:2;margin-top:4px}@media(max-width:800px){.ncw{grid-template-columns:1fr;gap:12px}.ncw>.nim{order:-1;margin:0}}'+
 '</style>');
@@ -2774,9 +2791,19 @@ Object.assign(TT,{about:['About','Who builds Quantera and why.'],ai:['Ask Quante
  screener:['Screener','Filter stocks by size, valuation, growth and dividends.'],settings:['Settings','Display, chart and account settings.'],social:['Follow Quantera','Where we post lessons and market explainers.'],
  terminal:['Terminal','A workspace with several charts side by side.'],valuation:['Valuation','Estimate what a company could be worth.']});
 document.head.insertAdjacentHTML('beforeend','<style>'+
+'.hm{position:relative;z-index:2;max-width:1520px;margin:0 auto;padding:110px 32px 40px}.hm section{margin:0 0 64px;width:100%;max-width:none}'+
+'.hm-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;min-height:min(640px,calc(100vh - 150px))}'+
+'.hm h1{font-size:clamp(34px,4.6vw,58px);line-height:1.06;margin:0 0 18px;font-weight:400}.hm .lead{font-size:18px;line-height:1.6;color:var(--mu);margin:0 0 26px;max-width:560px}'+
+'.hm .cta{display:flex;gap:10px;flex-wrap:wrap}.hm .cta .btn{margin:0;padding:12px 20px;font-size:15px}.hm .fine{font-size:13px;color:var(--mu);margin-top:14px}'+
+'.hm h2{font-size:clamp(24px,2.6vw,32px);margin:0 0 6px}.hm .sub{color:var(--mu);margin:0 0 20px;max-width:640px}'+
 '.hl{padding:18px 18px 14px}.hl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.hl-h b{font-size:15px;font-weight:600}.hl-h span{font-size:12px;color:var(--mu)}'+
 '.hl a{display:grid;grid-template-columns:1fr auto 76px;gap:14px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--ln)}.hl a:last-of-type{border-bottom:0}.hl a:hover{background:rgba(var(--fgc),.03)}'+
 '.hl .n{font-weight:500}.hl .p{text-align:right;font-variant-numeric:tabular-nums}.hl .p small{display:block;font-size:12.5px}.hl svg{width:76px;height:26px;display:block}.hl-f{font-size:12px;color:var(--mu);margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}'+
+'.hm-do{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.hm-do a{display:block;padding:18px}.hm-do a:hover{border-color:var(--ac)}.hm-do b{display:block;font-size:16px;font-weight:600;margin-bottom:6px}.hm-do span{color:var(--mu);font-size:14px;line-height:1.55}.hm-do i{display:block;font-style:normal;color:var(--ac);font-size:13.5px;margin-top:12px}'+
+'.hm-mv{display:grid;grid-template-columns:1fr 1fr;gap:14px}.hm-mv .pan{padding:8px 18px}.hm-mv h3{margin:10px 0 4px;font-size:14px;color:var(--mu);font-weight:500}.hm-mv a{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}.hm-mv a:last-child{border-bottom:0}.hm-mv a span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+'.hm .hx{min-height:0!important;padding:0!important;display:block!important}.hm .hx .in{max-width:none!important}'+
+'@media(max-width:900px){.hm{padding:118px 16px 24px}.hm section{margin-bottom:44px}.hm-hero{grid-template-columns:1fr;gap:28px;min-height:0}.hm-do{grid-template-columns:1fr 1fr}.hm-mv{grid-template-columns:1fr}.hm .lead{font-size:16.5px}}'+
+'@media(max-width:560px){.hm-do{grid-template-columns:1fr}}'+
 '</style>');
 const HPROOF_MIN=25;
 const HSP=(a,c)=>{if(!a||a.length<3)return'';const mn=Math.min(...a),mx=Math.max(...a),n=a.length;return `<svg viewBox="0 0 76 26" preserveAspectRatio="none"><path d="${a.map((v,i)=>(i?'L':'M')+(i/(n-1)*76).toFixed(1)+' '+(23-(v-mn)/((mx-mn)||1)*20).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="1.6"/></svg>`};
@@ -2785,9 +2812,40 @@ const HNM=n=>{const SP={JPMORGAN:'JPMorgan',PAYPAL:'PayPal',EBAY:'eBay',BLACKROC
  return t.split(' ').map(w=>{const U=w.toUpperCase();if(SP[U])return SP[U];if(UP.test(U)||w.includes('&'))return U;const l=w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();return /^Mc[a-z]/.test(l)?'Mc'+l.charAt(2).toUpperCase()+l.slice(3):l}).join(' ')};
 const HCH=c=>c==null?'':`<small class="${c>=0?'up':'dn'}">${c>=0?'+':'−'}${fmt(Math.abs(c),2)}%</small>`;
 
-/* The home page itself (its text and styles) is in index.html, so it shows before any script has loaded. index.html keeps a
-   copy in QHOME; if the page is already on screen it is left alone, so live data arriving doesn't wipe a half-typed search. */
-PAGES.home=()=>{if(!document.querySelector('#m>.qhm'))$('#m').innerHTML=window.QHOME};
+/* The home page's opening screen (its text and styles) is in index.html, so it shows before any script has loaded. index.html keeps a
+   copy in QHOME. The sections below it are added here, and what is already on screen is left alone. */
+PAGES.home=()=>{setTimeout(()=>{try{SETBG('candles')}catch(e){}},0);
+ if(!document.querySelector('#m>.hm'))$('#m').innerHTML=window.QHOME;
+ document.querySelector('#m>.hm').insertAdjacentHTML('beforeend',`
+ <section id="hm-now"><div class="hm-two"><div class="pan hl" id="hml"><div class="hl-h"><b>Markets today</b><span>Loading live prices…</span></div></div>
+  <div id="hmv" class="pan hmv"><div class="hl-h"><b>Biggest moves today</b><span>Largest US companies</span></div><div class="hm-mv"><div class="mu" style="padding:18px 0">Loading…</div></div></div></div></section>
+ <section><h2>What you can do here</h2><p class="sub">All of it is free to use.</p><div class="hm-do">
+  <a class="pan" href="#/trade"><b>Paper trade</b><span>Start with $100,000 of virtual cash. Set a stop-loss or take-profit and follow every position.</span><i>Open Trade →</i></a>
+  <a class="pan" href="#/stocks"><b>Look up any stock</b><span>Over 11,000 US stocks and funds plus major markets in 44 countries, with prices, financials and analyst targets explained simply.</span><i>Browse stocks →</i></a>
+  <a class="pan" href="#/learn"><b>Learn the basics</b><span>43 short lessons, from compound interest to reading a chart. Most take about three minutes.</span><i>Open Academy →</i></a>
+  <a class="pan" href="#/screener"><b>Screen and compare</b><span>Filter stocks by size, valuation, growth and dividends, then compare a few side by side.</span><i>Open Screener →</i></a></div><div class="hm-do2"><a class="pan" href="#/news"><span><b>Market news</b><span>With the stocks each story moves</span></span><i>→</i></a><a class="pan" href="#/planner"><span><b>Goal planner</b><span>How much to invest each month</span></span><i>→</i></a><a class="pan" href="#/private"><span><b>Private companies</b><span>OpenAI, Stripe and 100+ more</span></span><i>→</i></a><a class="pan" href="#/about"><span><b>Our story</b><span>Who builds Quantera and why</span></span><i>→</i></a></div></section>
+ <section id="hmn" style="display:none"><h2>Top stories</h2><p class="sub">The latest market news, with the stocks each story affects. <a href="#/news" style="color:var(--ac)">All news →</a></p><div class="hm-news"></div></section>
+ <section id="city" class="qin" style="min-height:420px"></section>
+ <section>${FST()}</section>`);
+ /* the candles fade once you scroll past the opening screen, so panels stay readable */
+ const tr=document.getElementById('tr'),fade=()=>{if(location.hash.replace(/^#\/?/,'')!=''){document.body.classList.remove('hm-bg');if(tr)tr.style.opacity='';removeEventListener('scroll',fade);removeEventListener('hashchange',fade);return}document.body.classList.add('hm-bg');if(tr)tr.style.opacity=String(Math.max(.4,.72-scrollY/(innerHeight*.8)))};addEventListener('scroll',fade,{passive:true});addEventListener('hashchange',fade);fade();
+ /* real social proof only: people on the public leaderboard, shown once there are HPROOF_MIN or more */
+ try{const LBH=v=>fetch(QAUTH.url+'/rest/v1/'+v+'?select=nickname',{method:'HEAD',headers:{apikey:QAUTH.key,Prefer:'count=exact',Range:'0-0'}});LBH('leaderboard_public').then(r=>r.status==404?LBH('leaderboard'):r).then(r=>{const n=+((r.headers.get('content-range')||'').split('/')[1]||0),f=document.querySelector('.hm .fine');
+  if(n>=HPROOF_MIN&&f&&!document.querySelector('.hm .proof'))f.insertAdjacentHTML('beforebegin',`<div class="proof"><b>${n.toLocaleString('en-US')}</b> people have joined Quantera’s learning leaderboard. <a href="#/leaderboard">See this week’s top learners →</a></div>`)}).catch(()=>{})}catch(e){}
+ const P=$('#hml'),V=$('#hmv'),drop=el=>{if(el&&el.parentNode)el.parentNode.removeChild(el)};
+ jf('/api/news?symbols=SPY,QQQ,NVDA,AAPL,MSFT,AMZN').then(({ok,b})=>{const N=$('#hmn');if(!N||!ok||!b||!(b.articles||[]).length)return;const ago=t=>{const m=Math.max(1,Math.round((Date.now()-new Date(t))/6e4));return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};N.querySelector('.hm-news').innerHTML=[...b.articles].sort((x,y)=>(!!y.image)-(!!x.image)).slice(0,3).map(a=>`<a class="pan" href="${esc(safeHref(a.url))}" target="_blank" rel="noopener">${NIMG(a)}<div><b>${esc(a.title)}</b><small>${esc(a.source||'')} · ${ago(a.publishedAt)}${(a.symbols||[]).slice(0,2).map(x=>x.changePct==null?'':` · ${esc(x.symbol)} <span class="${x.changePct>=0?'up':'dn'}">${x.changePct>=0?'+':'−'}${fmt(Math.abs(x.changePct),2)}%</span>`).join('')}</small></div></a>`).join('');N.style.display=''}).catch(()=>{});
+ jf('/api/markets').then(({ok,b})=>{if(!document.body.contains(P))return;if(!ok||!b){P.querySelector('.hl-h span').textContent='Live prices are unavailable right now.';drop(V);return}
+  const NM={'^GSPC':'S&P 500','^NDX':'Nasdaq 100','^DJI':'Dow Jones','^RUT':'Russell 2000'},R=[];
+  (b.indices||[]).forEach(i=>{if(i.level&&NM[i.levelSymbol])R.push({n:NM[i.levelSymbol],h:'#/asset/'+encodeURIComponent(i.symbol),p:i.level,c:i.levelChangePct,s:i.levelSpark})});
+  (b.crypto||[]).slice(0,1).forEach(c=>R.push({n:c.name+' (24h)',h:'#/asset/'+c.from+'-USD',p:c.rate,c:c.changePct,s:c.spark,d:'$'}));
+  (b.assets||[]).filter(a=>a.symbol=='GC=F').forEach(a=>R.push({n:'Gold',h:'#/asset/GC%3DF',p:a.price,c:a.changePct,d:'$'}));
+  const t=b.updated?new Date(b.updated).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+  P.innerHTML=`<div class="hl-h"><b>Markets today</b><span><span class="dot"></span>Live${t?' · updated '+t:''}</span></div>`+R.slice(0,6).map(r=>`<a href="${r.h}"><span class="n">${esc(r.n)}</span><span class="p">${r.d||''}${fmt(r.p,2)}${HCH(r.c)}</span>${HSP(r.s,r.c>=0?'var(--up)':'var(--dn)')}</a>`).join('')+
+   `<div class="hl-f"><span>Prices from Finnhub and Yahoo Finance. Some are delayed up to 15 minutes.</span><a href="#/markets">All markets →</a></div>`;
+  const M=b.movers;if(M&&(M.gainers||[]).length){const L=a=>a.slice(0,4).map(x=>`<a href="#/asset/${encodeURIComponent(x.symbol)}"><span class="nm"><b>${esc(x.symbol)}</b> <span class="mu">${esc(HNM(x.name||''))}</span></span><span class="p">$${fmt(x.price,2)}${HCH(x.changePct)}</span></a>`).join('');
+   V.querySelector('.hm-mv').innerHTML=`<h3>Up the most</h3>${L(M.gainers)}<h3>Down the most</h3>${L(M.losers||[])}`}else drop(V)
+ }).catch(()=>{P.querySelector('.hl-h span').textContent='Live prices are unavailable right now.';drop(V)});
+  const city=document.getElementById('city'),io=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){io.disconnect();city.style.minHeight='';MAP3D(city)}},{rootMargin:'200px'});io.observe(city)};
 
 /* The 3D market map: the largest companies by sector. On the Markets page (its "Breadth & map" tab); drawn when first seen. */
 const MAP3D=city=>{const drop=el=>{if(el&&el.parentNode)el.parentNode.removeChild(el)};
@@ -2814,7 +2872,18 @@ const MAP3D=city=>{const drop=el=>{if(el&&el.parentNode)el.parentNode.removeChil
 /* ===== v44: opening page with the wordmark back, a clearer company map, and Apple-style interface pieces in Quantera's gold ===== */
 document.head.insertAdjacentHTML('beforeend','<style id="v44">'+
 /* opening page */
+'body.cine.hm-bg #tr{display:block!important}body.cine.hm-bg #m{overflow-x:clip}:root[data-theme="light"] body.cine.hm-bg #tr{filter:opacity(.45)}.hm{padding-top:0!important}.hm .pan{background:rgba(var(--bgc),.9)!important}'+
+'.hm-open::before{content:"";position:absolute;top:0;bottom:0;left:-50vw;right:-50vw;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 55% 62% at 38% 56%,rgba(var(--bgc),.86),rgba(var(--bgc),.5) 62%,rgba(var(--bgc),.12))}'+
+'.hm-open{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:min(calc(100svh - 64px),900px);padding:120px 0 72px}'+
+'.hmk{font:300 clamp(64px,12.5vw,184px)/.92 Fraunces,Georgia,serif!important;letter-spacing:-.035em!important;margin:0 0 26px!important;color:var(--tx)}'+
+'.hm-open .lead{max-width:700px;font-size:clamp(17px,1.55vw,21px);color:rgba(var(--fgc),.82)}.hm-open .cta{margin-top:4px}'+
+'.hm-cue{position:absolute;left:0;bottom:22px;color:var(--mu);font-size:14px;animation:cu 1.8s infinite}.hm-cue:hover{color:var(--ac)}@media(prefers-reduced-motion:reduce){.hm-cue{animation:none}}'+
 '.proof{margin-top:16px;font-size:14px}.proof a,.hl-f a{color:var(--tx)}'+
+'body:not(.cine) #trv{display:none}'+
+'#m .hm>section>h2{font-family:Fraunces,Georgia,serif!important;font-weight:300!important}'+
+'.hm-two{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}'+
+'.hmv{padding:18px 18px 10px}.hmv .hm-mv{display:block}.hmv h3{margin:12px 0 2px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);font-weight:600}'+
+'.hmv a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--ln)}.hmv a:last-of-type{border-bottom:0}.hmv a:hover{background:rgba(var(--fgc),.03)}.hmv .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hmv .p{text-align:right;white-space:nowrap}.hmv .p small{margin-left:8px;display:inline}'+
 /* company map */
 '.cty{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}.cty .q3w{display:flex;flex-direction:column}.cty .q3w canvas{flex:1;min-height:clamp(320px,54vh,540px)}'+
 '.q3bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px 14px;font-size:12.5px}.q3bar .btn{margin:0;padding:6px 12px;font-size:13px}'+
@@ -2826,7 +2895,7 @@ document.head.insertAdjacentHTML('beforeend','<style id="v44">'+
 '.cpn .sn{font-size:14px;min-width:0}.cpn .sn small{display:block;color:var(--mu);font-size:11.5px;white-space:normal}'+
 '.cpn .sb{height:6px;border-radius:99px;background:var(--s2);position:relative;overflow:hidden}.cpn .sb i{position:absolute;top:0;bottom:0;left:0;border-radius:99px}.cpn .sb .u{background:var(--up)}.cpn .sb .d{background:var(--dn)}.cpn .sv{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}'+
 '.cpn-l{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:12px;color:var(--mu)}.cpn-l i{flex:1;height:8px;border-radius:99px;background:linear-gradient(90deg,rgba(var(--dnc),.95),rgba(var(--dnc),.22),rgba(var(--upc),.22),rgba(var(--upc),.95))}.cpn-n{font-size:12px;margin-top:10px;line-height:1.5}'+
-'@media(max-width:900px){.cty{grid-template-columns:1fr}.cty .q3w canvas{min-height:300px}}'+
+'@media(max-width:900px){.hm-open{padding:132px 0 64px;min-height:calc(100svh - 40px)}.hm-two,.cty{grid-template-columns:1fr}.cty .q3w canvas{min-height:300px}}'+
 /* Apple-style interface pieces, keeping the gold palette and fonts: frosted bars, flat rounded cards, pill controls, solid badges, filled inputs */
 'header{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid rgba(var(--fgc),.08)!important}body.cine header{background:transparent!important}'+
 'header::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(var(--bgc),.74);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}'+
@@ -2930,6 +2999,15 @@ const nw46=PAGES.news;PAGES.news=a=>{nw46(a);let lim=12,seen=0;
   more.style.display=items.length>lim?'':'none';more.textContent=`Show more stories (${Math.max(0,items.length-lim)} more)`};
  QWAIT(()=>document.getElementById('nl')&&[...document.getElementById('nl').children].some(c=>c.classList.contains('pan')),()=>{cap();const L=document.getElementById('nl');
   const mo=new MutationObserver(()=>{if(!document.body.contains(L)||!location.hash.startsWith('#/news')){mo.disconnect();return}cap()});mo.observe(L,{childList:true})})};
+
+/* Opening page: background scenes follow the sections, and the ticker scene uses live prices */
+window.BGTK=window.BGTK||[];
+const hm46=PAGES.home;PAGES.home=()=>{hm46();
+ jf('/api/markets').then(({ok,b})=>{if(!ok||!b)return;const T=[],NM={'^GSPC':'S&P 500','^NDX':'NASDAQ 100','^DJI':'DOW','^RUT':'RUSSELL'};(b.indices||[]).forEach(i=>i.level&&T.push({sym:NM[i.levelSymbol]||i.symbol,px:i.level,pc:i.levelChangePct}));(b.crypto||[]).forEach(c=>T.push({sym:c.from,px:c.rate,pc:c.changePct}));
+  (b.assets||[]).forEach(a=>T.push({sym:(a.name||a.symbol).toUpperCase().slice(0,12),px:a.price,pc:a.changePct}));const M=b.movers||{};[...(M.gainers||[]),...(M.losers||[]),...(M.active||[])].forEach(x=>T.push({sym:x.symbol,px:x.price,pc:x.changePct}));if(T.length>8)window.BGTK=T}).catch(()=>{});
+ const scenes=[['.hm-open','candles'],['#hm-now','ticker'],['.hm-do','network'],['#hmn','ribbons'],['#city','bars']];let cur='candles';
+ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(location.hash.replace(/^#\/?/,'')!=''){io.disconnect();return}es.forEach(e=>{if(e.isIntersecting){const m=e.target.dataset.bg;if(m&&m!=cur){cur=m;try{SETBG(m)}catch(x){}}}})},{rootMargin:'-45% 0px -45% 0px'});
+  setTimeout(()=>scenes.forEach(([q,m])=>{const el=document.querySelector(q);const s=el&&(el.closest('section')||el);if(s){s.dataset.bg=m;io.observe(s)}}),50)}};
 
 /* ===== v48: phone pass: bigger tap targets, scrolling chip rows, and a shorter Academy ===== */
 document.head.insertAdjacentHTML('beforeend','<style id="v48">'+
@@ -3042,6 +3120,11 @@ const QFAQ=[['Is Quantera free?','Yes. Everything on Quantera is free to use, th
  ['Do I need an account?','No. Your watchlist, paper portfolio, notes and lesson progress are saved in your browser. An optional free account copies them to every device you use. You must be 13 or older to create one.'],
  ['What do you do with my data?','As little as possible. We never sell your data and we show no ads. Page views are counted without cookies. If you create an account, we store your email address and a copy of your progress.'],
  ['I’m completely new. Where should I start?','Try the 3-minute lesson on compound interest, then open any company you know, like Apple, and read it in plain English. When you’re ready, make your first paper trade.']];
+const hm49=PAGES.home;PAGES.home=()=>{hm49();const hm=document.querySelector('.hm');if(!hm||document.getElementById('faq'))return;
+ const sec=document.createElement('section');sec.id='faq';sec.innerHTML=`<h2>Common questions</h2><p class="sub">The short answers. More detail is in our <a href="/privacy">privacy policy</a> and <a href="/terms">terms</a>.</p>
+  <div class="trust"><span><b>Free</b> to use</span><span><b>No ads</b></span><span>We <b>never sell</b> your data</span><span><b>No account</b> needed</span><span>Practice money, <b>real prices</b></span></div>
+  <div class="faq pan">${QFAQ.map((q,i)=>`<details${i==0?' open':''}><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('')}</div>`;
+ const last=[...hm.children].pop();hm.insertBefore(sec,last)};
 
 /* ---------- accessibility: label unnamed fields, make mouse-only controls keyboard-operable, focusable scroll areas ---------- */
 const A11Y=root=>{root=root||document;
