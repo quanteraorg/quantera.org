@@ -879,6 +879,15 @@ final class Providers {
         return by.size() == 1 ? by.get(0) : null;
     }
 
+    /** Runs slow network calls side by side, a few at a time so their answers don't fill the small server's memory. A parallel stream there runs only two
+     *  at once, shared by every visitor. One failure leaves the others alone. */
+    static <T> void each(Collection<T> items, int atOnce, java.util.function.Consumer<T> fn) {
+        java.util.concurrent.Semaphore turn = new java.util.concurrent.Semaphore(atOnce);
+        try (java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            for (T it : items) ex.submit(() -> { turn.acquireUninterruptibly(); try { fn.accept(it); } catch (RuntimeException ignored) {} finally { turn.release(); } });
+        }
+    }
+
     /** Common first names, to tell two people with the same surname apart. Names that are also everyday words (Will, Grant, May) are left out. */
     static final Set<String> FIRST_NAMES = Set.of(("aaron adam alan albert alex alexander amy andrea andrew andy angela ann anna anne anthony anil arthur barbara ben benjamin beth betty bill bob brad brian bruce carl carlos carol caroline catherine charles charlie "
             + "chris christina christine christopher craig cynthia dan daniel dara dave david deborah dennis diana diane don donald donna doug douglas ed edward elizabeth ellen elon emily emma eric erik evan frank fred gary george gina greg gregory harold harry heather "
@@ -928,7 +937,7 @@ final class Providers {
             }
             List<Object> wide = CACHE.get("nwide", 10 * 60_000L, () -> {
                 List<Object> all = Collections.synchronizedList(new ArrayList<>());
-                WIDE.parallelStream().forEach(s -> all.addAll(finnhubNews(s, "general", today.minusDays(7), today, 300)));
+                each(WIDE, 5, s -> all.addAll(finnhubNews(s, "general", today.minusDays(7), today, 300)));
                 return merge(new ArrayList<>(all), List.of(), 3000);
             });
             for (Object o : wide) if (mentions(map(o), who == null ? text : who)) out.add(o);
@@ -970,7 +979,7 @@ final class Providers {
                 List<String> qs = !text.isEmpty() ? List.of(text) : first != null ? Arrays.asList(symbols.split(",")).subList(0, Math.min(3, symbols.split(",").length))
                         : List.of("stock market", "Wall Street", "economy", "earnings", "Federal Reserve", "inflation", "oil prices", "gold price", "technology stocks", "AI stocks", "bank stocks", "IPO", "mergers acquisitions", "crypto", "European stocks", "Asian markets", "China economy", "trade tariffs");
                 List<Object> yn = java.util.Collections.synchronizedList(new ArrayList<>());
-                qs.parallelStream().forEach(q2 -> { try { yn.addAll(Yahoo.news(q2)); } catch (RuntimeException ignored) {} }); // in parallel: ~18 topic searches for the main feed
+                each(qs, 5, q2 -> yn.addAll(Yahoo.news(q2))); // in parallel: ~18 topic searches for the main feed
                 if (!text.isEmpty()) yn.removeIf(o -> Arrays.stream(text.split("\\s+")).noneMatch(w -> mentions(map(o), w))); // Yahoo guesses: "elon" gave Elong Power
                 more.addAll(yn);
             }
