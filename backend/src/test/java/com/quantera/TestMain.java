@@ -10,6 +10,9 @@ import java.util.concurrent.atomic.*;
 /** Runs the real server against FAKE Alpha Vantage / Marketaux / Anthropic servers. No keys or internet needed. */
 public class TestMain {
     static int pass = 0, fail = 0;
+    /** How long the fake news and price providers take to answer. */
+    static final java.util.concurrent.atomic.AtomicLong MX_DELAY_MS = new java.util.concurrent.atomic.AtomicLong(), QUOTE_DELAY_MS = new java.util.concurrent.atomic.AtomicLong();
+    static void slow(java.util.concurrent.atomic.AtomicLong ms) { if (ms.get() > 0) try { Thread.sleep(ms.get()); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
     static final List<String> upstreamCalls = Collections.synchronizedList(new ArrayList<>());
     static final java.util.concurrent.atomic.AtomicLong CRUMB_DELAY_MS = new java.util.concurrent.atomic.AtomicLong();
     static final Set<String> FAIL_DELETE = Collections.synchronizedSet(new HashSet<>());
@@ -78,10 +81,12 @@ public class TestMain {
             }
         });
         fake.createContext("/mx/news/all", ex -> {
+            slow(MX_DELAY_MS);
             upstreamCalls.add(ex.getRequestURI().toString());
             reply(ex, 200, "application/json", "{\"data\":[{\"uuid\":\"1\",\"title\":\"T\",\"snippet\":\"S\",\"url\":\"https://x.test\",\"source\":\"Src\",\"published_at\":\"2026-10-05T00:00:00Z\",\"entities\":[{\"symbol\":\"AAPL\",\"name\":\"Apple\",\"sentiment_score\":0.3},{\"symbol\":null,\"name\":\"x\"}]},{\"uuid\":\"bad1\",\"title\":\"Bad link\",\"snippet\":\"S\",\"url\":\"javascript:alert(1)\",\"source\":\"Src\",\"published_at\":\"2026-10-05T00:00:00Z\",\"entities\":[]}]}");
         });
         fake.createContext("/fh/quote", ex -> {
+            slow(QUOTE_DELAY_MS);
             String sy = ""; for (String q : ex.getRequestURI().getRawQuery().split("&")) if (q.startsWith("symbol=")) sy = q.substring(7);
             String tok = ""; for (String q : ex.getRequestURI().getRawQuery().split("&")) if (q.startsWith("token=")) tok = q.substring(6);
             upstreamCalls.add("finnhub " + sy + " token=" + tok);
@@ -225,6 +230,7 @@ public class TestMain {
         fake.createContext("/yh/v1/finance/trending/US", ex -> reply(ex, 200, "application/json", "{\"finance\":{\"result\":[{\"quotes\":[{\"symbol\":\"NVDA\"},{\"symbol\":\"NQ=F\"},{\"symbol\":\"MU\"}]}]}}"));
         fake.createContext("/yh/v1/finance/visualization", ex -> { upstreamCalls.add("yahoo ipo " + new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             reply(ex, 200, "application/json", "{\"finance\":{\"result\":[{\"documents\":[{\"columns\":[{\"id\":\"ticker\"},{\"id\":\"companyshortname\"},{\"id\":\"exchange_short_name\"},{\"id\":\"startdatetime\"},{\"id\":\"pricefrom\"},{\"id\":\"priceto\"},{\"id\":\"offerprice\"},{\"id\":\"currencyname\"},{\"id\":\"shares\"},{\"id\":\"dealtype\"}],\"rows\":[[\"NEWCO\",\"NewCo Inc\",\"NASDAQ\",\"2026-11-03T00:00:00.000Z\",18,20,null,\"USD\",10000000,\"EXPECTED\"],[\"9999.HK\",\"Asia Co\",\"HKSE\",\"2026-10-01T00:00:00.000Z\",null,null,12.5,\"HKD\",2000000,\"PRICED\"]]}]}]}}"); });
+        fake.setExecutor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()); // like real providers: a slow one doesn't hold up the others
         fake.start();
         String base = "http://127.0.0.1:" + fake.getAddress().getPort();
         System.setProperty("AV_BASE_URL", base + "/av"); System.setProperty("MARKETAUX_BASE_URL", base + "/mx"); System.setProperty("FINNHUB_BASE_URL", base + "/fh"); System.setProperty("TWELVEDATA_BASE_URL", base + "/td"); System.setProperty("GEMINI_BASE_URL", base + "/gm"); System.setProperty("ANTHROPIC_BASE_URL", base + "/an");
@@ -395,6 +401,20 @@ public class TestMain {
         Providers.searchStories("Someone Unknown");
         t("news search: uses the stories loaded ahead, asking no provider again", asked >= Providers.WIDE.size() && upstreamCalls.stream().filter(c -> c.startsWith("finnhub company-news")).count() == asked);
         System.clearProperty("FINNHUB_API_KEY"); Providers.CACHE.clear();
+        // A slow provider: the stories already found are shown, its own arrive for a later refresh, and it is only waited for when there is nothing else
+        System.setProperty("FINNHUB_API_KEY", "fh-test"); Providers.CACHE.clear(); Providers.wideNews(0); MX_DELAY_MS.set(3_500);
+        java.util.function.Function<List<Object>, String> titles = x -> x.stream().map(o -> String.valueOf(m(o).get("title"))).toList().toString();
+        long sw0 = System.nanoTime(); String quick = titles.apply(Providers.news("", "tesla deliveries", 300)); long quickMs = (System.nanoTime() - sw0) / 1_000_000;
+        t("news search: a slow provider doesn't hold back the stories found (" + quickMs + " ms)", quick.contains("Tesla deliveries beat") && quickMs < 3_400);
+        sw0 = System.nanoTime(); String lateOnly = titles.apply(Providers.searchFeed("Someone Unknown")); long waitedMs = (System.nanoTime() - sw0) / 1_000_000;
+        t("news search: with nothing found yet, it waits for the slow provider (" + waitedMs + " ms)", lateOnly.equals("[T]") && waitedMs >= 3_400);
+        int mxCalls = (int) upstreamCalls.stream().filter(c -> c.startsWith("/mx/")).count();
+        String later = titles.apply(Providers.searchFeed("tesla deliveries")); // the late answer was kept
+        t("news search: the late answer is kept and added next time, without asking again", later.contains("Tesla deliveries beat") && (later.contains("[T,") || later.contains(" T]") || later.contains(" T,")) && upstreamCalls.stream().filter(c -> c.startsWith("/mx/")).count() == mxCalls);
+        MX_DELAY_MS.set(0); QUOTE_DELAY_MS.set(3_000); Providers.CACHE.clear(); Providers.wideNews(0);
+        sw0 = System.nanoTime(); String noPrices = titles.apply(Providers.news("", "tesla deliveries", 300)); long pricesMs = (System.nanoTime() - sw0) / 1_000_000;
+        t("news search: slow share prices don't hold back the stories (" + pricesMs + " ms)", noPrices.contains("Tesla deliveries beat") && pricesMs < 2_900);
+        QUOTE_DELAY_MS.set(0); System.clearProperty("FINNHUB_API_KEY"); Providers.CACHE.clear();
         java.util.function.BiFunction<String, String, Boolean> namesake = (title, q) -> Providers.otherPerson(Json.obj("title", title, "summary", ""), q);
         t("news search: someone else with the same surname is dropped", namesake.apply("Trump would like to fire Lisa Cook", "Tim Cook") && namesake.apply("Fed's Lisa D. Cook speaks", "tim cook") && namesake.apply("Tim Cook visits a plant", "Lisa Cook"));
         t("news search: the person's own stories stay", !namesake.apply("Apple CEO Cook speaks", "Tim Cook") && !namesake.apply("Cook hails a milestone", "Tim Cook") && !namesake.apply("Timothy Cook to stay", "Tim Cook") && !namesake.apply("Tim Cook meets Lisa Cook", "Tim Cook")

@@ -974,10 +974,58 @@ final class Providers {
         return out;
     }
 
+    /** How long a search waits for slow providers once it has stories to show, and then for the share prices beside them. */
+    static final long SEARCH_WAIT_MS = 2_500, PRICE_WAIT_MS = 1_500;
+
+    /** One provider's part of a search, started at once on its own thread. A failure is an empty list; the time taken is noted for the log. */
+    private static java.util.concurrent.CompletableFuture<List<Object>> part(String who, Map<String, String> took, java.util.function.Supplier<List<Object>> fn) {
+        long t0 = System.nanoTime();
+        return java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            String how = "";
+            try { return fn.get(); }
+            catch (RuntimeException e) { how = "failed after "; return List.of(); }
+            finally { took.put(who, how + (System.nanoTime() - t0) / 1_000_000 + " ms"); }
+        }, Thread::startVirtualThread);
+    }
+
+    /** Stories for the words typed. Every provider is asked at the same time; after SEARCH_WAIT_MS the stories found so far are shown. Only a search with
+     *  nothing yet waits longer, so a slow provider never becomes "no stories". A late answer is still kept (see the caches), so the page's next
+     *  refreshes add it. A search that finds nothing is an empty list, not an outage. */
+    static List<Object> searchFeed(String text) {
+        long t0 = System.nanoTime();
+        Map<String, String> took = new java.util.concurrent.ConcurrentSkipListMap<>();
+        List<java.util.concurrent.CompletableFuture<List<Object>>> parts = new ArrayList<>();
+        parts.add(part("marketaux", took, () -> CACHE.get("nmx|" + text, 60 * 60_000L, () -> newsFetch("language=en&filter_entities=true&limit=50&countries=us&must_have_entities=true&published_after="
+                + java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(180) + "&search=" + URLEncoder.encode(text, StandardCharsets.UTF_8))))); // recent stories only
+        if (Yahoo.on()) parts.add(part("yahoo", took, () -> {
+            List<Object> yn = new ArrayList<>(Yahoo.news(text));
+            yn.removeIf(o -> Arrays.stream(text.split("\\s+")).noneMatch(w -> mentions(map(o), w))); // Yahoo guesses: "elon" gave Elong Power
+            return yn;
+        }));
+        parts.add(part("finnhub", took, () -> searchStories(text)));
+        var all = java.util.concurrent.CompletableFuture.allOf(parts.toArray(new java.util.concurrent.CompletableFuture[0]));
+        all.thenRun(() -> { long ms = (System.nanoTime() - t0) / 1_000_000; if (ms > SEARCH_WAIT_MS) System.out.println("Slow news search: " + took); }); // never the words searched for
+        try { all.get(SEARCH_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS); }
+        catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException e) { /* show what has arrived */ }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        while (true) {
+            var late = parts.stream().filter(f -> !f.isDone()).toArray(java.util.concurrent.CompletableFuture[]::new); // before collecting, so nothing arrives unseen
+            List<Object> got = new ArrayList<>();
+            for (var f : parts) if (f.isDone() && !f.isCompletedExceptionally()) got.addAll(f.join());
+            got.removeIf(o -> otherPerson(map(o), text));
+            if (!got.isEmpty() || late.length == 0 || Thread.currentThread().isInterrupted()) return merge(got, List.of(), 300);
+            try { java.util.concurrent.CompletableFuture.anyOf(late).join(); } catch (java.util.concurrent.CompletionException e) { /* counted as an empty answer */ }
+        }
+    }
+
     static List<Object> news(String symbols, String text, int limit) { return news(symbols, text, limit, 60_000L); }
 
     static List<Object> news(String symbols, String text, int limit, long ttlMs) {
         int lim = Math.min(Math.max(limit, 1), 300);
+        if (!text.isEmpty()) {
+            List<Object> found = CACHE.get("n" + symbols + "|" + text, ttlMs, () -> { List<Object> feed = fixSymbols(searchFeed(text)); remember(feed); return feed; });
+            return withMoves(new ArrayList<>(found.subList(0, Math.min(lim, found.size()))), PRICE_WAIT_MS);
+        }
         // One feed per query, built at full size and sliced, so the 10-, 60- and 300-article views share the work
         List<Object> base = CACHE.get("n" + symbols + "|" + text, ttlMs, () -> {
             String q = "language=en&filter_entities=true&limit=50";
@@ -986,11 +1034,10 @@ final class Providers {
             final String q0 = q;
             try {
                 // Marketaux's free plan allows 100 calls a day. The main feed gets nearly all its stories elsewhere, so it asks at most 12 times a day.
-                mx = CACHE.get("nmx" + symbols + "|" + text, (symbols.isEmpty() && text.isEmpty() ? 120 : 60) * 60_000L, () -> {
+                mx = CACHE.get("nmx" + symbols + "|" + text, (symbols.isEmpty() ? 120 : 60) * 60_000L, () -> {
                     String qq = q0;
                     if (!symbols.isEmpty()) return newsFetch(qq + "&symbols=" + URLEncoder.encode(symbols, StandardCharsets.UTF_8));
                     qq += "&countries=us&must_have_entities=true";
-                    if (!text.isEmpty()) return newsFetch(qq + "&published_after=" + java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(180) + "&search=" + URLEncoder.encode(text, StandardCharsets.UTF_8)); // recent stories only
                     List<Object> top = newsFetch(qq + "&domains=" + TOP_US_SOURCES); // important US news from major outlets first
                     return top.isEmpty() ? newsFetch(qq) : top;
                 });
@@ -998,21 +1045,18 @@ final class Providers {
             // More volume: Finnhub's market and company feeds, and Yahoo Finance news (also covers non-US companies and topics)
             List<Object> more = new ArrayList<>();
             String first = symbols.isEmpty() ? null : symbols.split(",")[0];
-            if (finnhubOn() && text.isEmpty() && (first == null || (!symbols.contains(",") && !Yahoo.isGlobal(first)))) {
+            if (finnhubOn() && (first == null || (!symbols.contains(",") && !Yahoo.isGlobal(first)))) {
                 more.addAll(finnhubNews(first));
                 if (first == null) more.addAll(finnhubNews(null, "merger"));
             }
             if (Yahoo.on()) {
-                List<String> qs = !text.isEmpty() ? List.of(text) : first != null ? Arrays.asList(symbols.split(",")).subList(0, Math.min(3, symbols.split(",").length))
+                List<String> qs = first != null ? Arrays.asList(symbols.split(",")).subList(0, Math.min(3, symbols.split(",").length))
                         : List.of("stock market", "Wall Street", "economy", "earnings", "Federal Reserve", "inflation", "oil prices", "gold price", "technology stocks", "AI stocks", "bank stocks", "IPO", "mergers acquisitions", "crypto", "European stocks", "Asian markets", "China economy", "trade tariffs");
                 List<Object> yn = java.util.Collections.synchronizedList(new ArrayList<>());
                 each(qs, 5, q2 -> yn.addAll(Yahoo.news(q2))); // in parallel: ~18 topic searches for the main feed
-                if (!text.isEmpty()) yn.removeIf(o -> Arrays.stream(text.split("\\s+")).noneMatch(w -> mentions(map(o), w))); // Yahoo guesses: "elon" gave Elong Power
                 more.addAll(yn);
             }
-            if (!text.isEmpty()) more.addAll(searchStories(text));
-            if (mx.isEmpty() && more.isEmpty() && err != null && text.isEmpty()) throw err; // a search that finds nothing is an empty list, not an outage
-            if (!text.isEmpty()) { mx = new ArrayList<>(mx); mx.removeIf(o -> otherPerson(map(o), text)); more.removeIf(o -> otherPerson(map(o), text)); }
+            if (mx.isEmpty() && more.isEmpty() && err != null) throw err;
             List<Object> feed = fixSymbols(merge(mx, more, 300));
             remember(feed);
             return feed;
@@ -1053,12 +1097,17 @@ final class Providers {
     }
 
     /** Adds today's price move to each tagged US stock ("AAPL +0.25%"). Only with Finnhub, so news never spends the small Alpha Vantage quota. */
-    static List<Object> withMoves(List<Object> articles) {
+    static List<Object> withMoves(List<Object> articles) { return withMoves(articles, 0); }
+    /** With a wait above 0, prices that take longer are left out this time; they are kept when they arrive, for a later refresh. */
+    static List<Object> withMoves(List<Object> articles, long waitMs) {
         if (!finnhubOn()) return articles;
         Set<String> want = new LinkedHashSet<>();
         for (Object a : articles) for (Object s : list(map(a).get("symbols"))) { String sym = str(map(s).get("symbol")); if (sym != null && US_TICKER.matcher(sym).matches() && want.size() < 20) want.add(sym); }
         Map<String, Map<String, Object>> q = new java.util.concurrent.ConcurrentHashMap<>();
-        each(want, 5, s -> q.put(s, quote(s, 5 * 60_000L)));
+        Runnable fetch = () -> each(want, 5, s -> q.put(s, quote(s, 5 * 60_000L)));
+        if (waitMs <= 0) fetch.run();
+        else try { if (!Thread.startVirtualThread(fetch).join(Duration.ofMillis(waitMs))) System.out.println("Slow prices for a news search: " + q.size() + " of " + want.size() + " ready after " + waitMs + " ms"); }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         List<Object> out = new ArrayList<>();
         for (Object a : articles) {
             Map<String, Object> copy = new LinkedHashMap<>(map(a));
