@@ -26,6 +26,7 @@ async function open(path, { w = 1440, h = 900, last = LAST, early = false } = {}
   p.over = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   return p;
 }
+const sharp = p => p.evaluate(() => [...document.querySelectorAll('#m canvas#tc')].every(c => !c.clientWidth || Math.abs(c.width - c.clientWidth * devicePixelRatio) <= 2));
 const jobs = [
   async function desktop() {
     const p = await open('#/asset/NVDA'); await p.waitForSelector('#qlb');
@@ -33,6 +34,7 @@ const jobs = [
     for (const [n, b] of Object.entries({ price, chart, range, figs, more, tease })) ok(b && b.b <= 900, `desktop: ${n} is on the first screen (${b && Math.round(b.b)})`);
     ok(figs.x >= chart.r && Math.abs(figs.t - chart.t) < 200, 'desktop: the figures sit beside the chart'); ok(story.t > chart.b && story.t < 1250, 'desktop: the last big move comes right after the chart: ' + Math.round(story.t));
     const cut = await p.evaluate(() => { const t = document.querySelector('.tvt'); return t.scrollWidth - t.clientWidth; }); ok(cut <= 1, `desktop: every chart button shows (${cut}px cut off)`);
+    ok(await sharp(p), 'the chart is drawn at its real width, not stretched');
     const t = await p.locator('#qlb').innerText();
     ok(/NVDA fell 5\.9% on November 24, 2026/.test(t) && /market explains about −1\.0%/.test(t) && /−4\.9% was the company: 2\.3 times/.test(t), 'the move is split into market and company: ' + t.slice(0, 160));
     ok(/still 14\.7% below where it started/.test(t) && /1\.8 times the usual number of shares/.test(t), 'what happened next, and the shares traded'); ok(/not proof of the cause/.test(t), 'it never claims a cause');
@@ -41,7 +43,7 @@ const jobs = [
     ok(await p.locator('#m .qrx-st').count() === 0 && (await p.locator('#m').innerText()).split('Quantera research on NVDA').length <= 2, 'nothing is shown twice');
     await p.evaluate(() => scrollTo(0, 0)); await p.click('#qlb1'); await p.waitForTimeout(900); ok(await p.evaluate(() => { const b = document.getElementById('qlb').getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0 && scrollY > 0; }), 'the short line scrolls to the full story');
     await p.getByRole('button', { name: '2 charts' }).click(); await p.waitForTimeout(1500); const [two, below] = await Promise.all(['#cg', '.kn'].map(p.box));
-    ok(two.r - two.x > 1000 && below.t > two.b && await p.over() <= 1, 'two charts take the full width, figures under them'); await p.getByRole('button', { name: '1 chart' }).click(); await p.waitForTimeout(600);
+    ok(two.r - two.x > 1000 && below.t > two.b && await p.over() <= 1, 'two charts take the full width, figures under them'); ok(await sharp(p), 'two charts: redrawn at their new width, not stretched'); await p.getByRole('button', { name: '1 chart' }).click(); await p.waitForTimeout(600);
     await p.evaluate(() => KTGO('fin', 1)); await p.waitForTimeout(700); ok(await p.over() <= 1 && !(await p.locator('#qlb').isVisible()), 'the Financials tab shows financials only');
     ok(!p.errs.length, 'desktop errors: ' + p.errs.join(' | ')); await p.context().close();
   },
