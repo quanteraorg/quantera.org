@@ -36,6 +36,8 @@ const CSS = `
 #m.asp:is(:not([data-tab]),[data-tab=overview]) #kna>.knr{grid-column:2;grid-row:7;gap:5px 16px;font-size:13px}
 #m.asp:is(:not([data-tab]),[data-tab=overview]) #kna>#qlb1{grid-column:2;grid-row:8}
 #m.asp:is(:not([data-tab]),[data-tab=overview]) .kn>div{padding:9px 12px;border-radius:12px}#m.asp:is(:not([data-tab]),[data-tab=overview]) .kn .kv{font-size:21px;margin:1px 0}#m.asp:is(:not([data-tab]),[data-tab=overview]) .kn .ks{font-size:12px;line-height:1.35}#m.asp:is(:not([data-tab]),[data-tab=overview]) .kn .skt{height:84px}
+/* two or four charts take the full width, with the figures in a row under them */
+#m.asp:is(:not([data-tab]),[data-tab=overview])>div:has(>#kna,>#knsk):has(#cg>:nth-child(2))>.g[style*="2fr 1fr"],#m.asp:is(:not([data-tab]),[data-tab=overview])>div:has(>#kna,>#knsk):has(#cg>:nth-child(2)) #kna>:is(.kn,.knr,#qlb1){grid-column:1/-1;grid-row:auto}#m.asp:is(:not([data-tab]),[data-tab=overview])>div:has(>#kna,>#knsk):has(#cg>:nth-child(2)) #kna>.kn{grid-template-columns:repeat(6,minmax(0,1fr))}
 }`;
 
 const cache = new Map<string, Promise<Last | null>>();

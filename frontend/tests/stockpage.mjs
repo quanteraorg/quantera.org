@@ -40,6 +40,8 @@ const jobs = [
     ok(await p.locator('#qsrc').isVisible() && /In simple terms/.test(await p.locator('#m').innerText()), 'source labels and the plain-English summary stay');
     ok(await p.locator('#m .qrx-st').count() === 0 && (await p.locator('#m').innerText()).split('Quantera research on NVDA').length <= 2, 'nothing is shown twice');
     await p.evaluate(() => scrollTo(0, 0)); await p.click('#qlb1'); await p.waitForTimeout(900); ok(await p.evaluate(() => { const b = document.getElementById('qlb').getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0 && scrollY > 0; }), 'the short line scrolls to the full story');
+    await p.getByRole('button', { name: '2 charts' }).click(); await p.waitForTimeout(1500); const [two, below] = await Promise.all(['#cg', '.kn'].map(p.box));
+    ok(two.r - two.x > 1000 && below.t > two.b && await p.over() <= 1, 'two charts take the full width, figures under them'); await p.getByRole('button', { name: '1 chart' }).click(); await p.waitForTimeout(600);
     await p.evaluate(() => KTGO('fin', 1)); await p.waitForTimeout(700); ok(await p.over() <= 1 && !(await p.locator('#qlb').isVisible()), 'the Financials tab shows financials only');
     ok(!p.errs.length, 'desktop errors: ' + p.errs.join(' | ')); await p.context().close();
   },
