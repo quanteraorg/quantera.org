@@ -1746,7 +1746,7 @@ TT.news=TT.news||['News','What is moving markets right now.'];
 const BIG25=a=>{const t=String(a.title||'').toLowerCase();return /\bbreaking\b|plunge|soar|crash|tumble|surge|halt|emergency|rate cut|rate hike|cuts rates|raises rates|\bwar\b|invasion|attack|default|bankrupt|recession|record high|sell-?off|resign|ousted|sanction|tariff/.test(t)};
 const nk25=x=>x.id||x.url||x.title;
 const nwPrev=PAGES.news;PAGES.news=arg=>{const q0=arg&&arg!='news'?arg:'';nwPrev(arg);if(!QLIVE.news)return;const old=document.getElementById('nl');if(!old)return;const L=old.cloneNode(false);old.replaceWith(L);
- const tick=/^\^?[A-Za-z0-9.=\-]{1,20}$/.test(q0)&&!/\s/.test(q0)&&(q0==q0.toUpperCase()||/[.=^]/.test(q0)),url='/api/news?limit=300'+(q0?(tick?'&symbols=':'&q=')+encodeURIComponent(q0):'');
+ const tick=/^\^?[A-Za-z0-9.=\-]{1,20}$/.test(q0)&&!/\s/.test(q0)&&(q0==q0.toUpperCase()||/[.=^]/.test(q0));let url='/api/news?limit=300'+(q0?(tick?'&symbols=':'&q=')+encodeURIComponent(q0):'');
  let A=[],seen=new Set(),fresh=[],n=30,upd=null,brk=null;
  const draw=()=>{if(!document.getElementById('nl'))return;const rest=A.filter(x=>!fresh.includes(x));
   L.innerHTML=(brk?`<div class="brk25"><span class="tag dn">Breaking</span><a href="${nLink(brk)}">${esc(brk.title)}</a><span class="mu" style="font-size:12px;margin-left:auto;white-space:nowrap">${esc(brk.source||'')} · ${nWhen(brk.publishedAt)}</span></div>`:'')
@@ -1754,12 +1754,12 @@ const nwPrev=PAGES.news;PAGES.news=arg=>{const q0=arg&&arg!='news'?arg:'';nwPrev
    +(fresh.length?`<h3 style="margin:6px 0 8px"><span class="new25">NEW</span>Just in</h3>${newsList(fresh)}<h3 style="margin:22px 0 8px">Earlier</h3>`:'')
    +newsList(rest.slice(0,n))+(n<rest.length?`<div style="text-align:center;margin-top:14px"><button class="btn" id="nmore">Show more stories (${rest.length-n} more)</button></div>`:'');
   const m=document.getElementById('nmore');if(m)m.onclick=()=>{n+=30;draw()}};
- const load=first=>jf(url).then(({ok,b})=>{if(!document.getElementById('nl'))return;if(!ok){if(first)L.innerHTML=EMPTY('Live news is temporarily unavailable. Check back soon.');return}upd=new Date();
+ const load=first=>jf(url).then(async r=>{/* a name typed in capitals looks like a ticker: when that finds nothing, search for the words */if(first&&tick&&/^[A-Z]{3,20}$/.test(q0)&&!(r.ok&&(r.b.articles||[]).length)){const r2=await jf('/api/news?limit=300&q='+encodeURIComponent(q0));if(r2.ok&&(r2.b.articles||[]).length){url='/api/news?limit=300&q='+encodeURIComponent(q0);return r2}}return r}).then(({ok,b})=>{if(!document.getElementById('nl'))return;if(!ok){if(first)L.innerHTML=EMPTY(q0?'We couldn’t search for “'+esc(q0)+'” just now. Try again in a minute, or use letters and numbers only.':'Live news is temporarily unavailable. Check back soon.');return}upd=new Date();
   const got=(b.articles||[]).filter(x=>x&&x.title);got.forEach(x=>{if(x.id)NEWSC[x.id]=x});
   if(first){A=got;got.forEach(x=>seen.add(nk25(x)))}else{const nw=got.filter(x=>!seen.has(nk25(x)));nw.forEach(x=>seen.add(nk25(x)));
    if(nw.length){fresh=[...nw,...fresh].slice(0,20);A=[...nw,...A];const b2=nw.find(BIG25);if(b2)brk=b2;qtoast(`<b>${nw.length} new stor${nw.length>1?'ies':'y'}</b><br>${esc(nw[0].title)}`);try{if(b2&&document.hidden&&window.Notification&&Notification.permission=='granted')new Notification('Quantera: breaking',{body:b2.title})}catch(e){}}}
   if(first){const recent=A.find(x=>BIG25(x)&&Date.now()-new Date(x.publishedAt)<3*3600e3);if(recent)brk=recent}
-  if(!A.length){L.innerHTML=EMPTY('No headlines found. Try another search.');return}draw()}).catch(()=>{if(first)L.innerHTML=EMPTY('News is unavailable right now.')});
+  if(!A.length){L.innerHTML=EMPTY(q0?'No recent business stories mention “'+esc(q0)+'”. Check the spelling, or search for their company.':'No headlines found. Try another search.');return}draw()}).catch(()=>{if(first)L.innerHTML=EMPTY('News is unavailable right now.')});
  L.innerHTML=EMPTY('Loading the latest headlines…');load(true);
  const t=setInterval(()=>{if(!document.getElementById('nl')){clearInterval(t);return}if(!document.hidden)load(false);else upd&&draw()},20000);const oh=stopHero;stopHero=()=>{oh();clearInterval(t)}};
 /* ===== v26a: Simple / Pro mode — chosen on the first visit (and at sign-up), saved to the account, switchable in the header ===== */

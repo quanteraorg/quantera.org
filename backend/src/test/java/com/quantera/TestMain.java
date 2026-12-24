@@ -373,6 +373,16 @@ public class TestMain {
         System.clearProperty("AI_PROVIDER"); System.clearProperty("GEMINI_API_KEY");
         t("explain: unknown lens -> 400", call(p, "POST", "/api/explain", "{\"lens\":\"hack\",\"title\":\"x\"}", ip()).code == 400);
         System.clearProperty("FINNHUB_API_KEY"); Providers.CACHE.clear();
+        t("news search: one person however the name is typed", "elon musk".equals(Providers.leader(" Elon  Musk")) && "elon musk".equals(Providers.leader("MUSK")) && "warren buffett".equals(Providers.leader("buffett")) && Providers.leader("cook book") == null && Providers.leader("page one") == null && Providers.leader("tan") == null);
+        Map<String, Object> sty = Json.obj("title", "Zoë Müller says Musk’s plan", "summary", "Elong Power rises");
+        t("news search: whole words only, in any order, with accents", Providers.mentions(sty, "müller zoë") && Providers.mentions(sty, "musk") && !Providers.mentions(sty, "elon") && !Providers.mentions(sty, "musk tesla") && !Providers.mentions(sty, " "));
+        r = get(p, "/api/news?q=tesla%20deliveries");
+        t("news search: found in company news without the limited provider", r.code == 200 && r.raw.contains("Tesla deliveries beat"));
+        System.setProperty("MARKETAUX_BASE_URL", base + "/nowhere");
+        r = get(p, "/api/news?q=Nobody%20Atall");
+        t("news search: nobody found is an empty list, never an outage", r.code == 200 && r.raw.contains("\"articles\":[]"));
+        System.setProperty("MARKETAUX_BASE_URL", base + "/mx");
+        t("news search: names with accents are allowed", get(p, "/api/news?q=Zo%C3%AB%20M%C3%BCller").code == 200);
         t("news bad search text -> 400", get(p, "/api/news?q=%3Cscript%3E").code == 400);
         r = get(p, "/api/markets");
         t("markets combines movers, index ETFs and crypto", r.code == 200 && d(m(l(m(m(r.body).get("movers")).get("gainers")).get(0)).get("changePct")) == 25 && d(m(l(m(m(r.body).get("movers")).get("losers")).get(0)).get("changePct")) == -33.3 && l(m(r.body).get("indices")).size() == 4 && d(m(l(m(r.body).get("crypto")).get(0)).get("rate")) == 65000.5);
@@ -533,9 +543,10 @@ public class TestMain {
                     Json.obj("title", "Rival falls on weak results", "url", "https://n.test/4", "source", "D", "publishedAt", "2026-11-10T15:00:00Z"),
                     Json.obj("title", "3 stocks to buy, including BigCo", "url", "https://n.test/5", "source", "E", "publishedAt", "2026-11-10T15:00:00Z"),
                     Json.obj("title", "BigCo results preview", "url", "https://n.test/6", "source", "F", "publishedAt", "2026-11-09T18:00:00Z"),
-                    Json.obj("title", "BigCo profit doubles", "url", "https://n.test/7", "source", "G", "publishedAt", "2026-11-09T21:30:00Z"));
+                    Json.obj("title", "BigCo profit doubles", "url", "https://n.test/7", "source", "G", "publishedAt", "2026-11-09T21:30:00Z"),
+                    Json.obj("title", "BigCo stock surges on earnings, guidance and a deal", "url", "https://n.test/8", "source", "H", "publishedAt", "2026-11-10T21:05:00Z"));
             List<Object> hl = Reaction.headlines(nw, "BIG", "BigCo Inc", "2026-11-09", "2026-11-10");
-            t("last big day: headlines name the company, come after the close before, and causes come first", hl.size() == 2 && String.valueOf(Support.map(hl.get(0)).get("title")).equals("BigCo shares jump after earnings") && String.valueOf(Support.map(hl.get(1)).get("title")).equals("BigCo profit doubles") && !Support.map(hl.get(0)).containsKey("score"));
+            t("last big day: headlines name the company, fall between the two closes, and causes come first", hl.size() == 2 && String.valueOf(Support.map(hl.get(0)).get("title")).equals("BigCo shares jump after earnings") && String.valueOf(Support.map(hl.get(1)).get("title")).equals("BigCo profit doubles") && !Support.map(hl.get(0)).containsKey("score"));
             List<Object> vb = new ArrayList<>(List.of(Json.obj("t", "2026-12-22", "v", 100.0), Json.obj("t", "2026-12-23", "v", 999.0)));
             Providers.dropEarlyVolume(vb, wed.plusDays(1));
             boolean kept = Support.map(vb.get(1)).get("v") != null; Providers.dropEarlyVolume(vb, wed.withHour(20));

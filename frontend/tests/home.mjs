@@ -78,6 +78,16 @@ const jobs = [
     }
     await p.evaluate(() => { location.hash = '#/markets'; }); await p.waitForTimeout(1200); await p.locator('.qtabs button', { hasText: 'Breadth' }).click(); await p.evaluate(() => document.getElementById('city').scrollIntoView()); ok(await p.see('#city .q3w canvas'), 'the 3D map is on Markets'); ok(!p.errs.length, 'trade and map errors: ' + p.errs.join('; '));
   },
+  async function newsSearch() {
+    // Searching the news for a person: stories, a plain "none found", and a busy provider each say something true
+    const p = await open('#/markets'); const asked = [], art = { id: 'fh1', title: 'Elon Musk speaks', summary: '', url: 'https://news.test/1', source: 'Test', publishedAt: new Date().toISOString(), symbols: [] };
+    await p.route('**/api/news**', r => { const u = new URL(r.request().url()), q = u.searchParams.get('q') || '', s = u.searchParams.get('symbols') || ''; asked.push(q ? 'q=' + q : 's=' + s);
+      return r.fulfill(/busy/i.test(q) ? { status: 429, contentType: 'application/json', body: '{"error":"limit"}' } : J({ articles: /musk/i.test(q) ? [art] : [] })); });
+    const at = async (h, re) => { await p.evaluate(x => { location.hash = x; }, h); return p.waitForFunction(x => new RegExp(x).test(document.getElementById('nl')?.innerText || ''), re, { timeout: 8000 }).then(() => true, () => false); };
+    ok(await at('#/news/Elon%20Musk', 'Elon Musk speaks'), 'news: a person search shows stories'); ok(await at('#/news/MUSK', 'Elon Musk speaks') && asked.includes('q=MUSK'), 'news: a name in capitals is searched as words too');
+    ok(await at('#/news/Nobody%20Atall', 'No recent business stories mention “Nobody Atall”'), 'news: nothing found is said plainly'); ok(await at('#/news/Busy%20Person', 'couldn’t search for “Busy Person”'), 'news: a failed search is not called an outage');
+    ok(!p.errs.length, 'news errors: ' + p.errs.join('; ')); await p.context().close();
+  },
 ];
 for (let i = 0; i < jobs.length; i += 2) await Promise.all(jobs.slice(i, i + 2).map(f => f().catch(e => fails.push(f.name + ': ' + e.message.split('\n')[0]))));
 await br.close();

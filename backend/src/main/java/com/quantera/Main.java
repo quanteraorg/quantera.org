@@ -60,7 +60,7 @@ public final class Main {
 
     static final Map<String, Route> ROUTES = new LinkedHashMap<>();
     static final RateLimiter LIMITER = new RateLimiter();
-    static final Pattern NEWS_SYMBOLS = Pattern.compile("^[A-Z0-9.,\\-]{1,80}$"), NEWS_TEXT = Pattern.compile("^[\\w\\s.&'\\-]{1,60}$");
+    static final Pattern NEWS_SYMBOLS = Pattern.compile("^[A-Z0-9.,\\-]{1,80}$"), NEWS_TEXT = Pattern.compile("^[\\p{L}\\p{M}\\p{N}_\\s.,&'’\\-]{1,60}$");
     static final List<String> INDEX = List.of("SPY", "QQQ", "DIA", "IWM"); // ETFs tracking the S&P 500, Nasdaq 100, Dow and Russell 2000
 
     static String symbol(Req r) {

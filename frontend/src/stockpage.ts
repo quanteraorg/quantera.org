@@ -57,7 +57,7 @@ function story(s: string, l: Last): string {
   const vol = e.volumeVsAverage != null && e.volumeVsAverage >= 1.5 ? ` About ${e.volumeVsAverage.toFixed(1)} times the usual number of shares changed hands.` : '';
   const news = l.headlines.length
     ? `<h3>In the news that day</h3><ul>${l.headlines.map(h => `<li><a href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a>${h.source ? ` <small>${esc(h.source)}</small>` : ''}</li>`).join('')}</ul>`
-    : `<h3>In the news that day</h3><p style="margin:0">We have no headline naming ${esc(s)} from that day, so we can’t say what was behind it.</p>`;
+    : `<h3>In the news that day</h3><p style="margin:0">We have no headline naming ${esc(s)} from before that day’s close, so we can’t say what was behind it.</p>`;
   return `<h2>Last big move, explained</h2>
     <p class="qlb-t">${esc(s)} ${up ? 'rose' : 'fell'} <b class="${tone(e.move)}">${Math.abs(e.move).toFixed(1)}%</b> on ${esc(day(e.day0))}. The whole market explains about ${pct(e.market)}. The other <b>${pct(e.abnormal)}</b> was the company: ${z} times the size of its normal day.</p>
     ${bars({ companies: [{ symbol: s, name: day(e.day0), day0: e.day0, prevClose: 0, close: 0, estimationDays: 120, beta: null, namedInHeadline: true, move: e.move, market: e.market, abnormal: e.abnormal, typicalDay: e.typicalDay, sigmas: e.sigmas }] })}
