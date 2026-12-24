@@ -6,7 +6,7 @@
 // - A browser-tab title and description for every page (they were all the same before).
 import { library } from './library';
 import { turnstileToken } from './turnstile';
-import { fillHome } from './homepage';
+import { mountHero3d } from './hero3d';
 
 // ---------- About: founders ----------
 // To add an approved photo: put it in frontend/public/founders/ (about 800×600, JPEG or WebP, under 120 KB) and set
@@ -76,6 +76,15 @@ html[data-theme=light] .qfo-ph.empty{background:radial-gradient(120% 90% at 50% 
 @media (prefers-reduced-motion:reduce){.qfo-card{transition:none}.qfo-card:hover{transform:none}}`;
 
 const CSS = `
+.qh-desk{margin:8px 0 8px}.qh-desk>h2{margin:0}.qh-desk>.sub{margin:4px 0 16px}
+.qh-grid{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px}
+@media (max-width:980px){.qh-grid{grid-template-columns:1fr}}
+.qh-card{display:flex;flex-direction:column;gap:8px;border:1px solid var(--ln);border-radius:16px;padding:20px 22px;background:var(--s1);color:inherit;text-decoration:none;transition:border-color .15s}
+a.qh-card:hover{border-color:rgba(var(--acc),.55)}
+.qh-card small{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac,#c8a96a);font-weight:600}
+.qh-card b{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(20px,1.9vw,25px);line-height:1.25}
+.qh-card p{margin:0;color:var(--mu);font-size:14.5px;line-height:1.55}.qh-card .go{margin-top:auto;padding-top:6px;font-size:14px;color:var(--tx)}
+.qh-card ul{margin:0;padding-left:18px;color:var(--mu);font-size:14px;line-height:1.6}
 .qh-nl{display:grid;grid-template-columns:1fr minmax(0,420px);gap:20px;align-items:center;border:1px solid var(--ln);border-radius:16px;padding:22px 24px;background:var(--s1)}
 .qh-nl h3{margin:0 0 4px;font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:24px}.qh-nl p{margin:0;color:var(--mu);font-size:14.5px}
 .qh-nl form{display:flex;gap:8px;flex-wrap:wrap}.qh-nl input.nm{flex:0 1 170px}.qh-nl input{flex:1;min-width:0;font:inherit;font-size:14px;padding:10px 12px!important}
@@ -90,6 +99,27 @@ const CSS = `
 ${FOUNDERS_CSS}`;
 
 // ---------- homepage ----------
+async function desk(hm: HTMLElement): Promise<void> {
+  const open = hm.querySelector('.hm-open'); if (!open || hm.querySelector('.qh-desk')) return;
+  const sec = document.createElement('section'); sec.className = 'qh-desk qin'; // qin: shown straight away (the homepage's scroll-reveal hides sections until revealed)
+  sec.innerHTML = `<h2>From the research desk</h2><p class="sub">Original studies and the questions behind them. <a href="#/research">All research →</a></p>
+    <div class="qh-grid"><a class="qh-card" id="qhst" href="#/research"><small>Latest study</small><b>Loading…</b></a>
+    <a class="qh-card" href="#/insights/NVDA,AMD,SMCI,AVGO@2026-08-26T21:00:00Z"><small>Insights</small><b>Same results, different reactions</b><p>Nvidia's results on August 26 moved chip stocks by very different amounts. See how much of each move was the whole market, how unusual it was for each stock, and what usually explains the gap.</p><span class="go">Compare the reactions →</span></a>
+    <a class="qh-card" href="#/about"><small>How we work</small><b>No source, no number</b><ul><li>Primary sources first: SEC filings and official releases</li><li>Facts and interpretation labeled separately</li><li>Every calculation re-run before publication</li></ul><span class="go">About Quantera Research →</span></a></div>`;
+  open.after(sec);
+  try {
+    const lib = await library(), a = lib.articles[0], c = sec.querySelector('#qhst') as HTMLAnchorElement;
+    if (a && c) { c.href = `#/research/${a.slug}`; c.innerHTML = `<small>Latest study · ${esc(a.category)}</small><b>${esc(a.title)}</b><p>${esc(a.dek)}</p><span class="go">Read the study →</span>`; }
+  } catch { const c = sec.querySelector('#qhst'); if (c) c.innerHTML = '<small>Research</small><b>Browse the research library</b><span class="go">Open →</span>'; }
+}
+
+function newsletter(hm: HTMLElement): void {
+  const faq = hm.querySelector('#faq'); if (!faq || hm.querySelector('.qh-nl')) return;
+  const sec = document.createElement('section'); sec.className = 'qin'; sec.style.marginBottom = '8px';
+  faq.before(sec);
+  newsletterForm(sec, 'home');
+}
+
 /** The research-updates sign-up, used on the homepage and in Settings → Updates. */
 export function newsletterForm(sec: HTMLElement, source: string): void {
   sec.innerHTML = `<div class="qh-nl"><div><h3>New research, by email</h3><p>One short email when we publish a new study. No spam, no selling your address, unsubscribe any time.</p></div>
@@ -110,6 +140,14 @@ export function newsletterForm(sec: HTMLElement, source: string): void {
   };
 }
 
+
+function home(): void {
+  const hm = document.querySelector<HTMLElement>('#m .hm'); if (!hm) return;
+  const open = hm.querySelector<HTMLElement>('.hm-open'); if (open) mountHero3d(open);
+  desk(hm); newsletter(hm);
+  const doHead = [...hm.querySelectorAll('section > h2')].find(h => /What you can do here/.test(h.textContent || ''));
+  if (doHead) { doHead.textContent = 'Tools for your own research'; const sub = doHead.nextElementSibling; if (sub?.classList.contains('sub')) sub.textContent = 'Free to use, no account needed.'; }
+}
 
 // ---------- About ----------
 // The router replaces each page's first h2 (and the paragraph after it) with its own page header; the empty h2
@@ -149,7 +187,7 @@ function about(): void {
 
 // ---------- titles for every page ----------
 const TITLES: Record<string, [string, string]> = {
-  '': ['Quantera: see why stocks move', 'See how much of a stock’s move was the market and how much was the company. Free, and built by students.'],
+  '': ['Quantera Research: same news, different world', 'Student-led research into how companies and markets react to the news, with free tools to check it yourself: SEC financials, reaction analysis, charts and an Academy.'],
   markets: ['Markets today', 'Indexes, movers, sectors and the economy, with the data source and time on every figure.'],
   world: ['World markets', 'Stock markets in 44 countries, with currencies and commodities.'],
   news: ['Market news, explained', 'Headlines with the companies they move and a plain-English explanation of why it matters.'],
@@ -200,8 +238,8 @@ export function initHome(): void {
     if (id) setTimeout(() => { const el = document.getElementById(id); if (el) { el.style.scrollMarginTop = '120px'; el.scrollIntoView({ block: 'start' }); } }, 120);
   };
   const main = document.getElementById('m');
-  if (main) { let t = 0; new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(fillHome, 20); }).observe(main, { childList: true }); }
-  fillHome();
+  if (main) { let t = 0; new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(home, 20); }).observe(main, { childList: true }); }
+  home();
   window.addEventListener('hashchange', () => setTimeout(setMeta, 0));
   setMeta();
 }

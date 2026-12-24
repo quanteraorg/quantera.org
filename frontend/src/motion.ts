@@ -90,9 +90,9 @@ function drawIn(path: SVGPathElement): void {
   setTimeout(() => { path.style.strokeDasharray = ''; path.style.strokeDashoffset = ''; path.style.transition = ''; }, 1100);
 }
 
-const COUNT_SEL = '.big,.hl .p,.hmv .p,.cpn-h b,.mchr b';
-const REVEAL_SEL = '.hm section,.body>.pan,.body>.g>.pan,.faq details';
-const SPOT_SEL = '.pan.card,.cpn,.hl,.hmv';
+const COUNT_SEL = '.big,.hl .p,.hmv .p,.cpn-h b,.mchr b,.hm-facts b';
+const REVEAL_SEL = '.hm section,.body>.pan,.body>.g>.pan,.hm-do>a,.hm-do2>a,.hm-news>a,.faq details,#nl>.pan';
+const SPOT_SEL = '.hm-do>a,.hm-do2>a,.hm-news>a,.pan.card,.cpn,.hl,.hmv';
 
 let io: IntersectionObserver | null = null;
 function observe(root: ParentNode): void {
