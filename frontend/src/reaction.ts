@@ -73,7 +73,7 @@ export function bars(r: Pick<Res, 'companies'>): string {
     const segs: string[] = [];
     if (c.market == null || c.abnormal == null || c.typicalDay == null || c.sigmas == null) { // the move can't be split: show it whole, and say why
       const a = X(0), b = X(c.move);
-      return `<div class="qrx-b"><div class="nm"><b><a href="#/asset/${enc(c.symbol)}">${esc(c.symbol)}</a></b><small title="${esc(c.name)}">${esc(c.name)} · ${cap(c.marketCap)} today</small></div>
+      return `<div class="qrx-b"><div class="nm"><b><a href="#/asset/${enc(c.symbol)}">${esc(c.symbol)}</a></b><small title="${esc(c.name)}">${esc(c.name)}${c.marketCap == null ? '' : ` · ${cap(c.marketCap)} today`}</small></div>
       <div class="qrx-trk" role="img" aria-label="${esc(c.symbol)}: moved ${sgn(c.move)}; not split into market and company-specific parts"><div class="qrx-zero" style="left:50%"></div><div class="qrx-seg m" style="left:${Math.min(a, b)}%;width:${Math.max(0.4, Math.abs(b - a))}%" title="Total move ${sgn(c.move)}"></div></div>
       <div class="val ${c.move >= 0 ? 'up' : 'dn'}">${sgn(c.move)}<small>not split: ${esc(c.abnormalReason || 'not measurable')}</small></div></div>`;
     }
@@ -81,7 +81,7 @@ export function bars(r: Pick<Res, 'companies'>): string {
     const m0 = X(0), m1 = X(c.market), a1 = X(c.market + c.abnormal);
     if (Math.abs(c.market) > 0.01) segs.push(`<div class="qrx-seg m" style="left:${Math.min(m0, m1)}%;width:${Math.abs(m1 - m0)}%" title="Market part ${sgn(c.market)}"></div>`);
     segs.push(`<div class="qrx-seg ${c.abnormal >= 0 ? 'up' : 'dn'}" style="left:${Math.min(m1, a1)}%;width:${Math.max(0.4, Math.abs(a1 - m1))}%" title="Company-specific ${sgn(c.abnormal)}"></div>`);
-    return `<div class="qrx-b"><div class="nm"><b><a href="#/asset/${enc(c.symbol)}">${esc(c.symbol)}</a></b><small title="${esc(c.name)}">${esc(c.name)} · ${cap(c.marketCap)} today</small></div>
+    return `<div class="qrx-b"><div class="nm"><b><a href="#/asset/${enc(c.symbol)}">${esc(c.symbol)}</a></b><small title="${esc(c.name)}">${esc(c.name)}${c.marketCap == null ? '' : ` · ${cap(c.marketCap)} today`}</small></div>
       <div class="qrx-trk" role="img" aria-label="${esc(c.symbol)}: moved ${sgn(c.move)}; market part ${sgn(c.market)}, company-specific ${sgn(c.abnormal)}; normal day ±${fmt(c.typicalDay, 1)}%">
         <div class="qrx-band" style="left:${X(-c.typicalDay)}%;width:${X(c.typicalDay) - X(-c.typicalDay)}%"></div><div class="qrx-zero" style="left:50%"></div>${segs.join('')}</div>
       <div class="val ${c.move >= 0 ? 'up' : 'dn'}">${sgn(c.move)}<small>${fmt(Math.abs(c.sigmas), 1)}× normal</small></div></div>`;

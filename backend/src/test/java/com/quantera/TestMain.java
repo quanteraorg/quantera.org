@@ -654,6 +654,8 @@ public class TestMain {
             t("feedback API: POST only", call(p, "GET", "/api/feedback", null, ip()).code == 405);
         }
         {
+            t("seo: a stock's description joins only the figures it has", Seo.stockDescription("Acme", "ACM", "market cap $5.0B", null, "revenue $1.0B in the latest full year").equals("Acme (ACM) stock: market cap $5.0B, revenue $1.0B in the latest full year. Financials, analyst targets and a plain-English summary.")
+                    && Seo.stockDescription("Acme", "ACM", null, "P/E 12.0", null).startsWith("Acme (ACM) stock: P/E 12.0. Fin") && Seo.stockDescription("Acme", "ACM", null, null, null).startsWith("Acme (ACM) stock. Fin"));
             String line = Seo.asOfLine("2026-11-14T21:00:00Z", "2026-11-16T01:20:00Z", "2026-09-30", "2025-12-31");
             t("stock page dates: price in New York time, company periods, fetch time in UTC (not the page-build date)",
                     line.contains("Price as of 14 Nov 2026, 4:00 pm New York time") && line.contains("quarter ended Sep 2026") && line.contains("full year ended Dec 2025") && line.contains("Data fetched 16 Nov 2026, 1:20 am UTC"));

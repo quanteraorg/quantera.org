@@ -207,7 +207,7 @@ async function companyLinks(): Promise<void> {
   const host = m.querySelector('.ws') || m; if (!host.isConnected || m.querySelector('.qcr') || !m.querySelector('.big')) return;
   const L: [string, string][] = [['pe', 'The P/E ratio'], ['income', 'Reading an income statement'], ['cashflow', 'Cash flow and free cash flow'], ['ratios', 'Financial ratios'], ['dcf', 'Build a DCF']];
   m.insertAdjacentHTML('beforeend', `<div class="qcr" role="complementary" aria-label="Research and lessons for ${esc(sym)}"><div class="qx-two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px">
-    <div><h3>Quantera research on ${esc(sym)}</h3>${rs.length ? `<ul>${rs.map(x => `<li><a href="#/research/${esc(x.slug)}">${esc(x.title)}</a> <span class="mu" style="font-size:12.5px">${esc((x as { classification?: string }).classification || 'Research')} · ${esc(when(x.date))}</span></li>`).join('')}</ul>` : `<p class="mu" style="margin:0">No Quantera study covers ${esc(sym)} yet. <a href="#/insights">Compare its reaction to news</a> or <a href="javascript:void 0" onclick="QFB_('company')">request one</a>.</p>`}</div>
+    ${rs.length ? '' /* the studies are already listed higher on the page */ : `<div><h3>Quantera research on ${esc(sym)}</h3><p class="mu" style="margin:0">No Quantera study covers ${esc(sym)} yet. <a href="#/insights">Compare its reaction to news</a> or <a href="javascript:void 0" onclick="QFB_('company')">request one</a>.</p></div>`}
     <div><h3>Understand these numbers</h3><ul>${L.map(([id, t]) => `<li><a href="#/lesson/${id}">${t}</a></li>`).join('')}</ul></div></div></div>`);
 }
 

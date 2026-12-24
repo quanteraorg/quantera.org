@@ -19,7 +19,8 @@
     "signin": "node signin.mjs",
     "labels": "node labels.mjs",
     "menus": "node menus.mjs",
-    "home": "node home.mjs"
+    "home": "node home.mjs",
+    "stockpage": "node stockpage.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.2",

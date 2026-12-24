@@ -37,7 +37,7 @@ function table(sym: string, b: Bar[]): string {
       const ch = prev && prev.c ? (r.c / prev.c - 1) * 100 : NaN;
       const cls = Number.isFinite(ch) ? (ch > 0 ? 'up' : ch < 0 ? 'dn' : '') : '';
       const chs = Number.isFinite(ch) ? (ch > 0 ? '+' : ch < 0 ? '−' : '') + Math.abs(ch).toFixed(2) + '%' : '—';
-      return `<tr><th scope="row">${d(r.t)}</th><td>${n(r.o)}</td><td>${n(r.h)}</td><td>${n(r.l)}</td><td>${n(r.c)}</td><td class="${cls}">${chs}</td><td>${Number.isFinite(r.v) ? fmt(r.v, 0) : '—'}</td></tr>`;
+      return `<tr><th scope="row">${d(r.t)}</th><td>${n(r.o)}</td><td>${n(r.h)}</td><td>${n(r.l)}</td><td>${n(r.c)}</td><td class="${cls}">${chs}</td><td>${r.v > 0 ? fmt(r.v, 0) : '—'}</td></tr>`;
     })
     .join('')}</tbody></table></div>
 <p class="mu qcts">${srcLine(sym)}</p>`;

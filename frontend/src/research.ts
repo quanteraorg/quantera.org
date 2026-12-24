@@ -7,7 +7,7 @@
 // 3. A Research tab on each stock page joins the company's competitors (side by side), a valuation snapshot,
 //    a five-year financial snapshot from SEC filings, and the user's own thesis (bull case, bear case, assumptions).
 
-import { stockMove } from './homepage';
+import { lastBigMove } from './stockpage';
 import { dcf, impliedGrowth, startingInputs, type St } from './valuation';
 
 declare const KTB: [string, string][];
@@ -265,7 +265,7 @@ export function initResearch(): void {
     methods();
     sources(s);
     studies(s);
-    void stockMove(s);
+    void lastBigMove(s);
     // the tab bar may have been drawn before this module loaded: add the Research tab if it's missing
     const bar = main.querySelector('.ktabs');
     if (bar && !bar.querySelector('[data-k=research]')) {
