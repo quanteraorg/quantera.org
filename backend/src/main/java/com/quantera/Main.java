@@ -201,6 +201,7 @@ public final class Main {
         ROUTES.put("/api/statements", new Route(r -> Statements.of(symbol(r)), 21600, 30));
         ROUTES.put("/api/technicals", new Route(r -> Research.technicals(symbol(r)), 3600, 30));
         ROUTES.put("/api/research", new Route(r -> { if (!r.method().equals("POST")) throw new UpstreamException("Use POST", 405); return Research.report(r.body()); }, 0, 6));
+        ROUTES.put("/api/reaction/last", new Route(r -> Reaction.last(r.query().getOrDefault("symbol", "")), 3600, 30));
         ROUTES.put("/api/reaction/tracker", new Route(r -> Tracker.view(), 1800, 30));
         ROUTES.put("/api/reaction", new Route(r -> Reaction.of(r.query().getOrDefault("symbols", ""), r.query().getOrDefault("at", ""), r.query().getOrDefault("headline", "")), 3600, 20));
         ROUTES.put("/api/peers", new Route(r -> Peers.of(symbol(r)), 21600, 20));
@@ -472,7 +473,7 @@ public final class Main {
      */
     static final int SEO_MAX_BUILDS = 2; // was 4: on 0.15 CPU, 4 heavy builds plus start-up work still starved the 5 s health check (restart 30 Nov 06:49)
     static final java.util.concurrent.Semaphore SEO_BUILDS = new java.util.concurrent.Semaphore(SEO_MAX_BUILDS);
-    static final Set<String> HEAVY = Set.of("/api/asset", "/api/compare", "/api/statements", "/api/screen", "/api/world/country", "/api/peers", "/api/reaction", "/api/research");
+    static final Set<String> HEAVY = Set.of("/api/asset", "/api/compare", "/api/statements", "/api/screen", "/api/world/country", "/api/peers", "/api/reaction", "/api/reaction/last", "/api/research");
     static final java.util.concurrent.atomic.AtomicLong HEAVY_REJECTED = new java.util.concurrent.atomic.AtomicLong();
     static volatile long HEAVY_LAST_REJECT = 0, HEAVY_LAST_REJECT_HEAP = 0;
     static boolean heavySlot() {

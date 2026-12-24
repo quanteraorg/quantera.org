@@ -217,6 +217,71 @@ final class Reaction {
         return out;
     }
 
+    /** A big day: at least 2%, and at least twice the stock's normal day once the market's part is taken out. */
+    static final double BIG_MOVE = 2, BIG_SIGMAS = 2;
+    static final int LOOK_BACK = 250;
+    static final java.util.regex.Pattern US = java.util.regex.Pattern.compile("[A-Z]{1,5}([.-][A-Z])?");
+
+    /** The latest big day in the last year of closes, measured, or null. `lastDay` leaves out a session that hasn't finished. */
+    static Map<String, Object> lastBigDay(String s, Series x, Series m, LocalDate lastDay) {
+        int n = x.c().length;
+        for (int i = n - 1; i >= Math.max(MIN_EST + 2, n - LOOK_BACK); i--) {
+            LocalDate day = LocalDate.parse(x.t().get(i));
+            if (day.isAfter(lastDay) || Math.abs(x.c()[i] / x.c()[i - 1] - 1) * 100 < BIG_MOVE) continue;
+            Map<String, Object> r;
+            try { r = measure(s, x, day, m, "", Map.of()); } catch (UpstreamException e) { continue; } // a split or a gap in the data: never shown as a move
+            if (Math.abs(d(r.get("sigmas"))) >= BIG_SIGMAS) return r;
+        }
+        return null;
+    }
+
+    /** The last session whose closing price is final at this moment. */
+    static LocalDate lastFinished(ZonedDateTime now) { return now.toLocalTime().isBefore(LocalTime.of(16, 30)) ? now.toLocalDate().minusDays(1) : now.toLocalDate(); }
+
+    private static final java.util.regex.Pattern ABOUT_MOVE = java.util.regex.Pattern.compile(
+            "\\b(why|stock|shares?|jump(s|ed)?|surge[sd]?|soar(s|ed)?|rall(y|ies|ied)|rise[sn]?|rose|gain(s|ed)?|fall(s|en)?|fell|drop(s|ped)?|slump(s|ed)?|plunge[sd]?|tumble[sd]?|sink(s|ing)?|sank|slide[sd]?)\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern CAUSE = java.util.regex.Pattern.compile(
+            "\\b(earnings|results|revenue|profit|guidance|forecast|outlook|quarter(ly)?|deal|acqui(re[sd]?|sition)|merger|lawsuit|fda|approval|recall|contract|downgrade[sd]?|upgrade[sd]?|tariffs?|ceo|probe|investigation|layoffs?|dividend|buyback)\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Up to two headlines from the close before to the end of that day, only ones that name the company, those about the move or a cause first. */
+    static List<Object> headlines(List<Object> news, String s, String name, String prevDay, String day) {
+        Instant from = LocalDate.parse(prevDay).atTime(16, 0).atZone(NY).toInstant(), to = LocalDate.parse(day).plusDays(1).atStartOfDay(NY).toInstant();
+        List<Map<String, Object>> keep = new ArrayList<>(); Set<String> seen = new HashSet<>();
+        for (Object o : news) {
+            Map<String, Object> a = map(o); String t = str(a.get("title")), at = str(a.get("publishedAt"));
+            if (t == null || at == null || a.get("url") == null || !named(t, s, name) || Tracker.ROUNDUP.matcher(t).find()) continue;
+            Instant w; try { w = Instant.parse(at); } catch (DateTimeException e) { continue; }
+            if (w.isBefore(from) || !w.isBefore(to) || !seen.add(t.toLowerCase().replaceAll("[^a-z0-9]", ""))) continue;
+            int score = (ABOUT_MOVE.matcher(t).find() ? 1 : 0) + (CAUSE.matcher(t).find() ? 2 : 0);
+            keep.add(Json.obj("title", t, "url", a.get("url"), "source", a.get("source"), "publishedAt", at, "score", score));
+        }
+        keep.sort((a, b) -> { int c = Double.compare(d(b.get("score")), d(a.get("score"))); return c != 0 ? c : String.valueOf(a.get("publishedAt")).compareTo(String.valueOf(b.get("publishedAt"))); });
+        List<Object> out = new ArrayList<>();
+        for (Map<String, Object> k : keep.subList(0, Math.min(2, keep.size()))) { k.remove("score"); out.add(k); }
+        return out;
+    }
+
+    /** For a stock's page: its last big day, split into market and company, with that day's headlines about it. */
+    static Map<String, Object> last(String symbol) {
+        String s = symbol == null ? "" : symbol.trim().toUpperCase();
+        if (!US.matcher(s).matches() || s.equals(BENCH)) throw new UpstreamException("Only US-listed companies are measured against the S&P 500", 400);
+        LocalDate until = lastFinished(ZonedDateTime.now(NY));
+        return Providers.CACHE.get("rxl" + s + until, 6 * 3600_000L, () -> {
+            Series x = series(s);
+            Map<String, Object> r = lastBigDay(s, x, series(BENCH), until);
+            Map<String, Object> out = Json.obj("symbol", s, "benchmark", "S&P 500 (SPY)", "event", r, "headlines", List.of(),
+                    "since", x.t().isEmpty() ? null : x.t().get(Math.max(0, x.t().size() - LOOK_BACK)),
+                    "rule", "A big day is a move of at least 2% that is also at least twice the stock's normal day after the whole market's part is taken out.");
+            if (r == null) return out;
+            String name = s; try { name = String.valueOf(Providers.overview(s).getOrDefault("name", s)); } catch (RuntimeException ignored) { /* the ticker alone still matches */ }
+            String day = String.valueOf(r.get("day0")), prev = x.t().get(Math.max(0, indexOn(x, LocalDate.parse(day)) - 1));
+            out.put("headlines", headlines(Providers.companyNewsBetween(s, prev, day), s, name, prev, day));
+            return out;
+        });
+    }
+
     static Map<String, Object> of(String symbols, String at, String headline) {
         List<String> syms = new ArrayList<>();
         for (String s : symbols.toUpperCase().split(",")) { s = s.trim(); if (!s.isEmpty() && SYM.matcher(s).matches() && !syms.contains(s) && syms.size() < 8) syms.add(s); }

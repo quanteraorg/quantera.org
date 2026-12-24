@@ -198,7 +198,16 @@ final class Providers {
             Map<String, Object> v = map(vals.get(i));
             bars.add(Json.obj("t", String.valueOf(v.get("datetime")).substring(0, 10), "o", num(v.get("open")), "h", num(v.get("high")), "l", num(v.get("low")), "c", num(v.get("close")), "v", num(v.get("volume"))));
         }
+        if (!s.endsWith("-USD")) dropEarlyVolume(bars, java.time.ZonedDateTime.now(Reaction.NY));
         return Json.obj("symbol", s, "bars", bars, "source", "Twelve Data", "adjusted", false);
+    }
+
+    /** Twelve Data's share count for the latest day isn't final until the next morning and can be far off (Apple on Dec 23, 2026:
+     *  56 million against Yahoo's 24 million). Earlier days match exactly. The early figure is left out; the page fills in Yahoo's. */
+    static void dropEarlyVolume(List<Object> bars, java.time.ZonedDateTime now) {
+        if (bars.isEmpty()) return;
+        Map<String, Object> last = map(bars.get(bars.size() - 1));
+        if (now.isBefore(java.time.LocalDate.parse(String.valueOf(last.get("t"))).plusDays(1).atTime(9, 30).atZone(Reaction.NY))) last.put("v", null);
     }
 
     static Map<String, Object> history(String s, boolean full) {
@@ -805,10 +814,19 @@ final class Providers {
     /** Finnhub news: general market headlines, or one company's news (free for US listings). */
     private static List<Object> finnhubNews(String symbol) { return finnhubNews(symbol, "general"); }
 
+    /** A company's stories between two dates (yyyy-MM-dd, both included); empty when the provider has none or isn't set up. */
+    static List<Object> companyNewsBetween(String symbol, String from, String to) {
+        return cfg("FINNHUB_API_KEY", null) == null ? List.of() : finnhubNews(symbol, "general", java.time.LocalDate.parse(from), java.time.LocalDate.parse(to).plusDays(1), 400);
+    }
+
     private static List<Object> finnhubNews(String symbol, String category) {
-        String base = cfg("FINNHUB_BASE_URL", "https://finnhub.io/api/v1"), tok = URLEncoder.encode(cfg("FINNHUB_API_KEY", ""), StandardCharsets.UTF_8);
         java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
-        String u = symbol == null ? base + "/news?category=" + category + "&token=" + tok : base + "/company-news?symbol=" + URLEncoder.encode(symbol, StandardCharsets.UTF_8) + "&from=" + today.minusDays(7) + "&to=" + today + "&token=" + tok;
+        return finnhubNews(symbol, category, today.minusDays(7), today, 100);
+    }
+
+    private static List<Object> finnhubNews(String symbol, String category, java.time.LocalDate from, java.time.LocalDate to, int max) {
+        String base = cfg("FINNHUB_BASE_URL", "https://finnhub.io/api/v1"), tok = URLEncoder.encode(cfg("FINNHUB_API_KEY", ""), StandardCharsets.UTF_8);
+        String u = symbol == null ? base + "/news?category=" + category + "&token=" + tok : base + "/company-news?symbol=" + URLEncoder.encode(symbol, StandardCharsets.UTF_8) + "&from=" + from + "&to=" + to + "&token=" + tok;
         List<Object> out = new ArrayList<>();
         try {
             HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(u)).timeout(Duration.ofSeconds(8)).GET().build(), HttpResponse.BodyHandlers.ofString());
@@ -816,7 +834,7 @@ final class Providers {
             for (Object o : list(Json.parse(r.body()))) {
                 Map<String, Object> a = map(o);
                 String title = str(a.get("headline")), url = safeUrl(a.get("url"));
-                if (title == null || title.isBlank() || url == null || out.size() >= 100) continue;
+                if (title == null || title.isBlank() || url == null || out.size() >= max) continue;
                 String sum = str(a.get("summary")) == null ? "" : str(a.get("summary"));
                 List<String> tags = tag(title + " " + sum, str(a.get("related")));
                 if (symbol != null && !tags.contains(symbol)) { tags = new ArrayList<>(tags); tags.add(0, symbol); }
