@@ -376,6 +376,10 @@ public class TestMain {
         t("news search: one person however the name is typed", "elon musk".equals(Providers.leader(" Elon  Musk")) && "elon musk".equals(Providers.leader("MUSK")) && "warren buffett".equals(Providers.leader("buffett")) && Providers.leader("cook book") == null && Providers.leader("page one") == null && Providers.leader("tan") == null);
         Map<String, Object> sty = Json.obj("title", "Zoë Müller says Musk’s plan", "summary", "Elong Power rises");
         t("news search: whole words only, in any order, with accents", Providers.mentions(sty, "müller zoë") && Providers.mentions(sty, "musk") && !Providers.mentions(sty, "elon") && !Providers.mentions(sty, "musk tesla") && !Providers.mentions(sty, " "));
+        java.util.function.BiFunction<String, String, Boolean> namesake = (title, q) -> Providers.otherPerson(Json.obj("title", title, "summary", ""), q);
+        t("news search: someone else with the same surname is dropped", namesake.apply("Trump would like to fire Lisa Cook", "Tim Cook") && namesake.apply("Fed's Lisa D. Cook speaks", "tim cook") && namesake.apply("Tim Cook visits a plant", "Lisa Cook"));
+        t("news search: the person's own stories stay", !namesake.apply("Apple CEO Cook speaks", "Tim Cook") && !namesake.apply("Cook hails a milestone", "Tim Cook") && !namesake.apply("Timothy Cook to stay", "Tim Cook") && !namesake.apply("Tim Cook meets Lisa Cook", "Tim Cook")
+                && !namesake.apply("Lisa Cook speaks", "cook") && !namesake.apply("Fed holds interest rates", "interest rates") && !namesake.apply("Elon posts again", "Elon Musk"));
         r = get(p, "/api/news?q=tesla%20deliveries");
         t("news search: found in company news without the limited provider", r.code == 200 && r.raw.contains("Tesla deliveries beat"));
         System.setProperty("MARKETAUX_BASE_URL", base + "/nowhere");

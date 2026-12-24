@@ -81,8 +81,10 @@ const jobs = [
     const p = await open('#/markets'); const asked = [], art = { id: 'fh1', title: 'Elon Musk speaks', summary: '', url: 'https://news.test/1', source: 'Test', publishedAt: new Date().toISOString(), symbols: [] };
     await p.route('**/api/news**', r => { const u = new URL(r.request().url()), q = u.searchParams.get('q') || '', s = u.searchParams.get('symbols') || ''; asked.push(q ? 'q=' + q : 's=' + s);
       return r.fulfill(/busy/i.test(q) ? { status: 429, contentType: 'application/json', body: '{"error":"limit"}' } : J({ articles: /musk/i.test(q) ? [art] : [] })); });
+    await p.route('**/api/search**', r => { const q = new URL(r.request().url()).searchParams.get('q'); return r.fulfill(J({ results: q === 'NVDA' ? [{ symbol: 'NVDA', name: 'NVIDIA CORP' }] : [{ symbol: q + '.L', name: 'Something else' }] })); });
     const at = async (h, re) => { await p.evaluate(x => { location.hash = x; }, h); return p.waitForFunction(x => new RegExp(x).test(document.getElementById('nl')?.innerText || ''), re, { timeout: 8000 }).then(() => true, () => false); };
-    ok(await at('#/news/Elon%20Musk', 'Elon Musk speaks'), 'news: a person search shows stories'); ok(await at('#/news/MUSK', 'Elon Musk speaks') && asked.includes('q=MUSK'), 'news: a name in capitals is searched as words too');
+    ok(await at('#/news/Elon%20Musk', 'Elon Musk speaks'), 'news: a person search shows stories'); ok(await at('#/news/MUSK', 'Elon Musk speaks') && asked.includes('q=MUSK') && !asked.includes('s=MUSK'), 'news: a name in capitals is searched as words, not as a ticker');
+    asked.length = 0; await at('#/news/NVDA', 'NVDA'); await p.waitForTimeout(600); ok(asked.includes('s=NVDA') && asked.filter(x => x === 's=NVDA').length === 1, 'news: a real ticker is asked for once, by symbol: ' + asked);
     ok(await at('#/news/Nobody%20Atall', 'No recent business stories mention “Nobody Atall”'), 'news: nothing found is said plainly'); ok(await at('#/news/Busy%20Person', 'couldn’t search for “Busy Person”'), 'news: a failed search is not called an outage');
     ok(!p.errs.length, 'news errors: ' + p.errs.join('; ')); await p.context().close();
   },
