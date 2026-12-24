@@ -76,13 +76,28 @@ const jobs = [
     }
     await p.evaluate(() => { location.hash = '#/markets'; }); await p.waitForTimeout(1200); await p.locator('.qtabs button', { hasText: 'Breadth' }).click(); await p.evaluate(() => document.getElementById('city').scrollIntoView()); ok(await p.see('#city .q3w canvas'), 'the 3D map is on Markets'); ok(!p.errs.length, 'trade and map errors: ' + p.errs.join('; '));
   },
+  async function newsBeforeHealth() {
+    // First visit: until the site knows whether news is on it says "loading", and only a real failure says "unavailable"
+    for (const up of [true, false]) {
+      const p = await (await br.newContext()).newPage(); await p.addInitScript(() => localStorage.setItem('q_ga', '"no"'));
+      let go; const wait = new Promise(r => { go = r; });
+      await p.route('**/api/**', r => r.fulfill(J({}))); await p.route('**/api/news**', r => r.fulfill(J({ articles: [{ id: 'fh2', title: 'First headline', summary: '', url: 'https://news.test/2', source: 'Test', publishedAt: new Date().toISOString(), symbols: [] }] })));
+      await p.route('**/api/health', async r => { await wait; return up ? r.fulfill(J({ ok: true, market: true, news: true })) : r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }); });
+      await p.goto(BASE + '/#/news'); await p.waitForFunction(() => document.getElementById('nl')?.innerText.trim());
+      ok(/^Loading/.test(await p.evaluate(() => document.getElementById('nl').innerText.trim())), 'news: not called unavailable before the first answer'); go();
+      ok(await p.waitForFunction(x => new RegExp(x).test(document.getElementById('nl')?.innerText || ''), up ? 'First headline' : 'temporarily unavailable', { timeout: 8000 }).then(() => true, () => false), 'news: after the first answer, ' + (up ? 'stories' : 'a plain outage message'));
+      await p.context().close();
+    }
+  },
   async function newsSearch() {
     // Searching the news for a person: stories, a plain "none found", and a busy provider each say something true
     const p = await open('#/markets'); const asked = [], art = { id: 'fh1', title: 'Elon Musk speaks', summary: '', url: 'https://news.test/1', source: 'Test', publishedAt: new Date().toISOString(), symbols: [] };
     await p.route('**/api/news**', r => { const u = new URL(r.request().url()), q = u.searchParams.get('q') || '', s = u.searchParams.get('symbols') || ''; asked.push(q ? 'q=' + q : 's=' + s);
       return r.fulfill(/busy/i.test(q) ? { status: 429, contentType: 'application/json', body: '{"error":"limit"}' } : J({ articles: /musk/i.test(q) ? [art] : [] })); });
+    await p.route('**/api/search**', r => { const q = new URL(r.request().url()).searchParams.get('q'); return r.fulfill(J({ results: q === 'NVDA' ? [{ symbol: 'NVDA', name: 'NVIDIA CORP' }] : [{ symbol: q + '.L', name: 'Something else' }] })); });
     const at = async (h, re) => { await p.evaluate(x => { location.hash = x; }, h); return p.waitForFunction(x => new RegExp(x).test(document.getElementById('nl')?.innerText || ''), re, { timeout: 8000 }).then(() => true, () => false); };
-    ok(await at('#/news/Elon%20Musk', 'Elon Musk speaks'), 'news: a person search shows stories'); ok(await at('#/news/MUSK', 'Elon Musk speaks') && asked.includes('q=MUSK'), 'news: a name in capitals is searched as words too');
+    ok(await at('#/news/Elon%20Musk', 'Elon Musk speaks'), 'news: a person search shows stories'); ok(await at('#/news/MUSK', 'Elon Musk speaks') && asked.includes('q=MUSK') && !asked.includes('s=MUSK'), 'news: a name in capitals is searched as words, not as a ticker');
+    asked.length = 0; await at('#/news/NVDA', 'NVDA'); await p.waitForTimeout(600); ok(asked.includes('s=NVDA') && asked.filter(x => x === 's=NVDA').length === 1, 'news: a real ticker is asked for once, by symbol: ' + asked);
     ok(await at('#/news/Nobody%20Atall', 'No recent business stories mention “Nobody Atall”'), 'news: nothing found is said plainly'); ok(await at('#/news/Busy%20Person', 'couldn’t search for “Busy Person”'), 'news: a failed search is not called an outage');
     ok(!p.errs.length, 'news errors: ' + p.errs.join('; ')); await p.context().close();
   },

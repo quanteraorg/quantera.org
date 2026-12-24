@@ -879,6 +879,38 @@ final class Providers {
         return by.size() == 1 ? by.get(0) : null;
     }
 
+    /** Runs slow network calls side by side, a few at a time so their answers don't fill the small server's memory. A parallel stream there runs only two
+     *  at once, shared by every visitor. One failure leaves the others alone. */
+    static <T> void each(Collection<T> items, int atOnce, java.util.function.Consumer<T> fn) {
+        java.util.concurrent.Semaphore turn = new java.util.concurrent.Semaphore(atOnce);
+        try (java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            for (T it : items) ex.submit(() -> { turn.acquireUninterruptibly(); try { fn.accept(it); } catch (RuntimeException ignored) {} finally { turn.release(); } });
+        }
+    }
+
+    /** Common first names, to tell two people with the same surname apart. Names that are also everyday words (Will, Grant, May) are left out. */
+    static final Set<String> FIRST_NAMES = Set.of(("aaron adam alan albert alex alexander amy andrea andrew andy angela ann anna anne anthony anil arthur barbara ben benjamin beth betty bill bob brad brian bruce carl carlos carol caroline catherine charles charlie "
+            + "chris christina christine christopher craig cynthia dan daniel dara dave david deborah dennis diana diane don donald donna doug douglas ed edward elizabeth ellen elon emily emma eric erik evan frank fred gary george gina greg gregory harold harry heather "
+            + "helen henry howard ian jack jacob james jamie jane janet jason jeff jeffrey jennifer jensen jeremy jerome jerry jesse jessica jill jim joan joe john johnny jon jonathan jose joseph joshua juan judy julia julie justin karen kate katherine kathy keith kelly "
+            + "ken kenneth kevin kim kimbal kyle larry laura lauren lawrence lee leo linda lisa louis lucy luis luke marc marcus margaret maria marie martha martin mary matt matthew melissa michael michelle mike mukesh nancy nathan neil nicholas nick nicole oliver oscar pamela "
+            + "patricia patrick paul peter phil philip rachel ralph ray raymond rebecca reed richard rick rob robert roger ron ronald rose roy russell ruth ryan sam samuel sandra sara sarah satya scott sean sergey sharon simon stephanie stephen steve steven stuart sundar susan "
+            + "suzanne ted teresa terry theodore thomas tim timothy todd tom tony tyler vanessa victor victoria vincent vlad walter warren wayne wendy william zachary").split(" "));
+
+    /** True when a first name and surname were typed and the story only names someone else with that surname: Fed governor Lisa Cook for "tim cook". */
+    static boolean otherPerson(Map<String, Object> story, String text) {
+        String[] w = text.trim().toLowerCase(Locale.ROOT).split("[\\s,]+");
+        if (w.length != 2 || !(FIRST_NAMES.contains(w[0]) || LEADERS.containsKey(w[0] + " " + w[1])) || mentions(story, text)) return false;
+        String t = String.valueOf(story.get("title")) + " " + String.valueOf(story.get("summary"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:([\\p{L}-]+)\\s+(?:\\p{L}\\.?\\s+)?)?(?<![\\p{L}\\p{N}])" + java.util.regex.Pattern.quote(w[1]) + "(?![\\p{L}\\p{N}])",
+                java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE).matcher(t);
+        boolean other = false;
+        while (m.find()) {
+            String first = m.group(1) == null ? "" : m.group(1).toLowerCase(Locale.ROOT);
+            if (FIRST_NAMES.contains(first) && !first.startsWith(w[0]) && !w[0].startsWith(first)) other = true; // "Timothy Cook" is still Tim Cook
+        }
+        return other;
+    }
+
     /** Whether a story's headline or summary has every word typed, as whole words in any order ("elon" is not in "Elong Power"). */
     static boolean mentions(Map<String, Object> story, String text) {
         String t = String.valueOf(story.get("title")) + " " + String.valueOf(story.get("summary"));
@@ -905,7 +937,7 @@ final class Providers {
             }
             List<Object> wide = CACHE.get("nwide", 10 * 60_000L, () -> {
                 List<Object> all = Collections.synchronizedList(new ArrayList<>());
-                WIDE.parallelStream().forEach(s -> all.addAll(finnhubNews(s, "general", today.minusDays(7), today, 300)));
+                each(WIDE, 5, s -> all.addAll(finnhubNews(s, "general", today.minusDays(7), today, 300)));
                 return merge(new ArrayList<>(all), List.of(), 3000);
             });
             for (Object o : wide) if (mentions(map(o), who == null ? text : who)) out.add(o);
@@ -947,12 +979,13 @@ final class Providers {
                 List<String> qs = !text.isEmpty() ? List.of(text) : first != null ? Arrays.asList(symbols.split(",")).subList(0, Math.min(3, symbols.split(",").length))
                         : List.of("stock market", "Wall Street", "economy", "earnings", "Federal Reserve", "inflation", "oil prices", "gold price", "technology stocks", "AI stocks", "bank stocks", "IPO", "mergers acquisitions", "crypto", "European stocks", "Asian markets", "China economy", "trade tariffs");
                 List<Object> yn = java.util.Collections.synchronizedList(new ArrayList<>());
-                qs.parallelStream().forEach(q2 -> { try { yn.addAll(Yahoo.news(q2)); } catch (RuntimeException ignored) {} }); // in parallel: ~18 topic searches for the main feed
+                each(qs, 5, q2 -> yn.addAll(Yahoo.news(q2))); // in parallel: ~18 topic searches for the main feed
                 if (!text.isEmpty()) yn.removeIf(o -> Arrays.stream(text.split("\\s+")).noneMatch(w -> mentions(map(o), w))); // Yahoo guesses: "elon" gave Elong Power
                 more.addAll(yn);
             }
             if (!text.isEmpty()) more.addAll(searchStories(text));
             if (mx.isEmpty() && more.isEmpty() && err != null && text.isEmpty()) throw err; // a search that finds nothing is an empty list, not an outage
+            if (!text.isEmpty()) { mx = new ArrayList<>(mx); mx.removeIf(o -> otherPerson(map(o), text)); more.removeIf(o -> otherPerson(map(o), text)); }
             List<Object> feed = fixSymbols(merge(mx, more, 300));
             remember(feed);
             return feed;
