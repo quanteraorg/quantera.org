@@ -524,6 +524,8 @@ final class Providers {
     static void startPageWarmer() {
         // Heavy jobs take turns and back off after failures (see Jobs); the start times are spread so they don't all fire together.
         Jobs.every("news-warmer", true, 5, 15, java.util.concurrent.TimeUnit.SECONDS, () -> news("", "", 1, 45_000L));
+        // The week's stories that a search for a person looks through, loaded soon after a start and again every 10 minutes, so no visitor waits for them
+        if (finnhubOn()) Jobs.every("news-search-warmer", true, 8, 60, java.util.concurrent.TimeUnit.SECONDS, () -> wideNews(10 * 60_000L));
         if (cfg("FRED_API_KEY", null) != null)
             Jobs.every("economy-warmer", true, 20, 60, java.util.concurrent.TimeUnit.SECONDS, () -> Macro.dashboard(25 * 60_000L));
         // Slow first requests: the SEC's ticker list (5 s), the world board and the private company list
@@ -802,12 +804,22 @@ final class Providers {
             {"S&P 500", "SPY"}, {"Nasdaq", "QQQ"}, {"Dow Jones", "DIA"}};
     static final java.util.regex.Pattern EXCH = java.util.regex.Pattern.compile("\\((?:NASDAQ|NYSE|Nasdaq|NYSE American)\\s*:\\s*([A-Z]{1,5}(?:\\.[A-Z])?)\\)");
 
+    /** Whether the text has this company name, not as part of a longer word: no letter before it, no small letter after it. Plain character checks:
+     *  this runs for every name on every story, and building a pattern each time made a first news search take over 30 s on the small server. */
+    static boolean names(String text, String name) {
+        for (int i = text.indexOf(name); i >= 0; i = text.indexOf(name, i + 1)) {
+            char before = i == 0 ? ' ' : text.charAt(i - 1), after = i + name.length() >= text.length() ? ' ' : text.charAt(i + name.length());
+            if (!(before >= 'A' && before <= 'Z' || before >= 'a' && before <= 'z') && !(after >= 'a' && after <= 'z')) return true;
+        }
+        return false;
+    }
+
     static List<String> tag(String text, String related) {
         Set<String> out = new LinkedHashSet<>();
         if (related != null) for (String r : related.split(",")) { r = r.trim().toUpperCase(); if (US_TICKER.matcher(r).matches()) out.add(r); }
         java.util.regex.Matcher m = EXCH.matcher(text);
         while (m.find()) out.add(m.group(1));
-        for (String[] n : NAMES) if (java.util.regex.Pattern.compile("(?<![A-Za-z])" + java.util.regex.Pattern.quote(n[0]) + "(?![a-z])").matcher(text).find()) out.add(n[1]);
+        for (String[] n : NAMES) if (names(text, n[0])) out.add(n[1]);
         return new ArrayList<>(out).subList(0, Math.min(out.size(), 5));
     }
 
@@ -911,16 +923,35 @@ final class Providers {
         return other;
     }
 
+    /** Whether the text has the word on its own, with no letter or digit against either end. Both in small letters. */
+    private static boolean word(String text, String w) {
+        for (int i = text.indexOf(w); i >= 0; i = text.indexOf(w, i + 1)) {
+            int e = i + w.length();
+            if ((i == 0 || !Character.isLetterOrDigit(text.codePointBefore(i))) && (e >= text.length() || !Character.isLetterOrDigit(text.codePointAt(e)))) return true;
+        }
+        return false;
+    }
+
     /** Whether a story's headline or summary has every word typed, as whole words in any order ("elon" is not in "Elong Power"). */
     static boolean mentions(Map<String, Object> story, String text) {
-        String t = String.valueOf(story.get("title")) + " " + String.valueOf(story.get("summary"));
+        String t = (story.get("title") + " " + story.get("summary")).toLowerCase(Locale.ROOT);
         int n = 0;
-        for (String w : text.trim().split("[\\s,]+")) {
+        for (String w : text.trim().toLowerCase(Locale.ROOT).split("[\\s,]+")) {
             if (w.isBlank()) continue;
             n++;
-            if (!java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}])" + java.util.regex.Pattern.quote(w) + "(?![\\p{L}\\p{N}])", java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE).matcher(t).find()) return false;
+            if (!word(t, w)) return false;
         }
         return n > 0;
+    }
+
+    /** A week of the largest companies' stories, newest first: what a search for a person looks through. */
+    static List<Object> wideNews(long ttlMs) {
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+        return CACHE.get("nwide", ttlMs, () -> {
+            List<Object> all = Collections.synchronizedList(new ArrayList<>());
+            each(WIDE, 3, s -> all.addAll(finnhubNews(s, "general", today.minusDays(7), today, 300)));
+            return merge(new ArrayList<>(all), List.of(), 3000);
+        });
     }
 
     /** Stories mentioning a person or topic, from feeds with no daily limit: a month of the person's own company, a week of the largest companies, and
@@ -935,11 +966,7 @@ final class Providers {
                 List<Object> own = CACHE.get("nld" + sym, 10 * 60_000L, () -> finnhubNews(sym, "general", today.minusDays(30), today, 400));
                 for (Object o : own) if (mentions(map(o), last)) out.add(o);
             }
-            List<Object> wide = CACHE.get("nwide", 10 * 60_000L, () -> {
-                List<Object> all = Collections.synchronizedList(new ArrayList<>());
-                each(WIDE, 5, s -> all.addAll(finnhubNews(s, "general", today.minusDays(7), today, 300)));
-                return merge(new ArrayList<>(all), List.of(), 3000);
-            });
+            List<Object> wide = wideNews(45 * 60_000L); // refreshed by the background job well before that
             for (Object o : wide) if (mentions(map(o), who == null ? text : who)) out.add(o);
         }
         List<Object> kept; synchronized (STORIES) { kept = new ArrayList<>(STORIES.values()); }
@@ -1031,7 +1058,7 @@ final class Providers {
         Set<String> want = new LinkedHashSet<>();
         for (Object a : articles) for (Object s : list(map(a).get("symbols"))) { String sym = str(map(s).get("symbol")); if (sym != null && US_TICKER.matcher(sym).matches() && want.size() < 20) want.add(sym); }
         Map<String, Map<String, Object>> q = new java.util.concurrent.ConcurrentHashMap<>();
-        want.parallelStream().forEach(s -> { try { q.put(s, quote(s, 5 * 60_000L)); } catch (RuntimeException ignored) {} });
+        each(want, 5, s -> q.put(s, quote(s, 5 * 60_000L)));
         List<Object> out = new ArrayList<>();
         for (Object a : articles) {
             Map<String, Object> copy = new LinkedHashMap<>(map(a));

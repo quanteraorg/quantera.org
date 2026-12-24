@@ -379,6 +379,22 @@ public class TestMain {
         java.util.concurrent.atomic.AtomicInteger busyNow = new java.util.concurrent.atomic.AtomicInteger(), topBusy = new java.util.concurrent.atomic.AtomicInteger(), didRun = new java.util.concurrent.atomic.AtomicInteger();
         Providers.each(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), 5, i -> { topBusy.accumulateAndGet(busyNow.incrementAndGet(), Math::max); try { Thread.sleep(60); } catch (InterruptedException e) { } busyNow.decrementAndGet(); didRun.incrementAndGet(); if (i == 3) throw new IllegalStateException("one fails"); });
         t("side by side: all run, five at a time, one failure is harmless", didRun.get() == 10 && topBusy.get() == 5);
+        // The quick matching must agree with the patterns it replaced, on awkward joins of names, letters, digits and accents
+        java.util.Random dice = new java.util.Random(7); String[] bits = {"Meta", "Metal", "Intel", "Intel's", "AMD", "AMDs", "xAMD", " ", " ", "-", "é", "É", "9", ".", "Musk", "MUSK", "musk’s", "Elong", "elon", "Zoë", "ZOË", "\n"};
+        int differ = 0;
+        for (int i = 0; i < 4000; i++) {
+            StringBuilder sb = new StringBuilder(); for (int k = 0; k < 6; k++) sb.append(bits[dice.nextInt(bits.length)]);
+            String txt = sb.toString();
+            for (String n : List.of("Meta", "Intel", "AMD")) if (Providers.names(txt, n) != java.util.regex.Pattern.compile("(?<![A-Za-z])" + n + "(?![a-z])").matcher(txt).find()) differ++;
+            for (String w : List.of("musk", "Elon", "zoë")) if (Providers.mentions(Json.obj("title", txt, "summary", ""), w)
+                    != java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}])" + w + "(?![\\p{L}\\p{N}])", java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE).matcher(txt).find()) differ++;
+        }
+        t("news matching: the quick checks agree with the patterns they replaced", differ == 0);
+        System.setProperty("FINNHUB_API_KEY", "fh-test"); Providers.CACHE.clear();
+        Providers.wideNews(0); int asked = (int) upstreamCalls.stream().filter(c -> c.startsWith("finnhub company-news")).count();
+        Providers.searchStories("Someone Unknown");
+        t("news search: uses the stories loaded ahead, asking no provider again", asked >= Providers.WIDE.size() && upstreamCalls.stream().filter(c -> c.startsWith("finnhub company-news")).count() == asked);
+        System.clearProperty("FINNHUB_API_KEY"); Providers.CACHE.clear();
         java.util.function.BiFunction<String, String, Boolean> namesake = (title, q) -> Providers.otherPerson(Json.obj("title", title, "summary", ""), q);
         t("news search: someone else with the same surname is dropped", namesake.apply("Trump would like to fire Lisa Cook", "Tim Cook") && namesake.apply("Fed's Lisa D. Cook speaks", "tim cook") && namesake.apply("Tim Cook visits a plant", "Lisa Cook"));
         t("news search: the person's own stories stay", !namesake.apply("Apple CEO Cook speaks", "Tim Cook") && !namesake.apply("Cook hails a milestone", "Tim Cook") && !namesake.apply("Timothy Cook to stay", "Tim Cook") && !namesake.apply("Tim Cook meets Lisa Cook", "Tim Cook")
