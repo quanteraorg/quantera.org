@@ -48,7 +48,7 @@ const CSS = `
 #qst .qst-more{margin-top:10px}#qst .qst-warn{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(var(--acc),.35);background:rgba(var(--acc),.06);font-size:13.5px;line-height:1.5}
 #qst .qst-load{height:220px;border-radius:12px;background:linear-gradient(90deg,var(--s1),rgba(var(--fgc),.05),var(--s1));background-size:200% 100%;animation:sktm 1.3s linear infinite}
 @media(max-width:640px){#qst th:first-child,#qst td:first-child{min-width:124px;max-width:140px;font-size:13px}#qst th,#qst td{padding:8px 9px}#qst td.sp{min-width:70px}#qst td.sp svg{width:64px!important}}
-@media(prefers-reduced-motion:reduce){#qst .qst-load{animation:none}}`;
+html.q-rm #qst .qst-load{animation:none}`;
 
 const cache = new Map<string, Promise<St | null>>();
 const load = (s: string) => {

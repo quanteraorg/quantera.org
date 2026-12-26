@@ -39,7 +39,7 @@ const today = (): string => dk();
 export const weekKey = (s = today()): string => wkOf(s);
 const monday = (s = today()): string => { const [y, m, d] = s.split('-').map(Number), wd = new Date(y, m - 1, d).getDay() || 7; return addDays(s, 1 - wd); };
 const nice = (s: string, o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }): string => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', o); };
-const reduced = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('q-rm');
+const reduced = (): boolean => document.documentElement.classList.contains('q-rm');
 const e = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 // ---------- XP: derived from real learning ----------
@@ -651,7 +651,7 @@ const CSS = `
 @keyframes qpb{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 @media(max-width:1000px){.qp-g,.qp-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.qp-g,.qp-top,.qp-g2{grid-template-columns:minmax(0,1fr)}.qp-wel{grid-template-columns:minmax(0,1fr)}.qp-t td:last-child,.qp-t th:last-child{display:none}.qp-next{flex-direction:column;align-items:flex-start}}
-@media(prefers-reduced-motion:reduce){.qp-burst{display:none}.qp-bar>i{transition:none}}
+html.q-rm .qp-burst{display:none}html.q-rm .qp-bar>i{transition:none}
 `;
 
 export function initProgress(): void {

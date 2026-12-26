@@ -257,7 +257,7 @@ export function initDepth(): void {
     peer.insertAdjacentElement('afterend', host);
     const jump = res.querySelector('.qr-jump');
     if (jump && !jump.querySelector('[data-qdp]')) jump.insertAdjacentHTML('beforeend', ['qdpe:Earnings', 'qdpv:Valuation vs history', 'qdpt:Timeline'].map(x => { const [id, l] = x.split(':'); return `<button class="chip" data-qdp="${id}">${l}</button>`; }).join(''));
-    jump?.querySelectorAll<HTMLButtonElement>('[data-qdp]').forEach(b => b.onclick = () => document.getElementById(b.dataset.qdp!)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+    jump?.querySelectorAll<HTMLButtonElement>('[data-qdp]').forEach(b => b.onclick = () => document.getElementById(b.dataset.qdp!)?.scrollIntoView({ behavior: document.documentElement.classList.contains('q-rm') ? 'auto' : 'smooth', block: 'start' }));
     // build when the Research tab is opened
     const start = () => { if (main.dataset.tab === 'research' && !host.dataset.on) { host.dataset.on = '1'; build(host, s); } };
     start(); new MutationObserver(start).observe(main, { attributes: true, attributeFilter: ['data-tab'] });

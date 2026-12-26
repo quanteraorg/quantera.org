@@ -244,7 +244,7 @@ function render(host: HTMLElement, a: Story, ents: Ent[]): void {
     if (b.dataset.o === 'dr') { track('story_deep_research'); (window as any).qDeep?.(inner, ents); }
     else if (b.dataset.o === 'rx') { track('story_reaction'); (window as any).qReaction?.(inner, { symbols: syms, at: a.publishedAt, headline: a.title }); }
     else portfolio(inner, a, ents);
-    run.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    run.scrollIntoView({ behavior: document.documentElement.classList.contains('q-rm') ? 'auto' : 'smooth', block: 'start' });
   });
 }
 

@@ -41,6 +41,18 @@ const jobs = [
     await p.evaluate(() => { location.hash = '#/stocks'; }); await p.waitForTimeout(900); await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(900); ok(await p.locator('#m .hm h1').count() === 1, 'the homepage comes back after visiting another page');
     const q = await c.newPage(); await q.goto(BASE + '/#/learn', { waitUntil: 'commit' }); await q.waitForSelector('#m', { state: 'attached' }); await q.waitForTimeout(600); ok(!(await q.locator('#m .hm').count()), 'another address never shows the homepage first');
   },
+  async function effects() { // the background moves on every device, whatever the device asks for, and stops only with "Reduce motion" in Settings
+    const look = async (w, off) => {
+      const c = await br.newContext({ viewport: { width: w, height: 844 }, isMobile: w < 700, hasTouch: w < 700, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage();
+      await p.addInitScript(o => { localStorage.setItem('q_ga', '"no"'); localStorage.setItem('q_onb', '{"done":true,"size":2}'); if (o) localStorage.setItem('q_rmo', '1'); window.__f = 0; window.__raf = 0; const P = CanvasRenderingContext2D.prototype, d = P.clearRect; P.clearRect = function (...x) { if (this.canvas.id === 'tr') __f++; return d.apply(this, x); }; const r = requestAnimationFrame; window.requestAnimationFrame = f => { __raf++; return r(f); }; }, off);
+      await p.route(/sentry-cdn|_vercel\/insights|supabase\.co/, r => r.fulfill(J([]))); await p.route('**/api/**', r => r.fulfill(answer(r.request().url(), r.request().method())).catch(() => {}));
+      await p.goto(BASE + '/'); await p.waitForFunction(() => document.getElementById('qmenus-css'), null, { timeout: 20000 }); await p.waitForTimeout(4000);
+      const at = () => p.evaluate(() => ({ x: Math.round(document.getElementById('tr').getBoundingClientRect().left * 10), f: __f, raf: __raf, wide: document.documentElement.scrollWidth - innerWidth })), a = await at(); await p.waitForTimeout(2000); const b = await at(); await c.close(); return { slid: a.x !== b.x, drawn: b.f - a.f, raf: b.raf - a.raf, wide: b.wide };
+    };
+    const [phone, desk, phoneOff, deskOff] = await Promise.all([look(390), look(1440), look(390, true), look(1440, true)]);
+    ok(phone.slid && phone.wide <= 0, 'phone: the background moves, with no sideways scrolling: ' + JSON.stringify(phone)); ok(phone.raf < 20, `phone: nothing wakes the page every frame (${phone.raf} in 2 s)`);
+    ok(desk.drawn > 5, 'computer: the background moves: ' + JSON.stringify(desk)); ok(!phoneOff.slid && !deskOff.slid && deskOff.drawn < 2 && phoneOff.drawn < 2, '"Reduce motion" in Settings stops it: ' + JSON.stringify([phoneOff, deskOff]));
+  },
   async function homepage() {
     const p = await open(''); ok(await p.see('.qh-desk #qhst[href*="#/research/"]'), 'the latest study is shown'); ok(await p.see('.hl a .p') && await p.see('.hmv a .nm'), 'markets and movers are filled'); ok(await p.see('.qh3-t b'), 'live figures beside the headline');
     await p.waitForTimeout(700); const r = await p.evaluate(() => { const box = e => e.getBoundingClientRect(), $ = s => document.querySelector(s); return {

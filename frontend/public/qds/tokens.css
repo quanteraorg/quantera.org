@@ -56,4 +56,4 @@
   --q-shadow-press:inset 0 2px 5px rgba(0,0,0,.50);
   --q-highlight:inset 0 1px 0 rgba(255,255,255,.06);
 }
-@media (prefers-reduced-motion:reduce){:root{--q-dur-fast:0ms;--q-dur-base:0ms;--q-dur-slow:0ms;--q-lift:0px;--q-press:0px}}
+html.q-rm{--q-dur-fast:0ms;--q-dur-base:0ms;--q-dur-slow:0ms;--q-lift:0px;--q-press:0px}

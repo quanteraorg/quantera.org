@@ -96,7 +96,7 @@ html[data-theme=light] .qx-lv{color:#6b4e12;background:rgba(200,169,106,.22)}htm
 @keyframes qxp{50%{opacity:.45}}
 .qx-err{color:var(--mu);font-size:14px}
 
-@media (prefers-reduced-motion:reduce){.qx-ov,.qx-box,.qx-skel{animation:none}}
+html.q-rm .qx-ov,html.q-rm .qx-box,html.q-rm .qx-skel{animation:none}
 `;
 
 // ---------- concept challenges: hypothetical scenarios with an explanation for every answer ----------

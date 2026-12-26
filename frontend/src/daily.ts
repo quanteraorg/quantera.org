@@ -40,10 +40,10 @@ const CSS = `
 @keyframes qdb{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 @keyframes qdin{from{opacity:0;transform:translateY(6px)}}
 .qdh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px!important;margin:0 0 18px}.qdh b{font-size:16px}.qdh .mu{font-size:13.5px}.qdh .btn{margin:0 0 0 auto}
-@media(prefers-reduced-motion:reduce){.qd-burst{display:none}.qd-fb{animation:none}}`;
+html.q-rm .qd-burst{display:none}html.q-rm .qd-fb{animation:none}`;
 
 function burst(from: Element): void {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.classList.contains('q-rm')) return;
   const r = from.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const colors = ['var(--ac)', 'var(--up)', '#4c8dff', '#f5e6c4'];
   for (let i = 0; i < 26; i++) {

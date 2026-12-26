@@ -226,7 +226,7 @@ a.qds-row:hover{transform:translateY(var(--q-lift))}
 .qds-dock-c{margin-left:auto;font:500 11px/1 var(--q-font-mono);color:var(--q-gold);background:rgba(200,169,106,.14);padding:4px 8px;border-radius:var(--q-r-pill)}
 .qds-dense{--q-pad:var(--q-sp-4);--q-pad-gap:var(--q-sp-3);--q-row-pad:8px 12px}
 .qds-dense .qds-stat-v{font-size:var(--q-fs-xl)}
-@media (prefers-reduced-motion:reduce){.qds-btn,.qds-btn:hover,.qds-btn:active,a.qds-row:hover{transform:none!important;transition:none}.qds-skel{animation:none}}
+html.q-rm .qds-btn,html.q-rm .qds-btn:hover,html.q-rm .qds-btn:active,html.q-rm a.qds-row:hover{transform:none!important;transition:none}html.q-rm .qds-skel{animation:none}
 `;
 
 /** Add the component CSS to the page once. */

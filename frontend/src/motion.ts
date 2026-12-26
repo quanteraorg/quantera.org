@@ -15,9 +15,9 @@ const CSS = `
 .qspot::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;z-index:-1;
  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(var(--acc),.13),transparent 70%)}
 .qspot:hover::after{opacity:1}
-@media(prefers-reduced-motion:reduce){#m.qpg>*{animation:none!important}.qflash-up,.qflash-dn{animation:none}.qrv{opacity:1;transform:none}.qspot::after{display:none}}`;
+html.q-rm #m.qpg>*{animation:none!important}html.q-rm .qflash-up,html.q-rm .qflash-dn{animation:none}html.q-rm .qrv{opacity:1;transform:none}html.q-rm .qspot::after{display:none}`;
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('q-rm');
+const reduced = () => document.documentElement.classList.contains('q-rm');
 const NUM = /^([+\-−]?)(\$?)(\d{1,3}(?:,\d{3})*|\d+)(\.\d+)?([%TBMK]?)$/;
 
 interface Parsed { sign: string; cur: string; value: number; decimals: number; suffix: string; grouped: boolean }

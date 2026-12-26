@@ -6,7 +6,7 @@ body,.big,.k,h1,h2,h3,td,th,.p,.sv,.pill,#tape,.hl,.hmv,.cmpt{font-variant-numer
 .qld{position:relative;color:transparent!important;min-width:160px}
 .qld::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);height:12px;width:min(260px,100%);border-radius:7px;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:skl 1.3s ease-in-out infinite}
 .qld::after{content:attr(data-l);position:absolute;left:0;top:calc(50% + 12px);font-size:11.5px;color:var(--mu);white-space:nowrap}
-@media(prefers-reduced-motion:reduce){.qld::before{animation:none}}
+html.q-rm .qld::before{animation:none}
 .qfresh{flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:11.5px;color:var(--mu);white-space:nowrap;border-left:1px solid var(--ln)}
 .qfresh i{width:6px;height:6px;border-radius:50%;background:var(--up);display:inline-block}.qfresh.stale i{background:#e8a07a}
 @media(max-width:800px){.qfresh{display:none}}

@@ -19,7 +19,7 @@ declare const QAUTH: { user: { id: string; email: string } | null };
 declare const QFAQ: [string, string][];
 
 export const K_RMO = 'q_rmo', K_3D = 'q_3d';
-export const motionReduced = (): boolean => document.documentElement.classList.contains('q-rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const motionReduced = (): boolean => document.documentElement.classList.contains('q-rm');
 export const effects3d = (): boolean => !document.documentElement.classList.contains('q-no3d') && !motionReduced();
 
 /** Apply the saved appearance preferences to <html>. Called at start-up and whenever they change. */
@@ -152,9 +152,8 @@ function alertsPanel(): string {
 
 function extras(): string {
   const signed = !!(typeof QAUTH !== 'undefined' && QAUTH.user);
-  const device = matchMedia('(prefers-reduced-motion: reduce)').matches;
   return pan('qs-motion', 'Motion and effects', `
-    <label class="qs-opt"><input type="checkbox" id="qs-rmo" ${LS<number>(K_RMO, 0) === 1 ? 'checked' : ''}><span><b>Reduce motion</b><small>Turns off page transitions, count-ups and other movement. ${device ? 'Your device already asks for reduced motion, so movement is off now.' : 'If your device asks for reduced motion, that’s always respected too.'}</small></span></label>
+    <label class="qs-opt"><input type="checkbox" id="qs-rmo" ${LS<number>(K_RMO, 0) === 1 ? 'checked' : ''}><span><b>Reduce motion</b><small>Turns off page transitions, count-ups and other movement. Off by default on every device, so turn it on here if movement bothers you.</small></span></label>
     <label class="qs-opt"><input type="checkbox" id="qs-3d" ${LS<number>(K_3D, 1) !== 0 ? 'checked' : ''}><span><b>3D effects</b><small>Depth, lift on hover and moving 3D scenes. Off gives a flat, still version of the same pages.</small></span></label>`)
     + pan('qs-app', 'App', '')
     + pan('qs-exp', 'Experience mode', '')
@@ -270,7 +269,7 @@ function wire(root: HTMLElement): void {
   const pers = root.querySelector<HTMLElement>('#qs-persb'); if (pers) void mountPersonalize(pers, MODE() !== 'simple');
   const mail = root.querySelector<HTMLElement>('#qs-mail'); if (mail) newsletterForm(mail, 'settings');
   const rmo = root.querySelector<HTMLInputElement>('#qs-rmo'), d3 = root.querySelector<HTMLInputElement>('#qs-3d');
-  if (rmo) rmo.onchange = () => { SS(K_RMO, rmo.checked ? 1 : 0); applyPrefs(); qtoast(rmo.checked ? 'Motion reduced.' : 'Motion follows your device setting.'); };
+  if (rmo) rmo.onchange = () => { SS(K_RMO, rmo.checked ? 1 : 0); applyPrefs(); qtoast(rmo.checked ? 'Motion reduced.' : 'Motion is on.'); };
   if (d3) d3.onchange = () => { SS(K_3D, d3.checked ? 1 : 0); applyPrefs(); qtoast(d3.checked ? '3D effects on.' : '3D effects off.'); };
   const glob = root.querySelector<HTMLButtonElement>('#qs-glob'), msg = root.querySelector<HTMLElement>('#qs-globm');
   if (glob && msg) glob.onclick = async () => {
