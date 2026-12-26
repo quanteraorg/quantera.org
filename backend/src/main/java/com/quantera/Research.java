@@ -77,35 +77,35 @@ final class Research {
             java.util.function.IntFunction<Object> ret = d -> n > d ? r2((px / c[n - 1 - d] - 1) * 100) : null;
 
             List<Object> sigs = new ArrayList<>();
-            sig(sigs, "Price vs 20-day average", s20, px > s20 ? "buy" : "sell", "Above the average is a short-term uptrend");
-            sig(sigs, "Price vs 50-day average", s50, px > s50 ? "buy" : "sell", "Above the average is a medium-term uptrend");
+            sig(sigs, "Price vs 20-day average", s20, px > s20 ? "positive" : "negative", "Above the average is a short-term uptrend");
+            sig(sigs, "Price vs 50-day average", s50, px > s50 ? "positive" : "negative", "Above the average is a medium-term uptrend");
             if (!Double.isNaN(s200)) {
-                sig(sigs, "Price vs 200-day average", s200, px > s200 ? "buy" : "sell", "Above the average is a long-term uptrend");
-                sig(sigs, "50-day vs 200-day average", s50 - s200, s50 > s200 ? "buy" : "sell", "50-day above 200-day (a \"golden cross\") is bullish; below (a \"death cross\") is bearish");
+                sig(sigs, "Price vs 200-day average", s200, px > s200 ? "positive" : "negative", "Above the average is a long-term uptrend");
+                sig(sigs, "50-day vs 200-day average", s50 - s200, s50 > s200 ? "positive" : "negative", "50-day above 200-day (a \"golden cross\") is bullish; below (a \"death cross\") is bearish");
             }
-            sig(sigs, "MACD vs signal line", m - ms, m > ms ? "buy" : "sell", "MACD (12, 26) above its 9-day signal line means momentum is improving");
-            sig(sigs, "RSI (14 days)", rs, rs < 30 ? "buy" : rs > 70 ? "sell" : "neutral", "Under 30 is oversold (may bounce), over 70 overbought (may pull back), between is neutral");
-            sig(sigs, "Stochastic %K (14 days)", st, st < 20 ? "buy" : st > 80 ? "sell" : "neutral", "Where the price sits in its 14-day range: under 20 oversold, over 80 overbought");
+            sig(sigs, "MACD vs signal line", m - ms, m > ms ? "positive" : "negative", "MACD (12, 26) above its 9-day signal line means momentum is improving");
+            sig(sigs, "RSI (14 days)", rs, rs < 30 ? "positive" : rs > 70 ? "negative" : "neutral", "Under 30 is oversold (may bounce), over 70 overbought (may pull back), between is neutral");
+            sig(sigs, "Stochastic %K (14 days)", st, st < 20 ? "positive" : st > 80 ? "negative" : "neutral", "Where the price sits in its 14-day range: under 20 oversold, over 80 overbought");
             Object r3 = ret.apply(63);
-            if (r3 != null) sig(sigs, "3-month momentum (%)", (Double) r3, (Double) r3 > 0 ? "buy" : "sell", "Positive returns over 3 months tend to persist in the short run");
+            if (r3 != null) sig(sigs, "3-month momentum (%)", (Double) r3, (Double) r3 > 0 ? "positive" : "negative", "Positive returns over 3 months tend to persist in the short run");
 
             int b = 0, se = 0;
-            for (Object o : sigs) { String v = (String) map(o).get("signal"); if (v.equals("buy")) b++; else if (v.equals("sell")) se++; }
+            for (Object o : sigs) { String v = (String) map(o).get("signal"); if (v.equals("positive")) b++; else if (v.equals("negative")) se++; }
             double score = (b - se) / (double) sigs.size();
-            String rating = score >= .5 ? "Strong buy" : score >= .1 ? "Buy" : score <= -.5 ? "Strong sell" : score <= -.1 ? "Sell" : "Neutral";
+            String rating = score >= .1 ? "Positive" : score <= -.1 ? "Negative" : "Neutral";
             String trend = !Double.isNaN(s200) ? (px > s50 && s50 > s200 ? "Uptrend" : px < s50 && s50 < s200 ? "Downtrend" : "Mixed") : (px > s50 ? "Uptrend" : "Downtrend");
 
             return Json.obj("symbol", s, "asOf", map(bars.get(n - 1)).get("t"), "price", r2(px), "source", h.get("source"),
-                    "rating", rating, "score", r2(score), "counts", Json.obj("buy", b, "neutral", sigs.size() - b - se, "sell", se), "trend", trend,
+                    "rating", rating, "score", r2(score), "counts", Json.obj("positive", b, "neutral", sigs.size() - b - se, "negative", se), "trend", trend,
                     "signals", sigs,
                     "levels", Json.obj("support20d", r2(sup), "resistance20d", r2(res), "high52w", r2(h52), "low52w", r2(l52),
                             "fromHighPct", r2((px / h52 - 1) * 100), "fromLowPct", r2((px / l52 - 1) * 100)),
                     "averages", Json.obj("sma20", nn(s20), "sma50", nn(s50), "sma200", nn(s200), "macd", nn(m), "macdSignal", nn(ms), "rsi14", nn(rs), "stochK", nn(st)),
                     "returns", Json.obj("1m", ret.apply(21), "3m", r3, "6m", ret.apply(126), "1y", ret.apply(252)),
                     "volatilityPct", r2(vol), "atr14", r2(atr),
-                    "method", "Daily closes. Each signal is a standard rule (listed with it); the rating is (buy signals − sell signals) ÷ all signals: "
-                            + "0.5 or more Strong buy, 0.1 or more Buy, −0.1 or less Sell, −0.5 or less Strong sell, otherwise Neutral. "
-                            + "Technical signals describe past price action only; they are not forecasts.");
+                    "method", "Daily closes. Each signal is a standard rule (listed with it); the rating is (positive signals − negative signals) ÷ all signals: "
+                            + "0.1 or more is Positive, −0.1 or less is Negative, anything between is Neutral. "
+                            + "They describe past price action only: not a forecast, and not a reason to buy or sell.");
         });
     }
 

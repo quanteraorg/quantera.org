@@ -251,7 +251,7 @@ final class Reaction {
         List<Map<String, Object>> keep = new ArrayList<>(); Set<String> seen = new HashSet<>();
         for (Object o : news) {
             Map<String, Object> a = map(o); String t = str(a.get("title")), at = str(a.get("publishedAt"));
-            if (t == null || at == null || a.get("url") == null || !named(t, s, name) || Tracker.ROUNDUP.matcher(t).find()) continue;
+            if (t == null || at == null || a.get("url") == null || !named(t, s, name) || Headlines.notCompanyNews(t)) continue;
             Instant w; try { w = Instant.parse(at); } catch (DateTimeException e) { continue; }
             if (w.isBefore(from) || !w.isBefore(to) || !seen.add(t.toLowerCase().replaceAll("[^a-z0-9]", ""))) continue;
             int score = (ABOUT_MOVE.matcher(t).find() ? 1 : 0) + (CAUSE.matcher(t).find() ? 2 : 0);

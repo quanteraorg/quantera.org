@@ -72,7 +72,7 @@ async function fillTiles(box: HTMLElement): Promise<void> {
     const x = Q.get(s); if (!x || x.price == null) return '';
     const c = x.changePct, cls = c == null ? '' : c >= 0 ? 'up' : 'dn';
     const ch = c == null ? 'change not available' : `${c >= 0 ? '▲ +' : '▼ −'}${Math.abs(c).toFixed(2)}%`;
-    return `<a class="qh3-t" href="${href}"><small>${e(name)}</small><b>${x.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}</b><span class="ch ${cls}">${ch}<span class="vh"> today</span></span></a>`;
+    return `<a class="qh3-t" href="${href}"><small>${e(name)}</small><b>${x.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}</b><span class="ch ${cls}">${ch}<span class="vh"> ${TDIN(s)}</span></span></a>`;
   }).filter(Boolean);
   if (!rows.length) {
     box.innerHTML = `<div class="qh3-err" role="status">Live prices couldn’t load just now.<button type="button">Try again</button></div>`;

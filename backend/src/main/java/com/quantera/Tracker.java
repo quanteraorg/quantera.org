@@ -56,7 +56,7 @@ final class Tracker {
             Map<String, Object> a = map(o);
             List<String> syms = tickers(a);
             String at = str(a.get("publishedAt")), title = str(a.get("title"));
-            if (syms.size() < 2 || at == null || title == null || ROUNDUP.matcher(title).find()) continue;
+            if (syms.size() < 2 || at == null || Headlines.notCompanyNews(title)) continue;
             if (!sessionClosed(at, java.time.ZonedDateTime.now(Reaction.NY))) continue;
             seen++;
             String k = key(a);
@@ -148,7 +148,7 @@ final class Tracker {
         List<Object> out = new ArrayList<>();
         for (Object o : rows) {
             String h = str(map(o).get("headline"));
-            if (Boolean.TRUE.equals(map(o).get("named")) && h != null && !ROUNDUP.matcher(h).find()) out.add(o);
+            if (Boolean.TRUE.equals(map(o).get("named")) && !Headlines.notCompanyNews(h)) out.add(o);
         }
         return out;
     }

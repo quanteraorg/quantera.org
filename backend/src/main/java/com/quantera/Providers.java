@@ -80,9 +80,7 @@ final class Providers {
 
     /** True during the US regular session (Mon-Fri 9:25-16:05 New York time). Outside it, quotes barely move, so warmers slow down. */
     static boolean usMarketOpen() {
-        java.time.ZonedDateTime n = java.time.ZonedDateTime.now(java.time.ZoneId.of("America/New_York"));
-        int d = n.getDayOfWeek().getValue(), m = n.getHour() * 60 + n.getMinute();
-        return d <= 5 && m >= 9 * 60 + 25 && m <= 16 * 60 + 5;
+        return MarketCalendar.open(java.time.ZonedDateTime.now(Reaction.NY));
     }
 
     private static Map<String, Object> finnhubQuote(String s) {
@@ -1019,6 +1017,26 @@ final class Providers {
     }
 
     static List<Object> news(String symbols, String text, int limit) { return news(symbols, text, limit, 60_000L); }
+
+    /** Stories to lead with (the home page, the daily challenge): no money tips or round-ups. When the symbols' own feed runs short, the main feed fills in. */
+    static List<Object> leadNews(String symbols, int limit) {
+        int lim = Math.min(Math.max(limit, 1), 60);
+        List<Object> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        RuntimeException err = null;
+        for (String feed : symbols.isEmpty() ? List.of("") : List.of(symbols, "")) {
+            if (out.size() >= lim) break;
+            try {
+                for (Object o : news(feed, "", 60)) {
+                    String t = str(map(o).get("title"));
+                    // the main feed also carries general world news: only its stories that name a stock belong here
+                    if (out.size() < lim && !Headlines.notCompanyNews(t) && (!feed.isEmpty() || !list(map(o).get("symbols")).isEmpty()) && seen.add(t.toLowerCase())) out.add(o);
+                }
+            } catch (RuntimeException e) { if (err == null) err = e; }
+        }
+        if (out.isEmpty() && err != null) throw err;
+        return out;
+    }
 
     static List<Object> news(String symbols, String text, int limit, long ttlMs) {
         int lim = Math.min(Math.max(limit, 1), 300);

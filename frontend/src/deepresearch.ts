@@ -4,10 +4,10 @@
 // #/report/SYM. The technicals and analyst figures load without the AI, so the panel stays useful when the AI is offline.
 import { checkLine, type Check } from './grounding';
 
-interface Sig { name: string; value: number | null; signal: 'buy' | 'sell' | 'neutral'; rule: string }
+interface Sig { name: string; value: number | null; signal: string; rule: string }
 interface Tech {
   symbol: string; asOf: string; price: number; source: string; rating: string; score: number; trend: string;
-  counts: { buy: number; neutral: number; sell: number }; signals: Sig[];
+  counts: { positive?: number; neutral: number; negative?: number; buy?: number; sell?: number }; signals: Sig[];
   levels: { support20d: number; resistance20d: number; high52w: number; low52w: number; fromHighPct: number; fromLowPct: number };
   averages: Record<string, number | null>; returns: Record<string, number | null>; volatilityPct: number; atr14: number; method: string;
 }
@@ -26,12 +26,12 @@ const CSS = `
 .qdr-tabs button.on{border-color:var(--ac);background:rgba(var(--acc),.12)}
 .qdr-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}@media(max-width:760px){.qdr-cards{grid-template-columns:minmax(0,1fr)}}
 .qdr-card{border:1px solid var(--ln);border-radius:14px;padding:12px 14px;min-width:0}.qdr-card .qdr-k{font-size:12px;color:var(--mu);display:block;margin-bottom:4px}
-.qdr-card .qdr-v{font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.2}.qdr-card .qdr-s{font-size:12.5px;color:var(--mu);margin-top:4px;line-height:1.45}
+.qdr-card .qdr-v{font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.2}.qdr-card .qdr-tr{font-size:13px;font-weight:500;letter-spacing:0;color:var(--tx);white-space:nowrap}.qdr-card .qdr-s{font-size:12.5px;color:var(--mu);margin-top:4px;line-height:1.45}
 .qdr-card .qdr-v.buy{color:var(--up)}.qdr-card .qdr-v.sell{color:var(--dn)}.qdr-card .qdr-v.hold{color:var(--ac)}
 .qdr-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin-top:8px;background:var(--s2)}.qdr-bar i{display:block;height:100%}
 .qdr table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums lining-nums}.qdr th,.qdr td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
 .qdr th{font-size:12px;color:var(--mu);font-weight:500}.qdr td.n{text-align:right;white-space:nowrap}.qdr td small{color:var(--mu);font-size:12px;line-height:1.4}
-.qdr .ov{overflow-x:auto}.qdr .sg{font-weight:600;white-space:nowrap}.qdr .sg.buy{color:var(--up)}.qdr .sg.sell{color:var(--dn)}.qdr .sg.neutral{color:var(--mu)}
+.qdr .ov{overflow-x:auto}.qdr .sg{font-weight:600;white-space:nowrap}.qdr .sg.buy{color:var(--up)}.qdr .sg.sell{color:var(--dn)}.qdr .sg.hold{color:var(--mu)}
 .qdr-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}.qdr-lv>div{border:1px solid var(--ln);border-radius:12px;padding:8px 10px}
 .qdr-lv span{display:block;font-size:12px;color:var(--mu)}.qdr-lv b{font-variant-numeric:tabular-nums}
 .qdr-rep h4{margin:16px 0 6px;font-size:15px}.qdr-rep ul{margin:0;padding-left:18px;line-height:1.6}.qdr-rep li{margin:3px 0}
@@ -61,6 +61,10 @@ const cls = (r: string) => /buy|positive/i.test(r) ? 'buy' : /sell|under|negativ
 const arrow = (r: string) => cls(r) === 'buy' ? '▲ ' : cls(r) === 'sell' ? '▼ ' : '● ';
 const day = (iso: string) => { const d = new Date(iso.length === 10 ? iso + 'T00:00:00Z' : iso); return isNaN(+d) ? iso : d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); };
 const li = (xs: string[]) => xs.length ? `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="mu">Not available.</p>';
+/** Quantera's own rating never says buy or sell, also when an answer saved before the wording changed comes back. */
+const rate = (r: string) => cls(r) === 'buy' ? 'Positive' : cls(r) === 'sell' ? 'Negative' : 'Neutral';
+const aiOff = () => QLIVE.ok && !QLIVE.ai; // the AI provider is refusing requests: show the parts that don't need it
+const AI_OFF = 'AI report unavailable right now';
 const YR: Record<string, string> = { strong_buy: 'Strong buy', buy: 'Buy', hold: 'Hold', underperform: 'Underperform', sell: 'Sell', none: '—' };
 
 function analystCard(f: Fund | null): string {
@@ -71,17 +75,17 @@ function analystCard(f: Fund | null): string {
   const up = a.target && f?.price ? (a.target / f.price - 1) * 100 : null;
   const label = YR[a.rating] || a.rating;
   return `<div class="qdr-card"><span class="qdr-k">Wall Street analysts</span><div class="qdr-v ${cls(label)}">${arrow(label)}${esc(label)}</div>
-    <div class="qdr-s">${a.count ? `${fmt(a.count, 0)} analysts. ` : ''}${a.target ? `Average target $${fmt(a.target, 2)}${up != null ? ` (${pc(up)} from today)` : ''}, range $${num(a.low)}–$${num(a.high)}. Targets are forecasts.` : ''}</div>
+    <div class="qdr-s">${a.target ? `Average target${a.count ? ` from ${fmt(a.count, 0)} analysts` : ''}: $${fmt(a.target, 2)}${up != null ? ` (${pc(up)} from the current price)` : ''}, range $${num(a.low)}–$${num(a.high)}. Targets are forecasts.` : ''}</div>
     ${tot ? `<div class="qdr-bar" role="img" aria-label="${a.strongBuy || 0} strong buy, ${a.buy || 0} buy, ${a.hold || 0} hold, ${a.sell || 0} sell, ${a.strongSell || 0} strong sell">${parts.map(([v, c]) => v ? `<i style="width:${v / tot * 100}%;background:${c}"></i>` : '').join('')}</div>
-    <div class="qdr-s">${a.strongBuy || 0} strong buy · ${a.buy || 0} buy · ${a.hold || 0} hold · ${a.sell || 0} sell · ${a.strongSell || 0} strong sell</div>` : ''}
-    <div class="qdr-s">Source: Yahoo Finance.</div></div>`;
+    <div class="qdr-s">${fmt(tot, 0)} ratings: ${a.strongBuy || 0} strong buy · ${a.buy || 0} buy · ${a.hold || 0} hold · ${a.sell || 0} sell · ${a.strongSell || 0} strong sell</div>` : ''}
+    <div class="qdr-s">These are the analysts’ own ratings, not Quantera’s.${tot && a.count && tot !== a.count ? ' Targets and ratings are counted separately, so the two numbers differ.' : ''} Source: Yahoo Finance.</div></div>`;
 }
 
 function techCard(t: Tech | null, err?: string): string {
   if (!t) return `<div class="qdr-card"><span class="qdr-k">Technical rating</span><div class="qdr-v">—</div><div class="qdr-s">${esc(err || 'Price history is unavailable.')}</div></div>`;
-  return `<div class="qdr-card"><span class="qdr-k">Technical rating</span><div class="qdr-v ${cls(t.rating)}">${arrow(t.rating)}${esc(t.rating)}</div>
-    <div class="qdr-s">${t.counts.buy} buy · ${t.counts.neutral} neutral · ${t.counts.sell} sell signals. Trend: ${esc(t.trend.toLowerCase())}.</div>
-    <div class="qdr-s">Daily closes to ${esc(day(t.asOf))} (${esc(t.source)}). Describes past prices, not a forecast.</div></div>`;
+  return `<div class="qdr-card"><span class="qdr-k">Technical rating</span><div class="qdr-v ${cls(rate(t.rating))}">${arrow(rate(t.rating))}${rate(t.rating)} <small class="qdr-tr">Trend: ${esc(t.trend.toLowerCase())}</small></div>
+    <div class="qdr-s">${t.counts.positive ?? t.counts.buy ?? 0} positive · ${t.counts.neutral} neutral · ${t.counts.negative ?? t.counts.sell ?? 0} negative signals.</div>
+    <div class="qdr-s">Daily closes to ${esc(day(t.asOf))} (${esc(t.source)}). Describes past prices: not a forecast, and not a reason to buy or sell.</div></div>`;
 }
 
 function aiCard(r: Report | null, state: 'loading' | 'off' | 'error' | 'ok', msg = ''): string {
@@ -102,7 +106,7 @@ function techTable(t: Tech): string {
     <div><span>Return 1m / 3m</span><b>${pc(R['1m'])} / ${pc(R['3m'])}</b></div><div><span>Return 6m / 1y</span><b>${pc(R['6m'])} / ${pc(R['1y'])}</b></div>
     <div><span>Volatility (annualised)</span><b>${num(t.volatilityPct, 1)}%</b></div><div><span>Average daily range (ATR 14)</span><b>$${num(t.atr14)}</b></div></div>
     <div class="ov"><table><tr><th>Indicator</th><th style="text-align:right">Value</th><th>Signal</th><th>How to read it</th></tr>
-    ${t.signals.map(s => `<tr><td>${esc(s.name)}</td><td class="n">${num(s.value)}</td><td><span class="sg ${s.signal}">${s.signal === 'buy' ? '▲ Buy' : s.signal === 'sell' ? '▼ Sell' : '● Neutral'}</span></td><td><small>${esc(s.rule)}</small></td></tr>`).join('')}</table></div>
+    ${t.signals.map(s => `<tr><td>${esc(s.name)}</td><td class="n">${num(s.value)}</td><td><span class="sg ${cls(s.signal)}">${arrow(s.signal)}${rate(s.signal)}</span></td><td><small>${esc(s.rule)}</small></td></tr>`).join('')}</table></div>
     <div class="qdr-note">${esc(t.method)} <a href="#/lesson/rsi">Lesson: reading RSI</a> · <a href="#/trade/${enc(t.symbol)}">Open the chart</a></div>`;
 }
 
@@ -123,23 +127,23 @@ function reportBody(r: Report): string {
 async function renderOne(host: HTMLElement, sym: string, full: boolean): Promise<void> {
   const box = document.createElement('div'); box.className = 'qdr-body'; box.dataset.s = sym;
   host.querySelector('.qdr-body')?.remove(); host.appendChild(box);
-  const aiOff = QLIVE.ok && !QLIVE.ai; // the AI provider is refusing requests: show the parts that don't need it, with no error
-  box.innerHTML = `<div class="qdr-cards">${aiOff ? '' : aiCard(null, 'loading')}<div class="qdr-card"><div class="qdr-sk" style="height:70px"></div></div><div class="qdr-card"><div class="qdr-sk" style="height:70px"></div></div></div><div id="qdrt"></div><div id="qdrr"></div>`;
+  const noAi = aiOff();
+  box.innerHTML = `<div class="qdr-cards">${noAi ? '' : aiCard(null, 'loading')}<div class="qdr-card"><div class="qdr-sk" style="height:70px"></div></div><div class="qdr-card"><div class="qdr-sk" style="height:70px"></div></div></div><div id="qdrt"></div><div id="qdrr"></div>`;
   const [t, f] = await Promise.all([tech(sym), fund(sym)]);
   if (!box.isConnected) return;
   const T: Tech | null = t.ok ? t.b : null, F: Fund | null = f.ok ? f.b : null;
   const cards = box.querySelector('.qdr-cards') as HTMLElement;
   const paint = (ai: string) => { cards.innerHTML = ai + analystCard(F) + techCard(T, t.b?.error); };
-  paint(aiOff ? '' : aiCard(null, 'loading'));
+  paint(noAi ? '' : aiCard(null, 'loading'));
   (box.querySelector('#qdrt') as HTMLElement).innerHTML = T ? techTable(T) : '';
   const rr = box.querySelector('#qdrr') as HTMLElement;
-  if (aiOff) return;
+  if (noAi) { rr.innerHTML = `<p class="qdr-note" role="status"><b>${AI_OFF}.</b> The analyst and technical sections don’t need it. The written report comes back by itself.</p>`; return; }
   rr.innerHTML = `<div class="qdr-sk" style="margin-top:14px;height:${full ? 320 : 160}px"></div>`;
   const r = await report(sym);
   if (!box.isConnected) return;
   if (r.ok) { paint(aiCard(r.b, 'ok')); rr.innerHTML = reportBody(r.b); track('deep_research_ok'); return; }
   const off = r.status === 503 || /key|configured|credit|billing|permission/i.test(r.b?.error || '');
-  paint(aiCard(null, off ? 'off' : 'error', off ? 'The AI writer is offline right now, so there’s no written report yet. The analyst consensus and technicals still work.' : (r.b?.error || 'The report could not be written right now. Please try again later.')));
+  paint(aiCard(null, off ? 'off' : 'error', off ? AI_OFF + '. The analyst and technical sections still work.' : (r.b?.error || 'The report could not be written right now. Please try again later.')));
   rr.innerHTML = off ? '' : `<button class="chip" id="qdrretry" style="margin-top:12px">Try the report again</button>`;
   rr.querySelector('#qdrretry')?.addEventListener('click', () => renderOne(host, sym, full));
 }
@@ -149,8 +153,8 @@ function panel(host: HTMLElement, syms: string[], opts: { title?: string; full?:
   const key = syms.join(',');
   if (host.dataset.qdr === key && host.querySelector('.qdr')) return; // already showing these companies
   host.dataset.qdr = key;
-  host.innerHTML = `<div class="qdr"><div class="qdr-h"><h3>${esc(opts.title || 'AI deep research')}</h3><span class="tag">AI</span>${syms.length && !opts.full ? `<a href="#/report/${enc(syms[0])}" id="qdrfull">Full report →</a>` : ''}</div>
-    <p class="qdr-sub">An AI outlook (positive, neutral or negative), Wall Street’s consensus and the technical picture side by side, then a full report built from SEC filings, ratios, competitors, prices and news. Every input is listed with its source.</p>
+  host.innerHTML = `<div class="qdr"><div class="qdr-h"><h3>${esc(aiOff() ? (opts.title || 'Deep research').replace(/^AI deep/, 'Deep') : opts.title || 'AI deep research')}</h3>${aiOff() ? '' : '<span class="tag">AI</span>'}${syms.length && !opts.full ? `<a href="#/report/${enc(syms[0])}" id="qdrfull">Full report →</a>` : ''}</div>
+    <p class="qdr-sub">${aiOff() ? 'Wall Street’s consensus and the technical picture side by side, each with its source.' : 'An AI outlook (positive, neutral or negative), Wall Street’s consensus and the technical picture side by side, then a full report built from SEC filings, ratios, competitors, prices and news. Every input is listed with its source.'}</p>
     ${syms.length > 1 ? `<div class="qdr-tabs" role="tablist">${syms.map((s, i) => `<button role="tab" aria-selected="${i === 0}" class="${i === 0 ? 'on' : ''}" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>`;
   const q = host.querySelector('.qdr') as HTMLElement;
   if (!syms.length) {
@@ -186,7 +190,7 @@ export function initDeepResearch(): void {
     if (!syms.length) {
       if (host.dataset.qdr === '') return;
       host.dataset.qdr = '';
-      host.innerHTML = `<div class="qdr"><div class="qdr-h"><h3>AI deep research</h3><span class="tag">AI</span></div><p class="qdr-sub">This story doesn’t name a listed company. Research any company: an AI outlook, Wall Street’s consensus, technicals and a full sourced report.</p>
+      host.innerHTML = `<div class="qdr"><div class="qdr-h"><h3>${aiOff() ? 'Deep research</h3>' : 'AI deep research</h3><span class="tag">AI</span>'}</div><p class="qdr-sub">This story doesn’t name a listed company. Research any company: ${aiOff() ? 'Wall Street’s consensus and technicals' : 'an AI outlook, Wall Street’s consensus, technicals and a full sourced report'}.</p>
         <div class="qdr-find"><input id="qdrq2" placeholder="Ticker, e.g. AAPL" aria-label="Ticker" maxlength="12"><button class="btn p" id="qdrgo2">Research it</button></div></div>`;
       const go = () => { const s = (host.querySelector('#qdrq2') as HTMLInputElement).value.trim().toUpperCase(); if (/^[A-Z][A-Z0-9.\-^=]{0,11}$/.test(s)) location.hash = '#/report/' + enc(s); };
       (host.querySelector('#qdrgo2') as HTMLButtonElement).onclick = go;

@@ -1,6 +1,13 @@
 // Globals defined by the legacy bundle (public/app.js). Modules may read them;
 // each one listed here is a dependency to remove as more code moves into modules.
 declare const QLIVE: { ok: boolean; market: boolean; marketOpen?: boolean; ai?: boolean };
+/** Outside US trading hours: no symbol (US market as a whole) or a US symbol. */
+declare function SHUT(symbol?: string): boolean;
+/** 'today' | 'last session' | 'last 24 hours', and the same as part of a sentence ('in the last session'). */
+declare function TDW(symbol?: string): string;
+declare function TDIN(symbol?: string): string;
+/** 'Market closed · prices from Dec 24' */
+declare function SHUTW(): string;
 declare function qtoast(html: string): void;
 declare function LS<T>(key: string, fallback: T): T;
 declare function SS(key: string, value: unknown): void;
