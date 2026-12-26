@@ -11,7 +11,7 @@ header{view-transition-name:q-header}
 #m.q-enter{animation:q-enter .2s ease-out}
 @keyframes q-enter{from{opacity:.55;transform:translateY(6px)}to{opacity:1;transform:none}}
 html.q-rm #m.q-enter{animation:none}
-@media (prefers-reduced-motion: reduce){#m.q-enter{animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
+html.q-rm #m.q-enter{animation:none}html.q-rm::view-transition-old(root),html.q-rm::view-transition-new(root){animation:none}
 `;
 
 interface VT { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> }

@@ -76,7 +76,7 @@ const CSS = `
 #qres .qr-note{font-size:12.5px;color:var(--mu);line-height:1.55;margin-top:10px}
 #qres .qr-load{height:120px;border-radius:12px;background:linear-gradient(90deg,var(--s1),rgba(var(--fgc),.05),var(--s1));background-size:200% 100%;animation:sktm 1.3s linear infinite}
 html[data-theme=light] .ntag{color:color-mix(in srgb,var(--c) 48%,#000)} /* topic tags: the pale tag colors need darker text on light backgrounds */
-@media(prefers-reduced-motion:reduce){#qres .qr-load{animation:none}.qmeth{animation:none}}`;
+html.q-rm #qres .qr-load{animation:none}html.q-rm .qmeth{animation:none}`;
 
 // ---------- formatting ----------
 const money = (v: number | null | undefined) => { if (v == null || !isFinite(v)) return '—'; const a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e12 ? `${s}$${fmt(a / 1e12, 2)}T` : a >= 1e9 ? `${s}$${fmt(a / 1e9, 1)}B` : a >= 1e6 ? `${s}$${fmt(a / 1e6, 0)}M` : `${s}$${fmt(a, 2)}`; };

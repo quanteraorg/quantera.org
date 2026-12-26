@@ -79,7 +79,7 @@ export async function lastBigMove(s: string): Promise<void> {
   if (!l.event) return;
   const b = document.createElement('button'); b.id = 'qlb1'; b.type = 'button';
   b.innerHTML = `Last big move: <b class="${tone(l.event.move)}">${pct(l.event.move)}</b><small>${esc(day(l.event.day0))} · see what happened ↓</small>`;
-  b.onclick = () => box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  b.onclick = () => box.scrollIntoView({ behavior: document.documentElement.classList.contains('q-rm') ? 'auto' : 'smooth', block: 'center' });
   box.before(b);
 }
 

@@ -73,7 +73,7 @@ html[data-theme=light] .qfo-ph.empty{background:radial-gradient(120% 90% at 50% 
 .qab .qfo-pl p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mu)}
 .qab .qfo-note{font-size:13.5px;color:var(--mu)}
 @media (max-width:640px){.qfo-grid,.qfo-pl{grid-template-columns:1fr}.qfo-bd{padding:18px 18px 20px}}
-@media (prefers-reduced-motion:reduce){.qfo-card{transition:none}.qfo-card:hover{transform:none}}`;
+html.q-rm .qfo-card{transition:none}html.q-rm .qfo-card:hover{transform:none}`;
 
 const CSS = `
 .qh-desk{margin:8px 0 8px}.qh-desk>h2{margin:0}.qh-desk>.sub{margin:4px 0 16px}

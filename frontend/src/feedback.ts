@@ -10,7 +10,7 @@
 type Ev = 'correct' | 'wrong' | 'done' | 'hello' | 'tip';
 const K_SOUND = 'q_snd';
 const soundOn = () => LS<number>(K_SOUND, 0) === 1; // off unless switched on in Settings (Remap Phase 3)
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('q-rm');
+const reduced = () => document.documentElement.classList.contains('q-rm');
 
 // ---------- sounds (synthesised, a few hundred milliseconds each) ----------
 let AC: AudioContext | null = null, interacted = false, lastEl: Element | null = null;
@@ -38,7 +38,7 @@ const CSS = `
 @keyframes q-up{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 @keyframes q-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
 .q-shake{animation:q-shake .45s ease}
-@media (prefers-reduced-motion:reduce){.q-spark{display:none}.q-shake{animation:none}}`;
+html.q-rm .q-spark{display:none}html.q-rm .q-shake{animation:none}`;
 
 function origin(): DOMRect | null {
   const el = lastEl && (lastEl as Element).closest?.('button, a, .qd-o, .chip, label') || lastEl;

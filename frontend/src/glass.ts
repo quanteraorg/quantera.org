@@ -20,11 +20,13 @@ const CSS = `
 header{transition:padding .3s cubic-bezier(.22,1,.36,1),box-shadow .3s}
 html.qcondensed header{box-shadow:0 8px 30px -18px rgba(var(--shc),.55)}
 html.qcondensed header::before{background:rgb(var(--bgc))!important}
-@media(prefers-reduced-motion:reduce){.qpill{transition:opacity .2s}.mm.on,.qf-pop,.qcp-box,.qm .box{animation:none!important}.qglint::before{display:none}}
+html.q-rm .qpill{transition:opacity .2s}html.q-rm .mm.on,html.q-rm .qf-pop,html.q-rm .qcp-box,html.q-rm .qm .box{animation:none!important}html.q-rm .qglint::before{display:none}
 @media(prefers-reduced-transparency:reduce){.qf-pop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(var(--bgc))}.qglint::before{display:none}}`;
 
 /** One sliding pill per container; it follows whichever child has class "on". */
 const pills = new Map<HTMLElement, HTMLElement>();
+/** Set or clear a class only when it changes: writing it again counts as a change, and the observer below would run every frame forever. */
+const flag = (e: Element, c: string, v: boolean): void => { if (e.classList.contains(c) !== v) e.classList.toggle(c, v); };
 function placePill(host: HTMLElement): void {
   let pill = pills.get(host);
   if (!pill || !pill.isConnected) {
@@ -32,7 +34,7 @@ function placePill(host: HTMLElement): void {
     host.classList.add('qpill-host'); host.prepend(pill); pills.set(host, pill);
   }
   const on = host.querySelector<HTMLElement>(':scope>a.on,:scope>button.on');
-  if (!on || !on.offsetWidth) { pill.classList.remove('on'); host.classList.remove('qpill-ready'); return; }
+  if (!on || !on.offsetWidth) { flag(pill, 'on', false); flag(host, 'qpill-ready', false); return; }
   const x = on.offsetLeft, y = host.id === 'sub' ? on.offsetTop + on.offsetHeight - 2 : on.offsetTop;
   const first = !pill.classList.contains('on');
   if (first) pill.style.transition = 'none';
@@ -40,7 +42,7 @@ function placePill(host: HTMLElement): void {
   pill.style.height = on.offsetHeight + 'px';
   pill.style.transform = `translate(${x}px,${y}px)`;
   if (first) { pill.getBoundingClientRect(); pill.style.transition = ''; }
-  pill.classList.add('on'); host.classList.add('qpill-ready');
+  flag(pill, 'on', true); flag(host, 'qpill-ready', true);
 }
 function pillHosts(): HTMLElement[] {
   return [document.getElementById('nav'), document.getElementById('sub'), ...Array.from(document.querySelectorAll<HTMLElement>('.qtabs'))]

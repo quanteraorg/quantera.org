@@ -38,7 +38,7 @@ const CSS = `
 .qrx h4{margin:18px 0 8px;font-size:15px}
 .qrx .ov{overflow-x:auto}
 .qrx-sk{height:120px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--fgc),.04),rgba(var(--fgc),.08),rgba(var(--fgc),.04));background-size:200% 100%;animation:qrxsk 1.4s linear infinite}
-@keyframes qrxsk{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.qrx-sk{animation:none}}
+@keyframes qrxsk{to{background-position:-200% 0}}html.q-rm .qrx-sk{animation:none}
 @media (max-width:640px){.qrx-b{grid-template-columns:minmax(0,1fr) 76px}.qrx-b .qrx-trk{grid-column:1/-1;grid-row:2}}
 .qin-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;align-items:end}
 .qin-form label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu)}
@@ -214,7 +214,7 @@ async function insights(): Promise<void> {
     const arts = ((ok && b?.articles) || []).map((a: any) => ({ a, syms: [...new Set(((a.symbols || []) as any[]).map(s => String(typeof s === 'string' ? s : s?.symbol || '').toUpperCase()).filter(s => /^[A-Z][A-Z0-9.\-]{0,9}$/.test(s)))] as string[] }))
       .filter((x: any) => x.syms.length >= 2 && (x.a.publishedAt || x.a.published_at)).slice(0, 6);
     ev.innerHTML = arts.length ? arts.map((x: any, i: number) => `<button data-e="${i}"><b>${esc(x.a.title)}</b><small>${esc(x.syms.slice(0, 6).join(' · '))} · ${esc(x.a.source || '')}</small></button>`).join('') : '<p class="mu">No current story tags more than one company. Try the example above or enter your own.</p>';
-    ev.querySelectorAll<HTMLButtonElement>('[data-e]').forEach(b => b.onclick = () => { const x = arts[+b.dataset.e!]; go({ symbols: x.syms.slice(0, 8), at: x.a.publishedAt || x.a.published_at, headline: x.a.title }); out.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+    ev.querySelectorAll<HTMLButtonElement>('[data-e]').forEach(b => b.onclick = () => { const x = arts[+b.dataset.e!]; go({ symbols: x.syms.slice(0, 8), at: x.a.publishedAt || x.a.published_at, headline: x.a.title }); out.scrollIntoView({ block: 'start', behavior: document.documentElement.classList.contains('q-rm') ? 'auto' : 'smooth' }); });
   } catch { ev.innerHTML = '<p class="mu">News is unavailable right now.</p>'; }
 }
 
