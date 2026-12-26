@@ -153,6 +153,7 @@ function render(host: HTMLElement, st: St): void {
 }
 
 let busy = false;
+const none = new Set<string>(); // no SEC statements (funds, most non-US listings): asked once, so the box isn't added and removed forever
 function attach(): void {
   const m = /^#\/asset\/([^/]+)/.exec(location.hash);
   const fin = document.getElementById('fin');
@@ -161,6 +162,7 @@ function attach(): void {
   const have = document.getElementById('qst');
   if (have && have.dataset.s === sym) return;
   have?.remove();
+  if (none.has(sym)) return;
   const host = document.createElement('div');
   host.id = 'qst'; host.className = 'pan'; host.dataset.s = sym;
   host.innerHTML = '<h3 style="margin:0 0 12px">Financial statements</h3><div class="qst-load"></div>';
@@ -168,8 +170,10 @@ function attach(): void {
   busy = true;
   load(sym).then(st => {
     busy = false;
+    const empty = !st || (!st.annual.periods.length && !st.quarterly.periods.length);
+    if (empty) none.add(sym);
     if (!host.isConnected) return;
-    if (!st || (!st.annual.periods.length && !st.quarterly.periods.length)) { host.remove(); document.getElementById('fin')?.classList.remove('qsec'); return; }
+    if (!st || empty) { host.remove(); document.getElementById('fin')?.classList.remove('qsec'); return; }
     if (!st.annual.periods.length) view.q = true;
     document.getElementById('fin')?.classList.add('qsec');
     render(host, st);

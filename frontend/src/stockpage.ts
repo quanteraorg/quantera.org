@@ -13,6 +13,10 @@ const CSS = `
 #m.asp>div:has(>.big){display:grid;grid-template-columns:minmax(0,1fr);padding-top:14px!important}
 #m.asp>div:has(>.big)>*{order:9;grid-column:1/-1;min-width:0}
 #m.asp>div:has(>.big)>:nth-child(-n+2),#m.asp>div>.big,#m.asp>div>.big+.mu{order:0}
+#m .asttl{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}#m .asact{display:flex;flex-wrap:wrap;gap:6px}#m .asact>*{margin:0!important}
+@media(max-width:800px),(pointer:coarse) and (max-height:500px){
+#m.asp>div:has(>.big)>.asttl{display:contents}#m.asp>div:has(>.big)>:first-child{order:-3}#m.asp .asttl>h1{order:-2;grid-column:1/-1}#m.asp>div>.big,#m.asp>div>.big+.mu{order:-1!important}#m.asp .asttl>.asact{order:0;grid-column:1/-1;margin-top:10px}
+}
 #m.asp #kna{display:contents}#m.asp #kna>*{grid-column:1/-1;min-width:0}
 #m.asp>div>.ktabs{order:1;margin-top:6px}
 #m.asp>div>.g[style*="2fr 1fr"]{order:2;margin-top:12px!important}

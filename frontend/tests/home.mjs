@@ -34,7 +34,7 @@ const jobs = [
     const c = await br.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), p = await c.newPage(); let go;
     const wait = new Promise(r => { go = r; }); await p.route('**/assets/*.js', async r => { await wait; await r.continue(); }); await p.route('**/api/**', r => r.fulfill(J({ ok: true, market: true })));
     await p.route(/sentry-cdn|_vercel\/insights|supabase\.co/, r => r.fulfill(J([])));
-    await p.goto(BASE + '/', { waitUntil: 'commit' }); await p.waitForSelector('#m .hm h1'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
+    await p.goto(BASE + '/', { waitUntil: 'commit' }); await p.waitForSelector('#m .hm h1'); await p.waitForFunction(() => document.querySelector('link[href="/fonts/fonts.css"]')?.media === 'all', null, { timeout: 20000 }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500); // the font stylesheet loads late: measured before it, the text would move because of the font, not the scripts
     const at = () => p.evaluate(() => ['.qh-brand', '.qh-h1', '.hm .lead', '.hm .cta>.btn', '.qh-alt', '.hm .fine', '.hm-facts'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' '));
     const a = await at(); await p.evaluate(() => { document.querySelector('.qh-h1').dataset.first = '1'; }); go(); await p.waitForFunction(() => document.getElementById('qmenus-css'), null, { timeout: 20000 }); await p.waitForTimeout(1500);
     ok(await p.locator('.qh-h1[data-first]').count() === 1, 'the opening screen is kept, not drawn again'); ok(a === await at(), `the first paint moves when scripts arrive: ${a} -> ${await at()}`);

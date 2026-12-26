@@ -132,7 +132,7 @@ function drawStaleNote(): void {
   if (!live) { e?.remove(); return; }
   const title = main.querySelector('h1');
   if (!title) return;
-  if (!e) { e = document.createElement('div'); e.className = 'qstalenote'; e.setAttribute('role', 'status'); title.insertAdjacentElement('afterend', e); }
+  if (!e) { e = document.createElement('div'); e.className = 'qstalenote'; e.setAttribute('role', 'status'); if (title.closest('.asttl')) main.prepend(e); else title.insertAdjacentElement('afterend', e); }
   const text = `Prices may be out of date · as of ${clock(at!)}`;
   if (e.textContent !== text) e.innerHTML = `<i></i>${text}`;
 }

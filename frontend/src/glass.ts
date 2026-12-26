@@ -19,7 +19,7 @@ const CSS = `
 .qf-pop{-webkit-backdrop-filter:var(--glass-blur,saturate(180%) blur(20px));backdrop-filter:var(--glass-blur,saturate(180%) blur(20px));background:rgba(var(--bgc),.78);border:1px solid rgba(var(--fgc),.1);box-shadow:0 20px 50px -12px rgba(var(--shc),.45)}
 header{transition:padding .3s cubic-bezier(.22,1,.36,1),box-shadow .3s}
 html.qcondensed header{box-shadow:0 8px 30px -18px rgba(var(--shc),.55)}
-html.qcondensed header::before{background:rgba(var(--bgc),.86)!important}
+html.qcondensed header::before{background:rgb(var(--bgc))!important}
 @media(prefers-reduced-motion:reduce){.qpill{transition:opacity .2s}.mm.on,.qf-pop,.qcp-box,.qm .box{animation:none!important}.qglint::before{display:none}}
 @media(prefers-reduced-transparency:reduce){.qf-pop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(var(--bgc))}.qglint::before{display:none}}`;
 
