@@ -8,15 +8,15 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "typescript": "5.7.2",
-    "vite": "8.3.8"
+    "vite": "8.4.5"
   },
   "engines": {
     "node": ">=20.19"
   },
   "dependencies": {
     "@vercel/functions": "3.12.0",
-    "three": "0.187.0"
+    "three": "0.188.0"
   }
 }
