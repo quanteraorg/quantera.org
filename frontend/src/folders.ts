@@ -96,7 +96,7 @@ function stockButton(): void {
   const sym = decodeURIComponent(m[1]).toUpperCase();
   const watch = Array.from(document.querySelectorAll<HTMLElement>('#m [onclick^="WT_("]'))[0];
   if (!watch || document.getElementById('qfbtn')) return;
-  watch.insertAdjacentHTML('afterend', `<button class="chip" id="qfbtn" style="margin-left:6px">Add to folder</button><a class="btn p qphtr" href="#/trade/${encodeURIComponent(sym)}">Practice trade</a>`);
+  watch.insertAdjacentHTML('afterend', `<button class="chip" id="qfbtn">Add to folder</button><a class="btn p qphtr" href="#/trade/${encodeURIComponent(sym)}">Practice trade</a>`);
   const btn = document.getElementById('qfbtn') as HTMLButtonElement;
   // the title row spreads its children apart; keep the title left and the action buttons together on the right
   const row = btn.parentElement, title = row?.firstElementChild as HTMLElement | null;
