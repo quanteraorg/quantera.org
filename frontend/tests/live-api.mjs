@@ -33,7 +33,7 @@ const CHECKS = [
   ['statements?symbol=AAPL', b => !!b?.annual?.periods?.length],
   ['statements?symbol=JPM', b => b?.financial === true],
   ['peers?symbol=NVDA', list('peers', 2)],
-  ['technicals?symbol=AAPL', b => ['Strong buy', 'Buy', 'Neutral', 'Sell', 'Strong sell'].includes(b?.rating) && b.signals?.length >= 6],
+  ['technicals?symbol=AAPL', b => ['Positive', 'Neutral', 'Negative'].includes(b?.rating) && b.signals?.length >= 6],
   ['fundamentals?symbol=AAPL', has('key')],
   ['private', list('companies', 10)],
   ['private/company?symbol=OPAI.PVT', b => !!b && !b.error],

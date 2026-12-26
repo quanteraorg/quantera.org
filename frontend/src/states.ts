@@ -155,7 +155,7 @@ function drawFreshness(): void {
   const stale = served || Date.now() - fresh.last > STALE_MS || fresh.fails >= 3;
   e.classList.toggle('stale', stale);
   const when = new Date(fresh.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-  e.innerHTML = `<i></i>${served ? 'Prices may be out of date · as of ' + clock(fresh.staleAsOf) : stale ? 'Prices may be out of date' : 'Prices as of ' + when}${QLIVE.ok && QLIVE.marketOpen === false ? ' · US market closed, showing last prices' : ' · some delayed 15 min'}`;
+  e.innerHTML = `<i></i>${served ? 'Prices may be out of date · as of ' + clock(fresh.staleAsOf) : stale ? 'Prices may be out of date' : 'Prices as of ' + when}${QLIVE.ok && QLIVE.marketOpen === false ? ' · ' + SHUTW() : ' · some delayed 15 min'}`;
 }
 
 function dataFailed(): void {

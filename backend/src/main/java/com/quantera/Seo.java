@@ -187,7 +187,7 @@ final class Seo {
         }
         if (cap != null) m.append(faq("What is " + name + " worth?", name + "’s market cap, the value of all its shares, is about " + money(cap, capCcy) + "."));
         if (pe != null) m.append(faq("What is " + s + "’s P/E ratio?", "About " + num(pe, "0.0") + ", based on the past 12 months of profit. The P/E ratio compares the share price with profit per share."));
-        if (target != null && d(a, "count") != null) m.append(faq("What do analysts expect for " + s + "?", "The average 12-month price target from " + num(d(a, "count"), "0") + " analysts is " + (pence ? num(target, "#,##0.00") + " " + q : money(target, q)) + ". Analyst targets are opinions and are often wrong."));
+        if (target != null && d(a, "count") != null) m.append(faq("What do analysts expect for " + s + "?", "The average 12-month price target, from the " + num(d(a, "count"), "0") + " analysts who gave one, is " + (pence ? num(target, "#,##0.00") + " " + q : money(target, q)) + ". Analyst targets are opinions and are often wrong."));
         if (str(f.get("nextEarnings")) != null) m.append(faq("When does " + name + " report earnings next?", "The next expected report date is " + h(str(f.get("nextEarnings"))) + ". Dates can change."));
         String sector = null;
         for (String[] p : Yahoo.POPULAR) if (p[0].equals(s)) sector = p[1];

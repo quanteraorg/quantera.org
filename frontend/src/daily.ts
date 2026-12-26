@@ -68,7 +68,7 @@ function header(d: Daily): string {
 async function pickStory(): Promise<{ a: Article; s: NewsSym; spx: number | null } | null> {
   if (!QLIVE.market) return null;
   try {
-    const [n, m] = await Promise.all([jf('/api/news?symbols=SPY,QQQ,NVDA,AAPL,MSFT,AMZN,TSLA'), jf('/api/markets').catch(() => ({ ok: false, b: null }))]);
+    const [n, m] = await Promise.all([jf('/api/news?symbols=SPY,QQQ,NVDA,AAPL,MSFT,AMZN,TSLA&lead=1'), jf('/api/markets').catch(() => ({ ok: false, b: null }))]);
     const arts: Article[] = (n.ok && n.b?.articles) || [];
     const usable = arts.flatMap(a => (a.symbols || []).filter(s => s.changePct != null && !/\.PVT$|^\^/.test(s.symbol)).slice(0, 1).map(s => ({ a, s })));
     if (!usable.length) return null;
@@ -114,13 +114,13 @@ export function renderDaily(host: HTMLElement): void {
         body().querySelectorAll<HTMLButtonElement>('.qd-o').forEach(x => { x.disabled = true; if (x === b) x.classList.add('pick'); });
         const word = actual === 'mixed' ? 'barely moved' : actual === 'up' ? 'rose' : 'fell';
         const spx = story!.spx;
-        body().insertAdjacentHTML('beforeend', `<div class="qd-fb">${matchedToday ? 'Your read matched how the market moved today.' : 'The market moved differently today.'}
-          <b class="${pc >= 0 ? 'up' : 'dn'}">${esc(s.symbol)} ${word} ${pc >= 0 ? '+' : '−'}${fmt(Math.abs(pc), 2)}%</b> today${spx != null ? `, while the S&amp;P 500 moved ${spx >= 0 ? '+' : '−'}${fmt(Math.abs(spx), 2)}%` : ''}.
+        body().insertAdjacentHTML('beforeend', `<div class="qd-fb">${matchedToday ? `Your read matched how the market moved ${TDIN(s.symbol)}.` : `The market moved differently ${TDIN(s.symbol)}.`}
+          <b class="${pc >= 0 ? 'up' : 'dn'}">${esc(s.symbol)} ${word} ${pc >= 0 ? '+' : '−'}${fmt(Math.abs(pc), 2)}%</b> ${TDIN(s.symbol)}${spx != null ? `, while the S&amp;P 500 moved ${spx >= 0 ? '+' : '−'}${fmt(Math.abs(spx), 2)}%` : ''}.
           <br><span class="mu">Remember: one headline rarely explains a whole day’s move. Prices also react to what investors already expected, other news the same day and the overall market. That’s why there’s no single right answer here.</span>
           <div class="qd-next"><button class="btn p">Next question →</button></div></div>`);
         (body().querySelector('.qd-next .btn') as HTMLButtonElement).onclick = next;
         track('daily_news_' + (matchedToday ? 'match' : 'differ'));
-        (window as any).qKes?.(matchedToday ? 'correct' : 'tip', matchedToday ? 'Your read matched the market today!' : 'The market moved differently today. Headlines are only part of the story.');
+        (window as any).qKes?.(matchedToday ? 'correct' : 'tip', matchedToday ? `Your read matched the market ${TDIN(s.symbol)}!` : 'The market moved differently. Headlines are only part of the story.');
       });
     };
     const showQuiz = (qi: number) => {

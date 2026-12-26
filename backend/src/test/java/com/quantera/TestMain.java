@@ -342,9 +342,9 @@ public class TestMain {
         r = get(p, "/api/technicals?symbol=TECH");
         Map<String, Object> tc = m(r.body), cn = m(tc.get("counts"));
         String rsiSig = l(tc.get("signals")).stream().map(x -> m(x)).filter(x -> "RSI (14 days)".equals(x.get("name"))).map(x -> String.valueOf(x.get("signal"))).findFirst().orElse("");
-        t("technicals: a steady uptrend rates Buy or Strong buy, shows overbought RSI, and lists every signal with its rule", r.code == 200
-                && List.of("Buy", "Strong buy").contains(tc.get("rating")) && "Uptrend".equals(tc.get("trend")) && "sell".equals(rsiSig)
-                && ((Number) cn.get("buy")).intValue() + ((Number) cn.get("neutral")).intValue() + ((Number) cn.get("sell")).intValue() == l(tc.get("signals")).size()
+        t("technicals: a steady uptrend rates Positive with no buy or sell wording, shows overbought RSI, and lists every signal with its rule", r.code == 200
+                && "Positive".equals(tc.get("rating")) && "Uptrend".equals(tc.get("trend")) && "negative".equals(rsiSig) && !java.util.regex.Pattern.compile("(?i)strong (buy|sell)|\"(buy|sell)\"").matcher(r.raw).find()
+                && ((Number) cn.get("positive")).intValue() + ((Number) cn.get("neutral")).intValue() + ((Number) cn.get("negative")).intValue() == l(tc.get("signals")).size()
                 && l(tc.get("signals")).stream().allMatch(x -> m(x).get("rule") != null) && "2026-11-11".equals(tc.get("asOf")));
         t("technicals: too little history is a clear 404", get(p, "/api/technicals?symbol=AAPL").code == 404);
         boolean bad = false; try { Research.parse("{\"verdict\":{\"rating\":\"Moon\"}}"); } catch (RuntimeException e) { bad = true; }
@@ -654,8 +654,8 @@ public class TestMain {
         }
         {
             Map<String, Object> h = m(get(p, "/api/health").body);
-            t("health: public status is on/off flags only, plus the edge header kind and Turnstile's public site key (no provider names or error text)", h.entrySet().stream().allMatch(e -> e.getValue() instanceof Boolean || e.getKey().equals("edgeHeader") || (e.getKey().equals("turnstile") && (e.getValue() == null || String.valueOf(e.getValue()).matches("[0-9A-Za-z_-]{10,100}"))))
-                    && h.keySet().equals(Set.of("ok", "market", "news", "ai", "storage", "intraday", "marketOpen", "global", "pushAlerts", "economyKey", "edge", "edgeHeader", "turnstile")) && h.entrySet().stream().filter(e -> !(e.getValue() instanceof Boolean) && !e.getKey().equals("turnstile")).allMatch(e -> "none".equals(e.getValue())));
+            t("health: public status is on/off flags only, plus the latest trading day, the edge header kind and Turnstile's public site key (no provider names or error text)", h.entrySet().stream().allMatch(e -> e.getValue() instanceof Boolean || (e.getKey().equals("session") && String.valueOf(e.getValue()).matches("\\d{4}-\\d{2}-\\d{2}")) || e.getKey().equals("edgeHeader") || (e.getKey().equals("turnstile") && (e.getValue() == null || String.valueOf(e.getValue()).matches("[0-9A-Za-z_-]{10,100}"))))
+                    && h.keySet().equals(Set.of("ok", "market", "news", "ai", "storage", "intraday", "marketOpen", "session", "global", "pushAlerts", "economyKey", "edge", "edgeHeader", "turnstile")) && h.entrySet().stream().filter(e -> !(e.getValue() instanceof Boolean) && !e.getKey().equals("turnstile") && !e.getKey().equals("session")).allMatch(e -> "none".equals(e.getValue())));
             System.setProperty("ADMIN_TOKEN", "adm-test");
             R noTok = adminGet(p, "/api/health/detail", null), badTok = adminGet(p, "/api/health/detail", "adm-tesx"), ok = adminGet(p, "/api/health/detail", "adm-test");
             System.clearProperty("ADMIN_TOKEN");
@@ -746,6 +746,30 @@ public class TestMain {
                     Json.obj("event_key", "b", "symbol", "AAPL", "day0", "2026-11-13", "market_cap", 3.5e12, "sigmas", 0.3, "abnormal_pct", 0.4));
             Map<String, Object> dsm = Tracker.summarise(dup);
             t("tracker: one company's move on one day counts once, however many stories tagged it", Integer.valueOf(2).equals(dsm.get("measured")) && Integer.valueOf(2).equals(dsm.get("events")));
+        }
+        {
+            java.util.function.Function<String, java.time.ZonedDateTime> ny = x -> java.time.LocalDateTime.parse(x).atZone(Reaction.NY);
+            java.util.function.Predicate<String> op = x -> MarketCalendar.open(ny.apply(x));
+            t("market hours: open on a normal day, shut at night and at weekends", op.test("2026-11-13T09:30") && op.test("2026-11-13T15:59") && !op.test("2026-11-13T09:00") && !op.test("2026-11-13T16:30") && !op.test("2026-11-14T12:00"));
+            List<String> hol = new ArrayList<>();
+            for (int y : new int[]{2026, 2027}) for (java.time.LocalDate x = java.time.LocalDate.of(y, 1, 1); x.getYear() == y; x = x.plusDays(1)) if (x.getDayOfWeek().getValue() <= 5 && MarketCalendar.holiday(x)) hol.add(x.toString());
+            t("market hours: the exchange's published holidays for 2026 and 2027", hol.equals(List.of("2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+                    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24")));
+            t("market hours: early closes at 1 p.m. (day after Thanksgiving, Christmas Eve, 3 July)", op.test("2026-11-27T12:59") && !op.test("2026-11-27T13:10") && op.test("2026-12-24T12:59") && !op.test("2026-12-24T14:00") && !op.test("2028-07-03T14:00") && op.test("2026-12-23T14:00"));
+            t("market hours: New Year's Day on a Saturday doesn't close the Friday before", MarketCalendar.tradingDay(java.time.LocalDate.of(2027, 12, 31)) && !MarketCalendar.holiday(java.time.LocalDate.of(2027, 12, 31)));
+            t("market hours: prices belong to the latest trading day that has opened", MarketCalendar.session(ny.apply("2026-12-25T18:00")).toString().equals("2026-12-24") && MarketCalendar.session(ny.apply("2026-12-28T08:00")).toString().equals("2026-12-24")
+                    && MarketCalendar.session(ny.apply("2026-12-28T10:00")).toString().equals("2026-12-28") && MarketCalendar.session(ny.apply("2026-12-28T20:00")).toString().equals("2026-12-28"));
+            String[] tips = {"Here's What $10,000 in NextEra Energy Would Pay You in Dividends in 2027", "Prediction: This Will Be the Top-Performing \"Magnificent Seven\" Stock in 2027 (Hint: It's Not Nvidia)",
+                    "If You Invest $300 a Month in the Vanguard Morningstar Growth ETF Starting in January 2027, Here's What History Says You Could Have in 25 Years", "If You'd Invested $1,000 in Nvidia 10 Years Ago, Here's How Much You'd Have Today",
+                    "3 Stocks to Buy Before the Year Ends", "Is Nvidia Stock a Buy Now?", "2 No-Brainer AI Stocks", "How to Earn $500 a Month From Verizon Stock", "The Best Dividend Stock for 2027", "Should You Buy Tesla Before Jan. 28?", "5 Growth Stocks You Could Hold Forever",
+                    "My Top Prediction for 2027", "$1 Million In VTI Trailed VOO By $69,432", "$25,000 Up Front or $250 More a Month?", "How Much Can You Spend From $2 Million?", "Bold Prediction: Palantir Will Double"};
+            String[] news = {"Nvidia to invest $5 billion in Intel", "Why Nvidia Stock Is Falling Today", "Every S&P 500 Sector Is Up This Quarter Except Tech, and It’s Dragging the Whole Market Down", "The VIX Just Fell 59% in Five Weeks, the Biggest Five-Week Drop on Weekly Closes Since 1990",
+                    "Economists predict the Fed will hold rates in January", "Apple buys AI startup for $2 billion", "Microsoft raises dividend 10%", "Amazon invested $4 billion in Anthropic. It will pay off slowly, analysts say", "Tesla cuts prices as BYD gains share",
+                    "Oil jumps as OPEC extends cuts", "Goldman upgrades Micron to buy, sees $200 price target", "Shopify put $30 million into a new warehouse", "Best Buy shares slide after holiday sales miss", "Boeing workers vote on contract worth $10,000 in bonuses", "Japan stocks close at record high"};
+            List<String> wrong = new ArrayList<>();
+            for (String h : tips) if (!Headlines.tips(h)) wrong.add("missed: " + h);
+            for (String h : news) if (Headlines.tips(h)) wrong.add("dropped: " + h);
+            t("headlines: money tips are told apart from news by their wording " + wrong, wrong.isEmpty());
         }
         {
             String[] keep = {"Why Applied Materials Stock Dropped Today", "Nvidia’s credit downgrade tightens financing risks for neoclouds: analysis", "Hive CEO says efficient machines keep mining margin near 18%"};

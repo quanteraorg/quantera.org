@@ -28,11 +28,11 @@ public final class Main {
         return Json.obj("ok", true, "storage", Store.on(), "ai", Providers.aiOn(), "alerts", Push.on());
     }
 
-    /** Public status: on/off flags only. The site reads ok, market, news, ai, intraday and marketOpen to switch to live data.
+    /** Public status: on/off flags, and the date of the latest US trading day. The site reads ok, market, news, ai, intraday and marketOpen to switch to live data.
      *  "ai" is false while the AI provider has recently refused its key (see Anthropic.aiHealthy), not just whether a key is set. */
     static Map<String, Object> health() {
         return Json.obj("ok", true, "market", Providers.marketOn(), "news", Providers.newsOn(), "ai", Providers.aiOn() && Anthropic.aiHealthy(), "storage", Store.on(),
-                "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "global", Yahoo.on(), "pushAlerts", Push.on(),
+                "intraday", Providers.twelveOn() || Yahoo.on(), "marketOpen", Providers.usMarketOpen(), "session", MarketCalendar.session(java.time.ZonedDateTime.now(Reaction.NY)).toString(), "global", Yahoo.on(), "pushAlerts", Push.on(),
                 "economyKey", cfg("FRED_API_KEY", null) != null, "edge", EDGE_SEEN.get(), "edgeHeader", EDGE_KIND.get(), "turnstile", Turnstile.siteKey());
     }
 
@@ -173,7 +173,7 @@ public final class Main {
             if (!text.isEmpty() && !NEWS_TEXT.matcher(text).matches()) throw new UpstreamException("Bad search text", 400);
             int limit = 6;
             try { limit = Integer.parseInt(r.query().getOrDefault("limit", "6")); } catch (NumberFormatException ignored) {}
-            return Json.obj("articles", Providers.news(symbols, text, limit), "updated", java.time.Instant.now().toString());
+            return Json.obj("articles", text.isEmpty() && "1".equals(r.query().get("lead")) ? Providers.leadNews(symbols, limit) : Providers.news(symbols, text, limit), "updated", java.time.Instant.now().toString());
         }, 20, 60));
         ROUTES.put("/api/article", new Route(r -> {
             String id = r.query().getOrDefault("id", "").trim().toLowerCase();
