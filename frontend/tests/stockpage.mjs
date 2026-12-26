@@ -53,6 +53,24 @@ const jobs = [
     ok(price.b < chart.t && chart.t < 700 && chart.b < figs.t && figs.b < story.t, `phone: price, chart, figures, last big move (${[price.t, chart.t, figs.t, story.t].map(Math.round)})`); ok(await p.over() <= 1, 'phone: no sideways scrolling');
     ok(!p.errs.length, 'phone errors: ' + p.errs.join(' | ')); await p.context().close();
   },
+  async function layout() { // one plain heading, price before the buttons on a phone, a header nothing shows through, tables that fit
+    const fits = (p, w) => p.evaluate(q => { const e = document.querySelector(q), t = e?.querySelector('table'); return t ? t.scrollWidth - e.clientWidth : 999; }, w);
+    const solid = p => p.evaluate(() => { const c = getComputedStyle(document.querySelector('header'), '::before'), m = /^rgba?\(([^)]+)\)/.exec(c.backgroundColor)?.[1].split(/[, /]+/) || []; return c.backgroundImage === 'none' && m.length >= 3 && (m.length === 3 || +m[3] === 1); });
+    const p = await open('#/asset/NVDA', { w: 375, h: 812 }); await p.waitForSelector('#qfbtn');
+    ok(await p.evaluate(() => [...document.querySelectorAll('h1')].map(e => e.innerText.trim()).join('|')) === 'NVIDIA (NVDA)', 'one main heading: NVIDIA (NVDA)');
+    const [name, price, act] = await Promise.all(['.asttl h1', '.big', '.asact'].map(p.box));
+    ok(price.t - name.b < 12 && act.t >= price.b && act.t - price.b < 70, `phone: name, price, then the buttons (${[name.b, price.t, price.b, act.t].map(Math.round)})`);
+    ok(await p.evaluate(() => ['Share', 'Watch', 'Add to folder', 'Practice trade'].every(w => document.querySelector('.asact').innerText.includes(w))), 'phone: all four buttons are there');
+    for (const w of [375, 768, 1000, 1131, 1440]) {
+      await p.setViewportSize({ width: w, height: 900 });
+      await p.evaluate(() => { location.hash = '#/markets'; }); await p.waitForSelector('.mkx tbody tr'); await p.waitForTimeout(500); ok(await fits(p, '.mkt-w') <= 1, `Markets fits at ${w}: ${await fits(p, '.mkt-w')}px over`);
+      await p.evaluate(() => { location.hash = '#/private'; }); await p.waitForSelector('.pvtt tr.r'); await p.waitForTimeout(500); ok(await fits(p, '#pvb') <= 1, `Private companies fits at ${w}: ${await fits(p, '#pvb')}px over`);
+      const row = await p.locator('.pvtt tr.r').first().innerText(); ok((row.match(/\$/g) || []).length >= 3 && /20\d\d/.test(row), `Private companies at ${w} keeps the value, share price, money raised and last round: ${row.slice(0, 160)}`);
+      ok(/estimate/i.test(await p.locator('.pvtt tr').first().innerText()) && await solid(p), `at ${w}: estimates stay labelled and the header is solid`);
+    }
+    await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(1200); ok(await solid(p), 'home: the header is solid'); await p.evaluate(() => setTheme_('dark')); await p.waitForTimeout(300); ok(await solid(p), 'home, dark: the header is solid');
+    ok(!p.errs.length, 'layout errors: ' + p.errs.join(' | ')); await p.context().close();
+  },
   async function quiet() {
     const p = await open('#/asset/NVDA', { last: { ...LAST, event: null, headlines: [] } }); await p.waitForSelector('#qlb');
     ok(/hasn’t had a big day/.test(await p.locator('#qlb').innerText()) && !(await p.locator('#qlb1').count()), 'no big day: said plainly, with no short line'); await p.context().close();
