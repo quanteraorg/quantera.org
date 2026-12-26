@@ -298,6 +298,10 @@ public class TestMain {
         t("main feed merges Finnhub market stories (tagged ones carry their stocks) and asks for merger news too", r.code == 200 && arts.stream().anyMatch(x -> "fh7001".equals(m(x).get("id")) && l(m(x).get("symbols")).size() == 2) && arts.stream().anyMatch(x -> "fh7002".equals(m(x).get("id"))) && upstreamCalls.stream().filter(u -> u.equals("finnhub news")).count() >= 2);
         r = get(p, "/api/news?symbols=TSLA&limit=6");
         t("single-stock news adds that company's Finnhub news with its move", r.code == 200 && l(m(r.body).get("articles")).stream().anyMatch(x -> "fh8001".equals(m(x).get("id")) && d(m(l(m(x).get("symbols")).get(0)).get("changePct")) == -3.1));
+        r = get(p, "/api/news?symbols=TSLA&limit=12&lead=1");
+        List<Object> led = l(m(r.body).get("articles"));
+        t("lead stories: no money tips, and when a feed runs short the main feed's stories that name a stock fill in", r.code == 200 && led.stream().anyMatch(x -> "fh8001".equals(m(x).get("id"))) && led.stream().anyMatch(x -> "fh7001".equals(m(x).get("id")))
+                && led.stream().noneMatch(x -> "fh7002".equals(m(x).get("id")) || Headlines.notCompanyNews(String.valueOf(m(x).get("title")))) && led.stream().map(x -> m(x).get("title")).distinct().count() == led.size());
         r = get(p, "/api/overview?symbol=AAPL");
         t("Finnhub profile + metrics in old units (cap in $, yield/margins as fractions)", r.code == 200 && "Apple Inc".equals(m(r.body).get("name")) && d(m(r.body).get("marketCap")) == 3.4e12 && Math.abs(d(m(r.body).get("dividendYield")) - 0.0045) < 1e-9 && Math.abs(d(m(r.body).get("profitMargin")) - 0.24) < 1e-9 && d(m(r.body).get("pe")) == 33.1);
         r = get(p, "/api/search?q=shop");
