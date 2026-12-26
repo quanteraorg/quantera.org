@@ -68,7 +68,7 @@ const jobs = [
       const row = await p.locator('.pvtt tr.r').first().innerText(); ok((row.match(/\$/g) || []).length >= 3 && /20\d\d/.test(row), `Private companies at ${w} keeps the value, share price, money raised and last round: ${row.slice(0, 160)}`);
       ok(/estimate/i.test(await p.locator('.pvtt tr').first().innerText()) && await solid(p), `at ${w}: estimates stay labelled and the header is solid`);
     }
-    await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(1200); ok(await solid(p), 'home: the header is solid'); await p.evaluate(() => setTheme_('dark')); await p.waitForTimeout(300); ok(await solid(p), 'home, dark: the header is solid');
+    await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(1200); ok(await solid(p), 'home: the header is solid'); await p.evaluate(() => scrollTo(0, 420)); await p.waitForFunction(() => document.documentElement.classList.contains('qcondensed')); await p.waitForTimeout(500); ok(await solid(p), 'home, scrolled: the header is solid'); await p.evaluate(() => setTheme_('dark')); await p.waitForTimeout(300); ok(await solid(p), 'home, dark: the header is solid');
     ok(!p.errs.length, 'layout errors: ' + p.errs.join(' | ')); await p.context().close();
   },
   async function quiet() {
