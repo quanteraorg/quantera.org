@@ -1003,6 +1003,20 @@ public class TestMain {
         t("economic calendar: upcoming official release dates from FRED, sorted; past dates dropped; a release whose name doesn't match gets no explanation rather than a wrong one",
             econ.size() == 2 && "Renamed Release".equals(m(econ.get(0)).get("name")) && m(econ.get(0)).get("what") == null
             && "Consumer Price Index".equals(m(econ.get(1)).get("name")) && String.valueOf(m(econ.get(1)).get("what")).startsWith("Inflation") && String.valueOf(m(econ.get(1)).get("source")).contains("FRED"));
+        // The real 2026 CPI dates from FRED's public release calendar (read 28 Dec 2026, when it had none for 2027), in the API's shape
+        String cpi26 = "{\"release_dates\":[" + List.of("2026-12-10", "2026-11-10", "2026-10-14", "2026-09-11", "2026-08-12", "2026-07-14", "2026-06-10", "2026-05-12", "2026-04-10", "2026-03-11", "2026-02-13", "2026-01-13").stream().map(x -> "{\"release_id\":10,\"date\":\"" + x + "\"}").collect(java.util.stream.Collectors.joining(",")) + "]}";
+        boolean noList = false; try { Macro.dates("{\"error_code\":400}"); } catch (RuntimeException e) { noList = true; }
+        t("economic calendar: real CPI dates: two in the 60 days from 1 Nov, none left on 28 Dec; an answer without the list is a failure", Macro.upcoming(Macro.dates(cpi26), java.time.LocalDate.parse("2026-11-01")).equals(List.of("2026-12-10", "2026-11-10"))
+            && Macro.upcoming(Macro.dates(cpi26), java.time.LocalDate.parse("2026-12-28")).isEmpty() && noList);
+        Map<String, Object> econLater = Macro.releases(java.time.LocalDate.now(java.time.ZoneId.of("America/Chicago")).plusDays(5));
+        t("economic calendar: a saved list drops dates that have passed since", l(econLater.get("items")).size() == 1);
+        Providers.CACHE.clear();
+        Map<String, Object> econNone = Macro.releases(java.time.LocalDate.now(java.time.ZoneId.of("America/Chicago")).plusDays(20));
+        t("economic calendar: FRED answering with no upcoming dates is an empty list with a note, not an error", l(econNone.get("items")).isEmpty() && String.valueOf(econNone.get("note")).contains("not published the next release dates"));
+        Providers.CACHE.clear(); System.setProperty("FRED_API_URL", base + "/nowhere");
+        r = get(p, "/api/calendar?type=economic");
+        t("economic calendar: every call failing is still an error, without the key", r.code == 502 && !r.raw.contains("fred-test"));
+        System.setProperty("FRED_API_URL", base + "/fredapi"); Providers.CACHE.clear();
         System.clearProperty("FRED_API_KEY");
         // ---- SEC filings and financial statements
         System.setProperty("SEC_BASE_URL", base + "/sec"); System.setProperty("SEC_DATA_URL", base + "/secdata"); System.setProperty("SEC_USER_AGENT", "Quantera Test test@example.com");

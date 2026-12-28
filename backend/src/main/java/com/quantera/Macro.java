@@ -126,45 +126,71 @@ final class Macro {
      * own; the plain-English line is added only when that name matches what's expected for the release id, so a
      * changed id can never mislabel a release.
      */
-    static List<Object> releases() {
+    static Map<String, Object> releases() { return releases(LocalDate.now(ZoneId.of("America/Chicago"))); } // FRED is in St. Louis: its "today" starts 5 to 6 hours after UTC's
+
+    /**
+     * {items, note?}. FRED answering with no upcoming dates is not a failure: agencies publish next year's schedule late,
+     * so in the last days of December there can be nothing to list. The page then says so (note). Only when a call
+     * fails and nothing else came back is it an error, and the cache then serves the last good list (stale, asOf).
+     */
+    static Map<String, Object> releases(LocalDate today) {
         String key = cfg("FRED_API_KEY", null);
         if (key == null) throw new UpstreamException("The economic calendar is being set up. Check back soon.", 503);
-        return CACHE.get("fredrel", 6 * 3600_000L, () -> {
-            LocalDate today = LocalDate.now(ZoneOffset.UTC), until = today.plusDays(60);
+        Map<String, Object> got = CACHE.get("fredrel", 6 * 3600_000L, () -> {
             List<Object> out = new ArrayList<>();
+            int failed = 0;
             try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {
                 List<Future<List<Object>>> fs = new ArrayList<>();
-                String base = cfg("FRED_API_URL", "https://api.stlouisfed.org"), k = java.net.URLEncoder.encode(key, java.nio.charset.StandardCharsets.UTF_8);
-                for (Rel rl : RELEASES) fs.add(ex.submit(() -> {
-                    // The date list carries only ids and dates, so the official name comes from fred/release.
-                    HttpResponse<String> nr = HTTP.send(HttpRequest.newBuilder(URI.create(base + "/fred/release?release_id=" + rl.id() + "&file_type=json&api_key=" + k))
-                            .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
-                    if (nr.statusCode() != 200) { System.err.println("fred release " + rl.id() + ": HTTP " + nr.statusCode()); return List.of(); }
-                    List<Object> rels = list(map(Json.parse(nr.body())).get("releases"));
-                    String name = rels.isEmpty() ? null : str(map(rels.get(0)).get("name"));
-                    if (name == null) return List.of();
-                    HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(base + "/fred/release/dates?release_id=" + rl.id()
-                            + "&realtime_start=" + today + "&realtime_end=9999-12-31&include_release_dates_with_no_data=true&sort_order=desc&limit=40&file_type=json&api_key=" + k))
-                            .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
-                    List<Object> rows = new ArrayList<>();
-                    if (r.statusCode() != 200) { System.err.println("fred release dates " + rl.id() + ": HTTP " + r.statusCode()); return rows; }
-                    for (Object o : list(map(Json.parse(r.body())).get("release_dates"))) {
-                        Map<String, Object> d = map(o);
-                        String date = str(d.get("date"));
-                        if (date == null) continue;
-                        LocalDate ld = LocalDate.parse(date);
-                        if (ld.isBefore(today) || ld.isAfter(until)) continue;
-                        rows.add(Json.obj("date", date, "name", name, "what", name.toLowerCase().contains(rl.must().toLowerCase()) ? rl.what() : null,
-                                "link", "https://fred.stlouisfed.org/releases/calendar", "source", "FRED (Federal Reserve Bank of St. Louis) release calendar"));
+                for (Rel rl : RELEASES) fs.add(ex.submit(() -> release(rl, key, today)));
+                for (int i = 0; i < fs.size(); i++) {
+                    try { out.addAll(fs.get(i).get(15, TimeUnit.SECONDS)); }
+                    catch (Exception e) { // that release is left out; say why, but never the address (it holds the key)
+                        failed++;
+                        Throwable c = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
+                        System.out.println("fred release " + RELEASES.get(i).id() + " left out: " + (c instanceof UpstreamException ? c.getMessage() : c.getClass().getSimpleName()));
                     }
-                    return rows;
-                }));
-                for (Future<List<Object>> f : fs) try { out.addAll(f.get(15, TimeUnit.SECONDS)); } catch (Exception e) { System.err.println("fred release dates: " + e); /* that release is left out */ }
+                }
             }
-            if (out.isEmpty()) throw new UpstreamException("Release dates are unavailable right now");
+            if (out.isEmpty() && failed > 0) throw new UpstreamException("Release dates are unavailable right now");
             out.sort(Comparator.comparing(o -> String.valueOf(map(o).get("date"))));
-            return out;
+            return out.isEmpty() ? Json.obj("items", out, "note", "FRED, our source, has not published the next release dates yet. They will appear here as soon as it does.") : Json.obj("items", out);
         });
+        // The list can be up to a day old when a refresh fails: a date that has passed since is no longer upcoming.
+        Map<String, Object> r = new LinkedHashMap<>(got);
+        r.put("items", list(got.get("items")).stream().filter(o -> String.valueOf(map(o).get("date")).compareTo(today.toString()) >= 0).toList());
+        return r;
+    }
+
+    private static List<Object> release(Rel rl, String key, LocalDate today) throws Exception {
+        String base = cfg("FRED_API_URL", "https://api.stlouisfed.org"), k = java.net.URLEncoder.encode(key, java.nio.charset.StandardCharsets.UTF_8);
+        // The date list carries only ids and dates, so the official name comes from fred/release.
+        HttpResponse<String> nr = HTTP.send(HttpRequest.newBuilder(URI.create(base + "/fred/release?release_id=" + rl.id() + "&file_type=json&api_key=" + k))
+                .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        if (nr.statusCode() != 200) throw new UpstreamException("name: HTTP " + nr.statusCode());
+        List<Object> rels = list(map(Json.parse(nr.body())).get("releases"));
+        String name = rels.isEmpty() ? null : str(map(rels.get(0)).get("name"));
+        if (name == null) throw new UpstreamException("the answer has no name");
+        HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(base + "/fred/release/dates?release_id=" + rl.id()
+                + "&realtime_start=" + today + "&realtime_end=9999-12-31&include_release_dates_with_no_data=true&sort_order=desc&limit=40&file_type=json&api_key=" + k))
+                .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        if (r.statusCode() != 200) throw new UpstreamException("dates: HTTP " + r.statusCode());
+        List<String> all = dates(r.body()), next = upcoming(all, today);
+        if (next.isEmpty()) System.out.println("fred release " + rl.id() + ": none of " + all.size() + " dates is in the next 60 days; newest " + all.stream().max(Comparator.naturalOrder()).orElse("none"));
+        String what = name.toLowerCase().contains(rl.must().toLowerCase()) ? rl.what() : null;
+        List<Object> rows = new ArrayList<>();
+        for (String d : next) rows.add(Json.obj("date", d, "name", name, "what", what,
+                "link", "https://fred.stlouisfed.org/releases/calendar", "source", "FRED (Federal Reserve Bank of St. Louis) release calendar"));
+        return rows;
+    }
+    /** Every date in a fred/release/dates answer. An answer without the list is a failure, not "no dates". */
+    static List<String> dates(String body) {
+        if (!(map(Json.parse(body)).get("release_dates") instanceof List<?> l)) throw new UpstreamException("dates: the answer has no list");
+        List<String> out = new ArrayList<>();
+        for (Object o : l) { String d = str(map(o).get("date")); if (d != null) out.add(d); }
+        return out;
+    }
+    static List<String> upcoming(List<String> dates, LocalDate today) {
+        return dates.stream().filter(d -> { LocalDate ld = LocalDate.parse(d); return !ld.isBefore(today) && !ld.isAfter(today.plusDays(60)); }).toList();
     }
 
     static Map<String, Object> dashboard() { return dashboard(30 * 60_000L); }

@@ -183,7 +183,7 @@ public final class Main {
         }, 3600, 60));
         ROUTES.put("/api/calendar", new Route(r -> {
             String type = r.query().getOrDefault("type", "earnings");
-            if (type.equals("economic")) return Json.obj("type", type, "items", Macro.releases());
+            if (type.equals("economic")) { Map<String, Object> o = new LinkedHashMap<>(Macro.releases()); o.put("type", type); return o; }
             if (!type.equals("earnings") && !type.equals("ipo")) throw new UpstreamException("type must be earnings, ipo or economic", 400);
             List<Object> items = Providers.calendar(type);
             Set<String> src = new LinkedHashSet<>();
