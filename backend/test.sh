@@ -3,4 +3,4 @@
 set -e
 rm -rf out && mkdir out
 javac -d out $(find src -name "*.java")
-java -Xmx256m -XX:+UseSerialGC -cp out com.quantera.TestMain  # the production heap, so a memory regression fails here
+java -Xmx224m -XX:+UseSerialGC -XX:MinHeapFreeRatio=20 -XX:MaxHeapFreeRatio=40 -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=32m -cp out com.quantera.TestMain  # the production heap, so a memory regression fails here

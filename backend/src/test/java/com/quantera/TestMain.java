@@ -1004,6 +1004,9 @@ public class TestMain {
             econ.size() == 2 && "Renamed Release".equals(m(econ.get(0)).get("name")) && m(econ.get(0)).get("what") == null
             && "Consumer Price Index".equals(m(econ.get(1)).get("name")) && String.valueOf(m(econ.get(1)).get("what")).startsWith("Inflation") && String.valueOf(m(econ.get(1)).get("source")).contains("FRED"));
         System.clearProperty("FRED_API_KEY");
+        Map<String, Object> memNow = Jobs.memory();
+        t("memory: the hourly log line and admin detail break memory down by part, with no other details", memNow.keySet().equals(Set.of("rssMB", "heapUsedMB", "heapHeldMB", "classesMB", "codeMB", "buffersMB", "threads", "cacheMB", "cacheEntries"))
+            && d(memNow.get("heapUsedMB")) > 0 && d(memNow.get("heapHeldMB")) >= d(memNow.get("heapUsedMB")) && d(memNow.get("codeMB")) > 0 && d(memNow.get("threads")) > 0);
         // ---- SEC filings and financial statements
         System.setProperty("SEC_BASE_URL", base + "/sec"); System.setProperty("SEC_DATA_URL", base + "/secdata"); System.setProperty("SEC_USER_AGENT", "Quantera Test test@example.com");
         r = get(p, "/api/filings?symbol=AAPL");
