@@ -161,6 +161,16 @@ async function flows(browser, size) {
     }
     await page.locator('[data-a="off"]').click(); await page.waitForTimeout(600);
   });
+  // compare: leaving the page, or changing the range, while prices are still loading must not write to a page that is gone
+  await step('compare, left while loading', async () => {
+    const slow = async r => { await new Promise(f => setTimeout(f, 900)); await r.fallback().catch(() => {}); };
+    const seen = []; const on = e => seen.push(e.message); page.on('pageerror', on);
+    await page.route('**/api/**', slow);
+    await page.evaluate(() => { for (const k in CMPF) delete CMPF[k]; for (const s of ['NVDA', 'AMD', 'AVGO']) { delete QLIVE.ohlc[s]; delete QLIVE.quote[s]; } location.hash = '#/compare'; });
+    await page.waitForSelector('#cmc'); await page.locator('#m [data-r="6M"]').click(); await page.evaluate(() => { location.hash = '#/learn'; });
+    await page.waitForTimeout(3500); page.off('pageerror', on); await page.unroute('**/api/**', slow);
+    if (seen.length) fail(W('compare'), 'leaving the page while prices load: ' + seen.join('; '));
+  });
   // compare: one batched /api/compare request instead of five per stock, and the page still fills in
   await step('compare batch', async () => {
     const part = (u, s) => { const r = answer('http://x' + u, 'GET'); return r.status === 200 ? JSON.parse(r.body) : null; };
