@@ -31,7 +31,7 @@ final class Support {
      * <p>It used to cap only the number of entries (3,000, whatever their size) and never dropped expired ones, so a
      * few hundred full price histories and SEC statements filled the small default heap and the server froze in GC.
      * Now each value is weighed once when stored (an estimate that errs high), the total stays under a budget
-     * (CACHE_MB, default 80), the largest kinds of value have their own small limits, and entries past their useful
+     * (CACHE_MB, default 60), the largest kinds of value have their own small limits, and entries past their useful
      * age are dropped. Least recently used entries go first. The directory and SEC company list are kept (they are
      * read without a refresh, by name lookups), but still count towards the budget.</p>
      */
@@ -48,7 +48,7 @@ final class Support {
         private final Map<String, Integer> groups = new HashMap<>();
         private long total = 0, lastSweep = 0;
 
-        Cache() { this(Long.parseLong(cfg("CACHE_MB", "80")) * 1_048_576L, System::currentTimeMillis); }
+        Cache() { this(Long.parseLong(cfg("CACHE_MB", "60")) * 1_048_576L, System::currentTimeMillis); }
         Cache(long budgetBytes, java.util.function.LongSupplier clock) { this.budget = budgetBytes; this.clock = clock; }
 
         static String group(String key) {

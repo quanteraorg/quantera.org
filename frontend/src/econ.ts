@@ -16,13 +16,13 @@ function render(host: HTMLElement): void {
   jf('/api/calendar?type=economic').catch(() => ({ ok: false, b: {} } as any)).then(({ ok, b }) => {
     if (!host.isConnected) return;
     const items = ok ? (b.items || []) as { date: string; name: string; what?: string | null; link: string; source: string }[] : [];
-    if (!items.length) { host.innerHTML = `<div class="pan"><h3>Economic releases</h3><p class="sub">${esc(b?.error || 'The release calendar is unavailable right now.')}</p></div>`; return; }
+    if (!items.length) { host.innerHTML = `<div class="pan"><h3>Economic releases</h3><p class="sub">${esc((ok ? b?.note : b?.error) || 'The release calendar is unavailable right now.')}</p>${ok && b?.note ? `<p class="note">The agencies post their own schedules: <a href="https://www.bls.gov/schedule/" target="_blank" rel="noopener noreferrer">inflation and jobs (BLS) ↗</a> · <a href="https://www.bea.gov/news/schedule" target="_blank" rel="noopener noreferrer">GDP and spending (BEA) ↗</a> · <a href="#/macro">See the latest figures →</a></p>` : ''}</div>`; return; }
     const today = new Date().toISOString().slice(0, 10);
     const d = (s: string) => new Date(s + 'T12:00:00Z');
     host.innerHTML = `<div class="pan"><h3>Economic releases</h3><p class="sub">The next 60 days of major US economic reports. Markets often move on these, especially inflation and jobs.</p>
       <ol>${items.slice(0, 20).map(it => { const dd = d(it.date), days = Math.round((+dd - +d(today)) / 864e5); return `<li><time datetime="${esc(it.date)}"><b>${dd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</b>${dd.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</time>
         <div><span class="n">${esc(it.name)}</span>${days <= 7 ? `<span class="soon">${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days'}</span>` : ''}${it.what ? `<span class="w">${esc(it.what)}</span>` : ''}</div></li>`; }).join('')}</ol>
-      <p class="note">Source: ${esc(items[0].source)} · <a href="${esc(safeHref(items[0].link))}" target="_blank" rel="noopener noreferrer">Full calendar ↗</a>. Dates are official schedules and can change. <a href="#/macro">See the latest figures →</a></p></div>`;
+      <p class="note">Source: ${esc(items[0].source)} · <a href="${esc(safeHref(items[0].link))}" target="_blank" rel="noopener noreferrer">Full calendar ↗</a>. Dates are official schedules and can change.${b.stale && b.asOf ? ` We could not refresh this list; it is from ${esc(new Date(b.asOf).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}.` : ''} <a href="#/macro">See the latest figures →</a></p></div>`;
   });
 }
 

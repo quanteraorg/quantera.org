@@ -183,7 +183,7 @@ public final class Main {
         }, 3600, 60));
         ROUTES.put("/api/calendar", new Route(r -> {
             String type = r.query().getOrDefault("type", "earnings");
-            if (type.equals("economic")) return Json.obj("type", type, "items", Macro.releases());
+            if (type.equals("economic")) { Map<String, Object> o = new LinkedHashMap<>(Macro.releases()); o.put("type", type); return o; }
             if (!type.equals("earnings") && !type.equals("ipo")) throw new UpstreamException("type must be earnings, ipo or economic", 400);
             List<Object> items = Providers.calendar(type);
             Set<String> src = new LinkedHashSet<>();
@@ -489,7 +489,7 @@ public final class Main {
     /** Memory and heavy-work slots, for /api/health/detail. */
     static Map<String, Object> load() {
         Runtime rt = Runtime.getRuntime();
-        return Json.obj("heapUsedMB", (rt.totalMemory() - rt.freeMemory()) / 1_048_576, "heapMaxMB", rt.maxMemory() / 1_048_576,
+        return Json.obj("memory", Jobs.memory(), "heapUsedMB", (rt.totalMemory() - rt.freeMemory()) / 1_048_576, "heapMaxMB", rt.maxMemory() / 1_048_576,
                 "heavySlots", SEO_MAX_BUILDS, "heavyInUse", SEO_MAX_BUILDS - SEO_BUILDS.availablePermits(), "heavyRejected", HEAVY_REJECTED.get(),
                 "lastRejectAt", HEAVY_LAST_REJECT > 0 ? java.time.Instant.ofEpochMilli(HEAVY_LAST_REJECT).toString() : null,
                 "lastRejectHeapMB", HEAVY_LAST_REJECT_HEAP > 0 ? HEAVY_LAST_REJECT_HEAP / 1_048_576 : null);
@@ -602,5 +602,6 @@ public final class Main {
         Anthropic.startCheck();
         Retention.start();
         Jobs.startWatchdog();
+        Jobs.every("memory-log", false, 300, 3600, TimeUnit.SECONDS, () -> System.out.println("[memory] " + Json.write(Jobs.memory()))); // hourly, so slow growth shows in the logs
     }
 }
