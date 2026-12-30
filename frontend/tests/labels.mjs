@@ -19,6 +19,7 @@ async function open(path, { marketOpen, ai, session = '2026-12-24', at = now }) 
     if (u.pathname === '/api/news') p.news = (p.news || []).concat(u.search);
     if (u.pathname === '/api/article') return u.searchParams.get('id') === STORY.id ? J(STORY) : J({ error: 'This story is no longer available here' }, 404);
     if (u.pathname === '/api/reaction/tracker') return J(TRK);
+    if (u.pathname === '/api/calendar' && u.searchParams.get('type') === 'economic') return J({ type: 'economic', items: [], note: 'FRED, our source, has not published the next release dates yet. They will appear here as soon as it does.' });
     const a = answer(r.request().url(), r.request().method());
     if (!/ohlc|candles|intraday/.test(u.pathname) && typeof a.body === 'string') a.body = a.body.replace(/"time":"\d{4}-[^"]*"/g, `"time":"${at}"`); // every price source says "just now", or the given time
     try { await r.fulfill(a); } catch { /* navigated away */ }
@@ -59,6 +60,8 @@ const jobs = [
     await p.evaluate(() => { location.hash = '#/story/fh999'; }); await p.waitForTimeout(1500); const t = await p.text(); ok(/no longer available/.test(t) && !/Loading|No listed companies/.test(t), 'a story that is gone says so, with no endless loading'); },
   async () => { const p = await open('#/insights', { marketOpen: true, ai: true }), t = await p.text(); ok(/88 measurements from 73 news stories/.test(t) && !/88 companies/.test(t), 'tracker: measurements, not companies');
     ok(/standard deviation/.test(t) && /haven’t found a company-size effect/.test(t), 'tracker: explains a normal day and says no size effect found'); },
+  async () => { const p = await open('#/calendar', { marketOpen: true, ai: true }); await p.waitForFunction(() => /not published/.test(document.getElementById('qecon')?.textContent || ''), null, { timeout: 15000 }).catch(() => {}); const t = await p.evaluate(() => document.getElementById('qecon')?.textContent || '');
+    ok(/has not published the next release dates yet/.test(t) && /\(BLS\)/.test(t) && !/unavailable/.test(t), 'calendar: no dates published yet is said plainly, with the official schedules: ' + t.slice(0, 200)); },
 ];
 for (let i = 0; i < jobs.length; i += 2) await Promise.all(jobs.slice(i, i + 2).map(f => f()));
 await br.close();
