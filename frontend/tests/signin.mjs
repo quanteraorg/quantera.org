@@ -110,6 +110,35 @@ async function open(path, { seed = {}, auth = () => null } = {}) {
   await t.ctx.close();
 }
 
+{ // every way a sign-up or reset can fail: a plain message, the typed email stays, and only a code and status are recorded
+  const PW = 'a-long-password', EM = 'new@example.com', mail = k => ({ status: 500, json: { code: 500, error_code: 'unexpected_failure', msg: `Error sending ${k} email` } });
+  const cases = [
+    ['signup', 'email not sent', mail('confirmation'), /couldn’t send the email, so your account wasn’t created. This is our problem/, 'signup_fail_500_unexpected_failure'],
+    ['signup', 'other server fault', { status: 500, json: { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' } }, /^Something went wrong on our side/, 'signup_fail_500_unexpected_failure'],
+    ['signup', 'email limit', { status: 429, json: { code: 429, error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' } }, /emails are busy/, 'signup_fail_429_over_email_send_ra'],
+    ['signup', 'existing account', { status: 422, json: { code: 422, error_code: 'user_already_exists', msg: 'User already registered' } }, /already has an account/, 'signup_fail_422_user_already_exist'],
+    ['signup', 'weak password', { status: 422, json: { code: 422, error_code: 'weak_password', msg: 'Password should be at least 10 characters.' } }, /at least 10 characters/, 'signup_fail_422_weak_password'],
+    ['signup', 'no connection', 'abort', /Check your connection/, 'signup_fail_0_network'],
+    ['recovery', 'email not sent', mail('recovery'), /couldn’t send the reset email. Your password hasn’t changed/, 'recovery_fail_500_unexpected_failure'],
+    ['recovery', 'no connection', 'abort', /Check your connection/, 'recovery_fail_0_network'],
+  ];
+  await Promise.all([0, 1].map(async half => { for (const [kind, name, reply, want, event] of cases.filter((_, i) => i % 2 === half)) {
+    const path = kind === 'signup' ? '/auth/v1/signup' : '/auth/v1/recover';
+    const t = await open('/#/', { auth: u => u.pathname === path && reply !== 'abort' ? reply : null });
+    if (reply === 'abort') await t.page.route(u => u.pathname === path, r => r.abort());
+    await t.page.evaluate(() => { QLIVE.ok = true; window.__sentry = []; window.Sentry = { captureMessage: (m, o) => __sentry.push(JSON.stringify([m, o])) }; });
+    await t.page.evaluate(k => ACCT_(k), kind === 'signup' ? 'up' : 'in');
+    await t.page.fill('#aem', EM); await t.page.fill('#apw', PW);
+    if (kind === 'signup') { await t.page.check('#aok'); await t.page.click('.qm form .btn'); } else await t.page.click('#afg');
+    await t.page.waitForFunction(() => !/^$|…$/.test(document.getElementById('amsg')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+    const r = await t.page.evaluate(() => ({ m: document.getElementById('amsg').textContent, em: document.getElementById('aem').value, q: [...QEV], s: __sentry, off: !!document.querySelector('.qm form .btn').disabled }));
+    ok(want.test(r.m), `${kind}, ${name}: ${r.m}`); ok(r.em === EM && !r.off, `${kind}, ${name}: the typed email stays and the form can be sent again`);
+    ok(r.q.includes(event), `${kind}, ${name}: recorded as ${event}, got ${r.q.filter(x => /fail/.test(x))}`);
+    ok(r.s.length === (reply.status === 500 ? 1 : 0) && !/new@example|a-long-password/.test(r.q.join() + r.s.join()), `${kind}, ${name}: Sentry only for our own faults, never the email or password: ${r.s}`);
+    await t.ctx.close();
+  } }));
+}
+
 { // a ?code= that isn't a sign-in code (marketing links and the like) is left alone
   const t = await open('/?utm_source=x&code=SECRET#/markets');
   ok(!t.calls.some(c => c.path.includes('grant_type=pkce')) && !(await t.page.locator('.qm').count()), 'a non-sign-in code should be ignored');
@@ -119,4 +148,4 @@ async function open(path, { seed = {}, auth = () => null } = {}) {
 
 await br.close();
 if (fails.length) { console.log(fails.length + ' problem(s):\n  - ' + fails.join('\n  - ')); process.exit(1); }
-console.log('OK: sign-in links only work in the browser that asked, tokens in the address are refused, account switches are asked, reset and busy-email messages work.');
+console.log('OK: sign-in links only work in the browser that asked, tokens in the address are refused, account switches are asked, reset and busy-email messages work, and every failed sign-up or reset says what happened.');
