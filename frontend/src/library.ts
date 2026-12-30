@@ -106,13 +106,18 @@ function depth(m: HTMLElement): void {
   if (student && !pd) bar.insertAdjacentHTML('afterend', '<p class="qra-dn">Student view starts with the overview: the question, the summary, the key findings and the terms you need. Choose <b>Detailed analysis</b> for the full study.</p>');
 }
 
+let reads = 0;
+/** Draws a study. The site can ask for the same page several times while it starts, or after a theme change: the article stays on
+ *  screen until its replacement is ready, and an answer that comes after a newer request, or after leaving the page, is dropped. */
 async function reader(slug: string): Promise<void> {
   const m = document.getElementById('m'); if (!m) return;
-  m.innerHTML = '<div class="qra"><div class="qrx-sk" style="height:220px"></div></div>';
+  const my = ++reads, have = m.querySelector<HTMLElement>('article.qra')?.dataset.slug === slug, gone = () => my !== reads || !m.querySelector('.qra');
+  if (!have) m.innerHTML = '<div class="qra"><div class="qrx-sk" style="height:220px"></div></div>';
   try {
     const r = await fetch(`/research/${encodeURIComponent(slug)}.html`);
     if (!r.ok) throw new Error('missing');
-    const doc = new DOMParser().parseFromString(await r.text(), 'text/html'), main = doc.querySelector('main');
+    const html = await r.text(); if (gone()) return;
+    const doc = new DOMParser().parseFromString(html, 'text/html'), main = doc.querySelector('main');
     if (!main) throw new Error('bad');
     // links inside the study: keep in-app ones in the app; open sources in a new tab
     main.querySelectorAll('a[href]').forEach(a => {
@@ -124,7 +129,7 @@ async function reader(slug: string): Promise<void> {
     });
     main.querySelector('h1')?.classList.add('qpt');
     const isSaved = () => LS<string[]>('q_rsave', []).includes(slug);
-    m.innerHTML = `<article class="qra">${main.innerHTML}<p class="mu" style="font-size:13px">Permanent link: <a href="/research/${encodeURIComponent(slug)}">quanteraorg.vercel.app/research/${esc(slug)}</a></p></article>`;
+    m.innerHTML = `<article class="qra" data-slug="${esc(slug)}">${main.innerHTML}<p class="mu" style="font-size:13px">Permanent link: <a href="/research/${encodeURIComponent(slug)}">quanteraorg.vercel.app/research/${esc(slug)}</a></p></article>`;
     (m.querySelector('.hd') || m.querySelector('.qra'))!.insertAdjacentHTML('afterbegin', `<button class="chip" id="qrsv" style="float:right;margin:4px 0 0 12px" aria-pressed="${isSaved()}">${isSaved() ? '★ Saved' : '☆ Save'}</button>`);
     const sv = m.querySelector('#qrsv') as HTMLButtonElement;
     sv.onclick = () => { const l = LS<string[]>('q_rsave', []), on = l.includes(slug); SS('q_rsave', on ? l.filter(x => x !== slug) : [slug, ...l].slice(0, 100)); sv.textContent = on ? '☆ Save' : '★ Saved'; sv.setAttribute('aria-pressed', String(!on)); if (!on) track('research_save'); };
@@ -137,8 +142,8 @@ async function reader(slug: string): Promise<void> {
     });
     document.title = doc.title || 'Research';
     const seen = LS<string[]>('q_rread', []); if (!seen.includes(slug)) SS('q_rread', [slug, ...seen].slice(0, 50));
-    track('research_read');
-  } catch { m.innerHTML = '<div class="qra"><h1>Study not found</h1><p class="mu">This study may have moved. <a href="#/research">Browse the research library</a>.</p></div>'; }
+    if (!have) track('research_read');
+  } catch { if (have || gone()) return; m.innerHTML = '<div class="qra"><h1>Study not found</h1><p class="mu">This study may have moved. <a href="#/research">Browse the research library</a>.</p></div>'; }
 }
 
 export function initLibrary(): void {

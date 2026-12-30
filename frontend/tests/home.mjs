@@ -75,6 +75,11 @@ const jobs = [
     const r = await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return { right: b('.qra .side').left >= b('.qra .bd').right, toc: document.querySelectorAll('.qra .side .toc li').length, bar: document.querySelectorAll('.qra .rxb .qrx-seg').length }; });
     ok(r.right && r.toc > 4 && r.bar === 2, 'contents and figures on the right, reaction bar in the text: ' + JSON.stringify(r));
     await p.evaluate(() => { location.hash = '#/research'; }); await p.see('.qrl-card'); ok(await p.evaluate(() => document.querySelectorAll('.qrl-card').length === document.querySelectorAll('.qrl-card .qmc svg').length), 'every study card has a chart');
+    // drawn again while it is open, the article never goes back to "loading"; and a late answer never lands on another page
+    await p.evaluate(() => { location.hash = '#/research/tesla-q3-2026-cars-ai-and-valuation'; }); await p.see('article.qra .side dl');
+    const again = await p.evaluate(async () => { let empty = 0; const o = new MutationObserver(() => { if (!document.querySelector('article.qra .bd')) empty++; }); o.observe(document.getElementById('m'), { childList: true }); route(); route(); route(); await new Promise(f => setTimeout(f, 1500)); o.disconnect(); return { empty, there: document.querySelectorAll('article.qra .side dl').length }; });
+    ok(again.empty === 0 && again.there === 1, 'the study stays on screen while it is drawn again: ' + JSON.stringify(again));
+    await p.route('**/research/*.html', async r => { await new Promise(f => setTimeout(f, 700)); await r.continue().catch(() => {}); }); await p.evaluate(() => { route(); location.hash = '#/learn'; }); await p.waitForTimeout(1600); ok(!(await p.locator('article.qra').count()), 'a study that arrives late does not cover the page you moved to');
     ok(!p.errs.length, 'study errors: ' + p.errs.join('; '));
   },
   async function tradeAndMap() {
