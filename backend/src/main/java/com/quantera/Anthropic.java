@@ -115,12 +115,16 @@ final class Anthropic {
      *  one: which key or setting is wrong, and where to fix it, is configuration detail they don't need to see. */
     static final String AI_UNAVAILABLE = "The AI assistant is unavailable right now. Market data, research and the rest of the site still work.";
     static UpstreamException aiProblem(UpstreamException e) { AI_PROBLEM = e.getMessage(); AI_PROBLEM_AT = System.currentTimeMillis(); return new UpstreamException(AI_UNAVAILABLE, e.code); }
-    /** False for 30 minutes after a configuration problem (bad key, no credits, wrong model), so /api/health stops saying the AI
-     *  works while it doesn't. After that it reads true again until the next AI call confirms or re-reports the problem, so a
-     *  fix that needs no restart (credits added) is picked up. A successful call clears the problem at once. */
-    static boolean aiHealthy() { return AI_PROBLEM == null || System.currentTimeMillis() - AI_PROBLEM_AT > 30 * 60_000L; }
+    /** False from a configuration problem (bad key, no credits, wrong model) until 30 minutes after it, or after the next planned
+     *  check if that is later, so /api/health stops saying the AI works while it doesn't. A successful call clears the problem at once. */
+    static boolean aiHealthy() { return AI_PROBLEM == null || System.currentTimeMillis() > Math.max(AI_PROBLEM_AT, AI_NEXT_CHECK) + 30 * 60_000L; }
 
     static volatile boolean AI_TESTED = false;
+    /** While the provider keeps refusing, the checks spread out: 25 minutes, 50, 100, then every 3 hours, instead of an error in the log
+     *  every 25 minutes. A new key needs a restart, which checks at once; added credits are noticed within 3 hours. */
+    static volatile int AI_REFUSALS = 0;
+    static volatile long AI_NEXT_CHECK = 0;
+    static long aiCheckWait(int refusals) { return Math.min(180, 25L << Math.min(refusals - 1, 5)) * 60_000L; }
     /** Asks the AI provider one tiny question after a start, then again only while it is refusing requests, so /api/health can say
      *  "ai": false without a visitor hitting the error first, and turns true again soon after the owner fixes it. */
     static void startCheck() {
@@ -128,9 +132,12 @@ final class Anthropic {
         Jobs.every("ai-check", false, 20, 25 * 60, java.util.concurrent.TimeUnit.SECONDS, Anthropic::check);
     }
     static void check() {
-        if (AI_TESTED && AI_PROBLEM == null) return;
+        if (AI_TESTED && AI_PROBLEM == null) { AI_REFUSALS = 0; AI_NEXT_CHECK = 0; return; }
+        if (System.currentTimeMillis() < AI_NEXT_CHECK) return;
         AI_TESTED = true;
         try { complete("Answer with one word.", "Say OK.", 64); } catch (UpstreamException e) { /* a refusal is recorded by aiProblem */ }
+        if (AI_PROBLEM == null) { AI_REFUSALS = 0; AI_NEXT_CHECK = 0; }
+        else AI_NEXT_CHECK = System.currentTimeMillis() + aiCheckWait(++AI_REFUSALS) - 60_000L; // a minute early, so the 25-minute timer doesn't just miss it
     }
 
     /** Turns an Anthropic error response into a clear message (logged too); never includes the key. */

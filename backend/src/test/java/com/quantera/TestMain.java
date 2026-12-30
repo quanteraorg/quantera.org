@@ -512,7 +512,10 @@ public class TestMain {
         t("status: rejected AI key -> 503 naming the part, without the provider's setup details", r.code == 503 && r.raw.contains("AI: the AI provider is refusing requests") && !r.raw.contains("key is invalid"));
         t("health detail (admin): the full AI problem is there for the owner", "The AI service key is invalid.".equals(m(adminGet(p, "/api/health/detail", "adm-test").body).get("aiProblem")));
         t("health: a recently rejected AI key reads ai=false, not just 'a key is set'", Boolean.FALSE.equals(m(get(p, "/api/health").body).get("ai")));
-        Anthropic.AI_PROBLEM_AT = System.currentTimeMillis() - 31 * 60_000L;
+        Anthropic.AI_PROBLEM_AT = System.currentTimeMillis() - 31 * 60_000L; Anthropic.AI_NEXT_CHECK = System.currentTimeMillis() + 60 * 60_000L;
+        t("AI check: spreads out while the provider refuses (25, 50, 100, then 180 minutes), and ai stays false until the next check",
+            java.util.stream.IntStream.of(1, 2, 3, 4, 40).mapToLong(n -> Anthropic.aiCheckWait(n) / 60_000L).boxed().toList().equals(List.of(25L, 50L, 100L, 180L, 180L)) && !Anthropic.aiHealthy());
+        Anthropic.AI_NEXT_CHECK = 0;
         t("health: 30 minutes after the problem, ai reads true again so the next call can re-check", Boolean.TRUE.equals(m(get(p, "/api/health").body).get("ai")));
         Anthropic.AI_PROBLEM = null;
         t("delete account: missing token -> 401", call(p, "POST", "/api/account/delete", "{}", ip()).code == 401);
