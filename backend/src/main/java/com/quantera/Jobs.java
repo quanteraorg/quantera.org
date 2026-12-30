@@ -136,6 +136,22 @@ final class Jobs {
         t.start();
     }
 
+    /** Where the memory is, for the hourly log line and /api/health/detail. rssMB is what the container's limit counts (Linux only). */
+    static java.util.Map<String, Object> memory() {
+        long mb = 1_048_576, code = 0, direct = 0;
+        for (var b : ManagementFactory.getMemoryPoolMXBeans()) if (b.getName().startsWith("Code")) code += b.getUsage().getCommitted();
+        for (var b : ManagementFactory.getPlatformMXBeans(java.lang.management.BufferPoolMXBean.class)) direct += Math.max(0, b.getMemoryUsed());
+        var mem = ManagementFactory.getMemoryMXBean();
+        return Json.obj("rssMB", rssMb(), "heapUsedMB", mem.getHeapMemoryUsage().getUsed() / mb, "heapHeldMB", mem.getHeapMemoryUsage().getCommitted() / mb,
+                "classesMB", (mem.getNonHeapMemoryUsage().getCommitted() - code) / mb, "codeMB", code / mb, "buffersMB", direct / mb,
+                "threads", ManagementFactory.getThreadMXBean().getThreadCount(), "cacheMB", Providers.CACHE.weight() / mb, "cacheEntries", Providers.CACHE.size());
+    }
+    private static Long rssMb() {
+        try { for (String l : java.nio.file.Files.readAllLines(java.nio.file.Path.of("/proc/self/status"))) if (l.startsWith("VmRSS:")) return Long.parseLong(l.replaceAll("\\D", "")) / 1024; }
+        catch (java.io.IOException | RuntimeException ignored) { /* not Linux */ }
+        return null;
+    }
+
     static long gcMillis() {
         long sum = 0;
         for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) sum += Math.max(0, b.getCollectionTime());
