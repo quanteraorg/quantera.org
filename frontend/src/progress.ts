@@ -548,7 +548,7 @@ async function researchCheck(): Promise<void> {
   const mm = /^#\/research\/([a-z0-9-]+)/.exec(location.hash); if (!mm) return;
   const slug = mm[1], art = document.querySelector<HTMLElement>('#m article.qra'); if (!art || art.querySelector('.qp-rq')) return;
   const all = await arts(), me = all.find(a => a.slug === slug), others = all.filter(a => a.slug !== slug && (a.findings || []).length);
-  if (!me || !(me.findings || []).length || others.length < 2) return;
+  if (!me || !(me.findings || []).length || others.length < 2 || !art.isConnected || art.querySelector('.qp-rq')) return; // drawn again, or already added, while loading
   let h = 0; for (const c of slug) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const right = strip(me.findings![h % me.findings!.length]);
   const wrong = [others[h % others.length], others[(h + 1) % others.length]].map((o, i) => strip(o.findings![(h + i) % o.findings!.length]));
@@ -664,6 +664,7 @@ export function initProgress(): void {
   const set = PAGES.settings;
   if (typeof set === 'function') PAGES.settings = (a?: string) => { set(a); try { npPanel(); } catch (err) { console.warn('notification settings', err); } };
   applyFreeze(); lessonNotices(); weeklyNotice(); tick(); activeCounts();
+  document.addEventListener('qstudy', () => void researchCheck());
   const after = () => { noteCompany(); tick(); if (/^#\/research\/[a-z0-9-]+/.test(location.hash)) [400, 1500].forEach(t => setTimeout(() => void researchCheck(), t)); };
   addEventListener('hashchange', () => setTimeout(after, 60));
   setTimeout(after, 300);

@@ -142,6 +142,7 @@ async function reader(slug: string): Promise<void> {
     });
     document.title = doc.title || 'Research';
     const seen = LS<string[]>('q_rread', []); if (!seen.includes(slug)) SS('q_rread', [slug, ...seen].slice(0, 50));
+    document.dispatchEvent(new Event('qstudy')); // progress.ts adds its question to each new drawing
     if (!have) track('research_read');
   } catch { if (have || gone()) return; m.innerHTML = '<div class="qra"><h1>Study not found</h1><p class="mu">This study may have moved. <a href="#/research">Browse the research library</a>.</p></div>'; }
 }
